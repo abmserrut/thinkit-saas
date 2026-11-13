@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+*.gguf
+*.safetensors
+*.bin
+outputs/
+ai_pipeline/datasets/*.jsonl
+ai_pipeline/models/
+backend/uploads/*
+!backend/uploads/.gitkeep
+.env
+backend/.env
+frontend/.env
+node_modules/
+dist/
