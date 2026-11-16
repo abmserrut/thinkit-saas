@@ -1,0 +1,7 @@
+INSERT INTO public.idea_dataset (title, source, concept, category) VALUES
+('La paradoja del tiempo y el descanso', 'Banco Think it • Bienestar Real', 'Descansar no es el premio por terminar tus tareas; es la gasolina para poder hacerlas sin amargarte.', 'Vida Cotidiana'),
+('La fricción del arranque vs. la resistencia', 'Banco Think it • Productividad Suave', 'La mente confunde el tamaño del reto con un peligro real. Divide la tarea hasta que sea ridículamente pequeña.', 'Productividad Suave'),
+('La paradoja de las opciones infinitas', 'Banco Think it • Toma de Decisiones', 'Tener 20 opciones no te hace más libre, te paraliza. Elige una "suficientemente buena" y comprométete.', 'Decisiones'),
+('Decir que no sin pedir disculpas por existir', 'Banco Think it • Relaciones Humanas', 'Cada vez que dices un sí forzado por complacer, le estás diciendo que no a tu propia tranquilidad.', 'Relaciones'),
+('El impostor como brújula de aprendizaje', 'Banco Think it • Creatividad', 'Sentirte fuera de lugar a veces solo significa que estás en una habitación donde tienes algo nuevo que aprender.', 'Creatividad'),
+('Soltar el control para recuperar la claridad', 'Banco Think it • Espacio Cero Rollo', 'No puedes controlar cómo reaccionan los demás, solo cómo decides cuidar tu propia energía.', 'Vida Cotidiana');

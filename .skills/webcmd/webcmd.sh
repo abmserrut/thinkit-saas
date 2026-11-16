@@ -22,7 +22,7 @@ case "$ACTION" in
     METHOD="${3:-GET}"
     echo "🌐 Probando $METHOD $URL ..."
     curl -s -o /dev/null -w "Código HTTP: %{http_code}\nTiempo: %{time_total}s\n" -X "$METHOD" "$URL"
-    ;;
+    ;;`
   ollama-health)
     PORT="${2:-11434}"
     echo "🧠 Verificando Ollama en http://127.0.0.1:$PORT/api/tags ..."
