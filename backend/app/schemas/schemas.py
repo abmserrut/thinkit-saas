@@ -1,3 +1,4 @@
+import uuid
 from pydantic import BaseModel, EmailStr, Field
 from typing import Optional
 
@@ -18,6 +19,7 @@ class ProfileUpdate(BaseModel):
     full_name: Optional[str] = None
     bio: Optional[str] = None
     avatar_url: Optional[str] = None
+    cover_url: Optional[str] = None
     role_tag: Optional[str] = None
 
 
@@ -42,7 +44,19 @@ class ThoughtCreate(BaseModel):
     is_private: bool = False
 
 
+class ThoughtUpdate(BaseModel):
+    original_thought: Optional[str] = None
+    mood_tag: Optional[str] = None
+    transformed_output: Optional[str] = None
+    is_private: Optional[bool] = None
+    is_archived: Optional[bool] = None
+
+
 class NeuronCreate(BaseModel):
+    content: str = Field(min_length=1, max_length=600)
+
+
+class NeuronUpdate(BaseModel):
     content: str = Field(min_length=1, max_length=600)
 
 
@@ -51,3 +65,9 @@ class DailyReflectionCreate(BaseModel):
     energy_level: int = Field(ge=1, le=10)
     thought_note: str
     closing_reflection: Optional[str] = None
+
+
+class MessageCreate(BaseModel):
+    receiver_id: uuid.UUID
+    content: str = Field(default="", max_length=1500)
+    shared_thought_id: Optional[uuid.UUID] = None

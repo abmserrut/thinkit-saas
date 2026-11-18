@@ -1,7 +1,10 @@
 import io
 import os
-import uuid
+import subprocess
 import tempfile
+import uuid
+import wave
+import numpy as np
 from PIL import Image, UnidentifiedImageError
 import pytesseract
 from faster_whisper import WhisperModel
@@ -12,17 +15,55 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 whisper_model = WhisperModel("base", device="cpu", compute_type="int8")
 
 
+def _run_ocr(img: Image.Image) -> str:
+    try:
+        return pytesseract.image_to_string(img, lang="spa+eng").strip()
+    except pytesseract.TesseractError:
+        try:
+            return pytesseract.image_to_string(img, lang="spa").strip()
+        except Exception:
+            return ""
+
+
 def transcribir_audio(audio_bytes: bytes) -> str:
-    with tempfile.NamedTemporaryFile(suffix=".webm", delete=True) as temp:
-        temp.write(audio_bytes)
-        temp.flush()
-        segments, _ = whisper_model.transcribe(temp.name)
-        return " ".join([s.text for s in segments]).strip()
+    if not audio_bytes or len(audio_bytes) < 100:
+        raise ValueError("El audio grabado está vacío. Intenta hablar un par de segundos.")
+    in_path = None
+    wav_path = None
+    try:
+        with tempfile.NamedTemporaryFile(suffix=".webm", delete=False) as f_in:
+            f_in.write(audio_bytes)
+            in_path = f_in.name
+        wav_path = f"{in_path}.wav"
+        proc = subprocess.run(
+            ["ffmpeg", "-y", "-i", in_path, "-vn", "-acodec", "pcm_s16le", "-ar", "16000", "-ac", "1", wav_path],
+            capture_output=True,
+            text=True,
+        )
+        if proc.returncode != 0:
+            raise RuntimeError("No se pudo decodificar el formato de audio del navegador.")
+
+        # Lectura directa PCM -> float32 (evita incompatibilidades de PyAV/metadata_errors)
+        with wave.open(wav_path, "rb") as wf:
+            pcm_bytes = wf.readframes(wf.getnframes())
+        audio_np = np.frombuffer(pcm_bytes, dtype=np.int16).astype(np.float32) / 32768.0
+        if audio_np.size < 1600:
+            raise ValueError("No se detectó voz suficiente. Intenta hablar un poco más cerca del micrófono.")
+
+        segments, _ = whisper_model.transcribe(audio_np, beam_size=5)
+        text = " ".join([s.text for s in segments]).strip()
+        if not text:
+            raise ValueError("No se entendieron palabras claras en el audio. Intenta de nuevo.")
+        return text
+    finally:
+        for p in (in_path, wav_path):
+            if p and os.path.exists(p):
+                os.remove(p)
 
 
-def procesar_y_guardar_imagen(image_bytes: bytes, max_bytes: int = 6 * 1024 * 1024, run_ocr: bool = False) -> dict:
+def procesar_y_guardar_imagen(image_bytes: bytes, max_bytes: int = 8 * 1024 * 1024, run_ocr: bool = False) -> dict:
     if len(image_bytes) > max_bytes:
-        raise ValueError("La imagen supera el límite permitido de 6 MB.")
+        raise ValueError("La imagen supera el límite permitido de 8 MB.")
     try:
         img = Image.open(io.BytesIO(image_bytes))
         img.verify()
@@ -36,7 +77,16 @@ def procesar_y_guardar_imagen(image_bytes: bytes, max_bytes: int = 6 * 1024 * 10
 
     filename = f"{uuid.uuid4().hex}.webp"
     filepath = os.path.join(UPLOAD_DIR, filename)
-    img.save(filepath, format="WEBP", quality=85, optimize=True)
+    img.save(filepath, format="WEBP", quality=86, optimize=True)
 
-    extracted_text = pytesseract.image_to_string(img, lang="spa+eng").strip() if run_ocr else ""
+    extracted_text = _run_ocr(img) if run_ocr else ""
     return {"filename": filename, "extracted_text": extracted_text}
+
+
+def extraer_texto_de_archivo(image_url: str) -> str:
+    safe_name = os.path.basename(image_url.split("?")[0])
+    filepath = os.path.join(UPLOAD_DIR, safe_name)
+    if not os.path.isfile(filepath):
+        raise ValueError("Imagen no encontrada en el servidor.")
+    img = Image.open(filepath).convert("RGB")
+    return _run_ocr(img)

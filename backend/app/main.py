@@ -8,7 +8,7 @@ from app.core.database import AsyncSessionLocal
 from app.models.models import IdeaDataset
 from app.services.vector_service import calcular_embedding
 from app.services.multimodal_service import UPLOAD_DIR
-from app.api import auth, thoughts, interactions, multimodal
+from app.api import auth, thoughts, interactions, multimodal, messages
 
 
 @asynccontextmanager
@@ -22,7 +22,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Think it API", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="Think it API", version="1.1.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -38,6 +38,7 @@ app.include_router(auth.router)
 app.include_router(thoughts.router)
 app.include_router(interactions.router)
 app.include_router(multimodal.router)
+app.include_router(messages.router)
 
 
 @app.get("/api/health")

@@ -1,0 +1,107 @@
+export interface ThinkerUser {
+  id: string;
+  email?: string;
+  name: string;
+  handle: string;
+  avatar: string;
+  coverUrl?: string;
+  bio: string;
+  roleTag?: string;
+  followingCount: number;
+  followersCount: number;
+  sparksReceived: number;
+  isFollowing?: boolean;
+  joinedAt?: string;
+}
+
+export interface NeuronComment {
+  id: string;
+  author: ThinkerUser;
+  text: string;
+  createdAt: string;
+  sparksCount?: number;
+  hasSparked?: boolean;
+  isMine?: boolean;
+}
+
+export type CrossType = 'none' | 'dataset' | 'thinker' | 'my-past';
+
+export interface CrossedReference {
+  type: CrossType;
+  sourceName: string;
+  thoughtText: string;
+  category?: string;
+}
+
+export type AIOutputFormat = 'action' | 'insight' | 'quote' | 'question' | 'contrast';
+
+export interface ThoughtPost {
+  id: string;
+  author: ThinkerUser;
+  isMine?: boolean;
+  originalThought: string;
+  moodTag?: '💡 Eureka' | '🤔 Duda' | '🌱 Crecimiento' | '🧘 Calma' | '🔥 Chispa' | '💭 Divagación';
+  crossedWith?: CrossedReference;
+  aiSynthesizedOutput?: string;
+  outputFormat?: AIOutputFormat;
+  imageUrl?: string;
+  sparksCount: number;
+  bouncesCount: number;
+  hasSparked: boolean;
+  hasBounced?: boolean;
+  comments: NeuronComment[];
+  createdAt: string;
+  isPrivate?: boolean;
+  isArchived?: boolean;
+  isZeroRollo?: boolean;
+  isAnonymous?: boolean;
+}
+
+export interface DailyReflection {
+  id: string;
+  date: string;
+  mood: string;
+  thoughtNote: string;
+  closingReflection?: string;
+  energyLevel: number;
+}
+
+export interface IdeaDatasetItem {
+  id: string;
+  title: string;
+  source: string;
+  concept: string;
+  category: string;
+}
+
+export interface TrendItem {
+  tag: string;
+  query: string;
+  subtitle: string;
+}
+
+export interface SharedThoughtPreview {
+  id: string;
+  originalThought: string;
+  aiSynthesizedOutput?: string;
+  imageUrl?: string;
+  authorName: string;
+  authorHandle: string;
+}
+
+export interface DirectMessageItem {
+  id: string;
+  senderId: string;
+  receiverId: string;
+  content: string;
+  sharedThought?: SharedThoughtPreview | null;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export interface InboxThread {
+  user: ThinkerUser;
+  lastMessage: string;
+  lastAt: string | null;
+  unreadCount: number;
+}

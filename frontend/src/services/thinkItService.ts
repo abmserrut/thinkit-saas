@@ -1,0 +1,362 @@
+import {
+  DailyReflection,
+  DirectMessageItem,
+  IdeaDatasetItem,
+  InboxThread,
+  NeuronComment,
+  ThinkerUser,
+  ThoughtPost,
+  TrendItem,
+} from '../types';
+
+const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/$/, '');
+const TOKEN_KEY = 'thinkit_token';
+
+function normalizeUser(raw: Partial<ThinkerUser> & { id: string; name: string; handle: string }): ThinkerUser {
+  return {
+    id: raw.id,
+    email: raw.email,
+    name: raw.name,
+    handle: raw.handle,
+    avatar: raw.avatar || '',
+    coverUrl: raw.coverUrl || '',
+    bio: raw.bio || 'Un thinker curioso explorando ideas.',
+    roleTag: raw.roleTag || 'Thinker',
+    followingCount: raw.followingCount ?? 0,
+    followersCount: raw.followersCount ?? 0,
+    sparksReceived: raw.sparksReceived ?? 0,
+    isFollowing: raw.isFollowing ?? false,
+    joinedAt: raw.joinedAt || '2026',
+  };
+}
+
+function getAuthHeaders(includeJson = true): HeadersInit {
+  const token = localStorage.getItem(TOKEN_KEY);
+  const headers: Record<string, string> = {};
+  if (includeJson) headers['Content-Type'] = 'application/json';
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  return headers;
+}
+
+async function parseResponse<T>(res: Response): Promise<T> {
+  if (res.status === 204) return undefined as T;
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const msg = typeof data?.detail === 'string' ? data.detail : 'Error al conectar con el servidor.';
+    throw new Error(msg);
+  }
+  return data as T;
+}
+
+function normalizePosts(rows: ThoughtPost[]): ThoughtPost[] {
+  return rows.map((p) => ({
+    ...p,
+    author: normalizeUser(p.author),
+    comments: (p.comments || []).map((c) => ({ ...c, author: normalizeUser(c.author) })),
+  }));
+}
+
+export const ThinkItService = {
+  getToken(): string | null {
+    return localStorage.getItem(TOKEN_KEY);
+  },
+
+  logout(): void {
+    localStorage.removeItem(TOKEN_KEY);
+  },
+
+  async register(payload: { email: string; password: string; username: string; full_name: string }): Promise<ThinkerUser> {
+    const res = await fetch(`${API_URL}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await parseResponse<{ access_token: string; user: ThinkerUser }>(res);
+    localStorage.setItem(TOKEN_KEY, data.access_token);
+    return normalizeUser(data.user);
+  },
+
+  async login(payload: { email: string; password: string }): Promise<ThinkerUser> {
+    const res = await fetch(`${API_URL}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await parseResponse<{ access_token: string; user: ThinkerUser }>(res);
+    localStorage.setItem(TOKEN_KEY, data.access_token);
+    return normalizeUser(data.user);
+  },
+
+  async getMe(): Promise<ThinkerUser | null> {
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (!token) return null;
+    const res = await fetch(`${API_URL}/api/auth/me`, { headers: getAuthHeaders(false) });
+    if (!res.ok) {
+      localStorage.removeItem(TOKEN_KEY);
+      return null;
+    }
+    const data = await parseResponse<ThinkerUser>(res);
+    return normalizeUser(data);
+  },
+
+  async updateMe(payload: {
+    full_name?: string;
+    bio?: string;
+    avatar_url?: string;
+    cover_url?: string;
+    role_tag?: string;
+  }): Promise<ThinkerUser> {
+    const res = await fetch(`${API_URL}/api/auth/me`, {
+      method: 'PATCH',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(payload),
+    });
+    const data = await parseResponse<ThinkerUser>(res);
+    return normalizeUser(data);
+  },
+
+  async deleteAccount(): Promise<void> {
+    const res = await fetch(`${API_URL}/api/auth/me`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(false),
+    });
+    await parseResponse<void>(res);
+    localStorage.removeItem(TOKEN_KEY);
+  },
+
+  async getDataset(): Promise<IdeaDatasetItem[]> {
+    const res = await fetch(`${API_URL}/api/dataset`);
+    return parseResponse<IdeaDatasetItem[]>(res);
+  },
+
+  async getTrends(): Promise<TrendItem[]> {
+    const res = await fetch(`${API_URL}/api/trends`);
+    return parseResponse<TrendItem[]>(res);
+  },
+
+  async getThinkers(): Promise<ThinkerUser[]> {
+    const res = await fetch(`${API_URL}/api/thinkers`, { headers: getAuthHeaders(false) });
+    const rows = await parseResponse<ThinkerUser[]>(res);
+    return rows.map(normalizeUser);
+  },
+
+  async getThoughts(zeroRollo = false): Promise<ThoughtPost[]> {
+    const res = await fetch(`${API_URL}/api/thoughts?zero_rollo=${zeroRollo}`, {
+      headers: getAuthHeaders(false),
+    });
+    return normalizePosts(await parseResponse<ThoughtPost[]>(res));
+  },
+
+  async getMyThoughts(): Promise<ThoughtPost[]> {
+    const res = await fetch(`${API_URL}/api/thoughts/me`, { headers: getAuthHeaders(false) });
+    return normalizePosts(await parseResponse<ThoughtPost[]>(res));
+  },
+
+  async getBouncedThoughts(): Promise<ThoughtPost[]> {
+    const res = await fetch(`${API_URL}/api/thoughts/bounced`, { headers: getAuthHeaders(false) });
+    return normalizePosts(await parseResponse<ThoughtPost[]>(res));
+  },
+
+  async synthesizeThought(
+    payload: {
+      thought: string;
+      cross_source?: string;
+      cross_quote?: string;
+      format: string;
+    },
+    signal?: AbortSignal,
+  ): Promise<{ synthesized_output: string; rag_cross_source?: string; rag_cross_quote?: string }> {
+    const res = await fetch(`${API_URL}/api/thoughts/synthesize`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal,
+    });
+    return parseResponse(res);
+  },
+
+  async createThought(payload: {
+    original_thought: string;
+    mood_tag: string;
+    cross_type: string;
+    cross_source?: string;
+    cross_quote?: string;
+    transformed_output?: string;
+    output_format: string;
+    image_url?: string;
+    is_zero_rollo?: boolean;
+    is_anonymous?: boolean;
+    is_private?: boolean;
+  }): Promise<{ id: string; status: string }> {
+    const res = await fetch(`${API_URL}/api/thoughts`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(payload),
+    });
+    return parseResponse(res);
+  },
+
+  async updateThought(
+    thoughtId: string,
+    payload: {
+      original_thought?: string;
+      mood_tag?: string;
+      transformed_output?: string;
+      is_private?: boolean;
+      is_archived?: boolean;
+    },
+  ): Promise<ThoughtPost> {
+    const res = await fetch(`${API_URL}/api/thoughts/${thoughtId}`, {
+      method: 'PATCH',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(payload),
+    });
+    const p = await parseResponse<ThoughtPost>(res);
+    return {
+      ...p,
+      author: normalizeUser(p.author),
+      comments: (p.comments || []).map((c) => ({ ...c, author: normalizeUser(c.author) })),
+    };
+  },
+
+  async deleteThought(thoughtId: string): Promise<void> {
+    const res = await fetch(`${API_URL}/api/thoughts/${thoughtId}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(false),
+    });
+    await parseResponse<void>(res);
+  },
+
+  async toggleSpark(thoughtId: string): Promise<{ sparked: boolean }> {
+    const res = await fetch(`${API_URL}/api/thoughts/${thoughtId}/spark`, {
+      method: 'POST',
+      headers: getAuthHeaders(false),
+    });
+    return parseResponse(res);
+  },
+
+  async toggleBounce(thoughtId: string): Promise<{ bounced: boolean }> {
+    const res = await fetch(`${API_URL}/api/thoughts/${thoughtId}/bounce`, {
+      method: 'POST',
+      headers: getAuthHeaders(false),
+    });
+    return parseResponse(res);
+  },
+
+  async addNeuron(thoughtId: string, content: string): Promise<NeuronComment> {
+    const res = await fetch(`${API_URL}/api/thoughts/${thoughtId}/neurons`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ content }),
+    });
+    const data = await parseResponse<NeuronComment>(res);
+    return { ...data, author: normalizeUser(data.author) };
+  },
+
+  async updateNeuron(neuronId: string, content: string): Promise<{ id: string; text: string }> {
+    const res = await fetch(`${API_URL}/api/neurons/${neuronId}`, {
+      method: 'PATCH',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ content }),
+    });
+    return parseResponse(res);
+  },
+
+  async deleteNeuron(neuronId: string): Promise<void> {
+    const res = await fetch(`${API_URL}/api/neurons/${neuronId}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(false),
+    });
+    await parseResponse<void>(res);
+  },
+
+  async toggleNeuronSpark(neuronId: string): Promise<{ sparked: boolean; sparksCount: number }> {
+    const res = await fetch(`${API_URL}/api/neurons/${neuronId}/spark`, {
+      method: 'POST',
+      headers: getAuthHeaders(false),
+    });
+    return parseResponse(res);
+  },
+
+  async toggleFollow(targetId: string): Promise<{ following: boolean }> {
+    const res = await fetch(`${API_URL}/api/users/${targetId}/follow`, {
+      method: 'POST',
+      headers: getAuthHeaders(false),
+    });
+    return parseResponse(res);
+  },
+
+  async uploadAudio(blob: Blob): Promise<{ transcription: string }> {
+    const form = new FormData();
+    form.append('file', blob, 'recording.webm');
+    const res = await fetch(`${API_URL}/api/media/upload-audio`, {
+      method: 'POST',
+      headers: getAuthHeaders(false),
+      body: form,
+    });
+    return parseResponse(res);
+  },
+
+  async uploadImage(file: File, ocr = false): Promise<{ image_url: string; extracted_text: string }> {
+    const form = new FormData();
+    form.append('file', file);
+    const res = await fetch(`${API_URL}/api/media/upload-image?ocr=${ocr}`, {
+      method: 'POST',
+      headers: getAuthHeaders(false),
+      body: form,
+    });
+    return parseResponse(res);
+  },
+
+  async extractImageText(imageUrl: string): Promise<{ extracted_text: string }> {
+    const res = await fetch(`${API_URL}/api/media/ocr`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ image_url: imageUrl }),
+    });
+    return parseResponse(res);
+  },
+
+  async getDaily(): Promise<DailyReflection[]> {
+    const res = await fetch(`${API_URL}/api/daily`, { headers: getAuthHeaders(false) });
+    return parseResponse(res);
+  },
+
+  async createDaily(payload: {
+    mood: string;
+    energy_level: number;
+    thought_note: string;
+    closing_reflection?: string;
+  }): Promise<DailyReflection> {
+    const res = await fetch(`${API_URL}/api/daily`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(payload),
+    });
+    return parseResponse(res);
+  },
+
+  async getInboxThreads(): Promise<InboxThread[]> {
+    const res = await fetch(`${API_URL}/api/messages/threads`, { headers: getAuthHeaders(false) });
+    const rows = await parseResponse<InboxThread[]>(res);
+    return rows.map((t) => ({ ...t, user: normalizeUser(t.user) }));
+  },
+
+  async getConversation(otherId: string): Promise<DirectMessageItem[]> {
+    const res = await fetch(`${API_URL}/api/messages/${otherId}`, { headers: getAuthHeaders(false) });
+    return parseResponse(res);
+  },
+
+  async sendMessage(payload: {
+    receiver_id: string;
+    content?: string;
+    shared_thought_id?: string;
+  }): Promise<DirectMessageItem> {
+    const res = await fetch(`${API_URL}/api/messages`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(payload),
+    });
+    return parseResponse(res);
+  },
+};

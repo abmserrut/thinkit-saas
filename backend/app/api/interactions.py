@@ -1,11 +1,11 @@
 import uuid
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.security import get_current_user
-from app.models.models import Profile, Spark, Bounce, Neuron, Follow
-from app.schemas.schemas import NeuronCreate
+from app.models.models import Profile, Thought, Spark, Bounce, Neuron, Follow
+from app.schemas.schemas import NeuronCreate, NeuronUpdate
 from app.api.auth import serialize_profile
 
 router = APIRouter(prefix="/api", tags=["Interactions"])
@@ -64,7 +64,81 @@ async def add_neuron(
         "text": neuron.content,
         "createdAt": neuron.created_at.isoformat(),
         "sparksCount": 0,
+        "hasSparked": False,
+        "isMine": True,
     }
+
+
+@router.patch("/neurons/{neuron_id}")
+async def update_neuron(
+    neuron_id: uuid.UUID,
+    payload: NeuronUpdate,
+    current_user: Profile = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    neuron = (await db.execute(select(Neuron).where(Neuron.id == neuron_id))).scalar_one_or_none()
+    if not neuron:
+        raise HTTPException(status_code=404, detail="Neurona no encontrada.")
+    if neuron.user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Solo puedes editar tus propias neuronas.")
+
+    neuron.content = payload.content.strip()
+    await db.commit()
+    await db.refresh(neuron)
+    return {"id": str(neuron.id), "text": neuron.content}
+
+
+@router.delete("/neurons/{neuron_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_neuron(
+    neuron_id: uuid.UUID,
+    current_user: Profile = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    neuron = (await db.execute(select(Neuron).where(Neuron.id == neuron_id))).scalar_one_or_none()
+    if not neuron:
+        raise HTTPException(status_code=404, detail="Neurona no encontrada.")
+    thought = (await db.execute(select(Thought).where(Thought.id == neuron.thought_id))).scalar_one_or_none()
+    if neuron.user_id != current_user.id and (not thought or thought.user_id != current_user.id):
+        raise HTTPException(status_code=403, detail="No tienes permiso para eliminar esta neurona.")
+
+    await db.delete(neuron)
+    await db.commit()
+
+
+@router.post("/neurons/{neuron_id}/spark")
+async def toggle_neuron_spark(
+    neuron_id: uuid.UUID,
+    current_user: Profile = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    existing = (
+        await db.execute(
+            text("SELECT id FROM public.neuron_sparks WHERE neuron_id = CAST(:nid AS uuid) AND user_id = CAST(:uid AS uuid)"),
+            {"nid": str(neuron_id), "uid": str(current_user.id)},
+        )
+    ).first()
+
+    if existing:
+        await db.execute(
+            text("DELETE FROM public.neuron_sparks WHERE neuron_id = CAST(:nid AS uuid) AND user_id = CAST(:uid AS uuid)"),
+            {"nid": str(neuron_id), "uid": str(current_user.id)},
+        )
+        sparked = False
+    else:
+        await db.execute(
+            text("INSERT INTO public.neuron_sparks (neuron_id, user_id) VALUES (CAST(:nid AS uuid), CAST(:uid AS uuid))"),
+            {"nid": str(neuron_id), "uid": str(current_user.id)},
+        )
+        sparked = True
+
+    await db.commit()
+    count_res = (
+        await db.execute(
+            text("SELECT COUNT(*) FROM public.neuron_sparks WHERE neuron_id = CAST(:nid AS uuid)"),
+            {"nid": str(neuron_id)},
+        )
+    ).scalar() or 0
+    return {"sparked": sparked, "sparksCount": int(count_res)}
 
 
 @router.post("/users/{target_id}/follow")

@@ -1,0 +1,533 @@
+import React, { useState } from 'react';
+import { ThoughtPost, ThinkerUser } from '../types';
+import { Avatar } from './Avatar';
+import {
+  Sparkles,
+  MessageCircle,
+  Repeat2,
+  Heart,
+  Share2,
+  Send,
+  Copy,
+  Check,
+  MoreHorizontal,
+  Edit3,
+  Archive,
+  Trash2,
+  X,
+} from 'lucide-react';
+import confetti from 'canvas-confetti';
+
+interface Props {
+  post: ThoughtPost;
+  onSpark: (postId: string) => void;
+  onBounce: (postId: string) => void;
+  onAddNeuron: (postId: string, text: string) => void;
+  onOpenProfile: (user: ThinkerUser) => void;
+  onShareThought?: (post: ThoughtPost) => void;
+  onEditThought?: (postId: string, text: string) => Promise<void>;
+  onArchiveThought?: (postId: string, archive: boolean) => Promise<void>;
+  onDeleteThought?: (postId: string) => Promise<void>;
+  onSparkNeuron?: (thoughtId: string, neuronId: string) => Promise<void>;
+  onEditNeuron?: (thoughtId: string, neuronId: string, text: string) => Promise<void>;
+  onDeleteNeuron?: (thoughtId: string, neuronId: string) => Promise<void>;
+}
+
+function formatThoughtDate(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  const diffMin = Math.floor((Date.now() - date.getTime()) / 60000);
+  if (diffMin < 1) return 'Justo ahora';
+  if (diffMin < 60) return `Hace ${diffMin} min`;
+  const diffH = Math.floor(diffMin / 60);
+  if (diffH < 24) return `Hace ${diffH} h`;
+  return date.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+}
+
+export const ThoughtCard: React.FC<Props> = ({
+  post,
+  onSpark,
+  onBounce,
+  onAddNeuron,
+  onOpenProfile,
+  onShareThought,
+  onEditThought,
+  onArchiveThought,
+  onDeleteThought,
+  onSparkNeuron,
+  onEditNeuron,
+  onDeleteNeuron,
+}) => {
+  const [showComments, setShowComments] = useState(false);
+  const [commentText, setCommentText] = useState('');
+  const [copiedAi, setCopiedAi] = useState(false);
+
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editText, setEditText] = useState(post.originalThought);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const [editingNeuronId, setEditingNeuronId] = useState<string | null>(null);
+  const [editingNeuronText, setEditingNeuronText] = useState('');
+
+  const handleSparkClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!post.hasSparked) {
+      try {
+        const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+        const x = (rect.left + rect.width / 2) / window.innerWidth;
+        const y = (rect.top + rect.height / 2) / window.innerHeight;
+        confetti({
+          particleCount: 20,
+          spread: 45,
+          origin: { x, y },
+          colors: ['#4F46E5', '#10B981', '#F59E0B'],
+          ticks: 120,
+          disableForReducedMotion: true,
+        });
+      } catch {
+        // safe
+      }
+    }
+    onSpark(post.id);
+  };
+
+  const handleNeuronSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!commentText.trim()) return;
+    onAddNeuron(post.id, commentText.trim());
+    setCommentText('');
+    setShowComments(true);
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editText.trim() || !onEditThought) return;
+    await onEditThought(post.id, editText.trim());
+    setIsEditing(false);
+  };
+
+  const handleSaveNeuronEdit = async (neuronId: string) => {
+    if (!editingNeuronText.trim() || !onEditNeuron) return;
+    await onEditNeuron(post.id, neuronId, editingNeuronText.trim());
+    setEditingNeuronId(null);
+    setEditingNeuronText('');
+  };
+
+  const copyAiOutput = () => {
+    if (post.aiSynthesizedOutput) {
+      navigator.clipboard.writeText(post.aiSynthesizedOutput);
+      setCopiedAi(true);
+      setTimeout(() => setCopiedAi(false), 2000);
+    }
+  };
+
+  return (
+    <article className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-3xl p-5 md:p-6 shadow-sm hover:shadow-md transition-all duration-200 space-y-4">
+      <div className="flex items-start justify-between gap-3">
+        <div
+          onClick={() => !post.isAnonymous && onOpenProfile(post.author)}
+          className={`flex items-center gap-3 min-w-0 select-none group ${post.isAnonymous ? '' : 'cursor-pointer'}`}
+        >
+          <Avatar
+            src={post.author.avatar}
+            name={post.author.name}
+            className="w-11 h-11 rounded-2xl shrink-0 ring-2 ring-indigo-500/10 group-hover:ring-indigo-500/40 transition"
+          />
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="font-heading font-black text-sm text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition truncate">
+                {post.author.name}
+              </span>
+              <span className="text-xs text-slate-400 dark:text-slate-500 font-medium truncate">
+                {post.author.handle}
+              </span>
+              {post.author.roleTag && !post.isAnonymous && (
+                <span className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-full font-semibold">
+                  {post.author.roleTag}
+                </span>
+              )}
+            </div>
+            <span className="text-[11px] text-slate-400 dark:text-slate-500 block mt-0.5">
+              {formatThoughtDate(post.createdAt)} {post.isArchived ? '• Archivado' : ''}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0 relative">
+          {post.moodTag && (
+            <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100/90 dark:bg-slate-800/90 text-slate-700 dark:text-slate-300">
+              {post.moodTag}
+            </span>
+          )}
+
+          {post.isMine && (onEditThought || onArchiveThought || onDeleteThought) && (
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setMenuOpen(!menuOpen)}
+                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                title="Opciones de publicación"
+              >
+                <MoreHorizontal className="w-4 h-4" />
+              </button>
+
+              {menuOpen && (
+                <div className="absolute right-0 mt-1 w-44 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl py-1.5 z-30 text-xs">
+                  {onEditThought && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsEditing(true);
+                        setEditText(post.originalThought);
+                        setMenuOpen(false);
+                      }}
+                      className="w-full px-3.5 py-2 text-left flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold cursor-pointer"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                      <span>Editar pensamiento</span>
+                    </button>
+                  )}
+                  {onArchiveThought && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onArchiveThought(post.id, !post.isArchived);
+                        setMenuOpen(false);
+                      }}
+                      className="w-full px-3.5 py-2 text-left flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold cursor-pointer"
+                    >
+                      <Archive className="w-3.5 h-3.5" />
+                      <span>{post.isArchived ? 'Desarchivar' : 'Archivar'}</span>
+                    </button>
+                  )}
+                  {onDeleteThought && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setConfirmDelete(true);
+                        setMenuOpen(false);
+                      }}
+                      className="w-full px-3.5 py-2 text-left flex items-center gap-2 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-rose-600 dark:text-rose-400 font-semibold cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Eliminar</span>
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {confirmDelete && onDeleteThought && (
+        <div className="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 flex items-center justify-between gap-2 text-xs">
+          <span className="font-bold text-rose-700 dark:text-rose-300">
+            ¿Eliminar esta publicación definitivamente?
+          </span>
+          <div className="flex gap-2">
+            <button
+              onClick={() => setConfirmDelete(false)}
+              className="px-3 py-1 rounded-lg bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold cursor-pointer"
+            >
+              Cancelar
+            </button>
+            <button
+              onClick={() => onDeleteThought(post.id)}
+              className="px-3 py-1 rounded-lg bg-rose-600 text-white font-bold cursor-pointer"
+            >
+              Eliminar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {isEditing ? (
+        <div className="space-y-2">
+          <textarea
+            rows={3}
+            value={editText}
+            onChange={(e) => setEditText(e.target.value)}
+            className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-3 text-sm text-slate-800 dark:text-slate-100 focus:outline-none"
+          />
+          <div className="flex justify-end gap-2">
+            <button
+              onClick={() => setIsEditing(false)}
+              className="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer"
+            >
+              Cancelar
+            </button>
+            <button
+              onClick={handleSaveEdit}
+              className="px-4 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white cursor-pointer"
+            >
+              Guardar cambios
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <p className="text-slate-800 dark:text-slate-200 text-sm md:text-base font-normal leading-relaxed break-words">
+            {post.originalThought}
+          </p>
+
+          {post.imageUrl && (
+            <img
+              src={post.imageUrl}
+              alt="Imagen adjunta al pensamiento"
+              className="w-full max-h-[520px] object-contain bg-slate-100 dark:bg-slate-950 rounded-2xl border border-slate-200/80 dark:border-slate-800"
+              loading="lazy"
+            />
+          )}
+        </div>
+      )}
+
+      {post.crossedWith && (
+        <div className="relative rounded-2xl p-4 bg-gradient-to-r from-indigo-50/80 via-slate-50 to-emerald-50/50 dark:from-indigo-950/40 dark:via-slate-800/50 dark:to-emerald-950/30 border border-indigo-100/80 dark:border-indigo-900/50 space-y-2">
+          <div className="flex items-center justify-between text-xs font-bold text-indigo-700 dark:text-indigo-300">
+            <span className="flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400 shrink-0" />
+              <span>Cruzado con: {post.crossedWith.sourceName}</span>
+            </span>
+          </div>
+          <p className="text-xs text-slate-600 dark:text-slate-300 italic leading-relaxed pl-2 border-l-2 border-indigo-300 dark:border-indigo-500">
+            "{post.crossedWith.thoughtText}"
+          </p>
+        </div>
+      )}
+
+      {post.aiSynthesizedOutput && (
+        <div
+          className={`border rounded-2xl p-4 md:p-5 relative shadow-inner space-y-2 ${
+            post.outputFormat === 'contrast'
+              ? 'bg-gradient-to-br from-slate-900 via-rose-950/40 to-slate-950 border-rose-900/60 text-slate-100'
+              : 'bg-slate-900 dark:bg-slate-950 border-slate-800 text-slate-100'
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <span
+              className={`inline-flex items-center gap-1 text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
+                post.outputFormat === 'contrast'
+                  ? 'text-rose-300 bg-rose-950/80 border-rose-800/70'
+                  : 'text-emerald-400 bg-emerald-950/70 border-emerald-800/60'
+              }`}
+            >
+              <Sparkles
+                className={`w-3 h-3 animate-pulse ${
+                  post.outputFormat === 'contrast' ? 'text-rose-400' : 'text-emerald-400'
+                }`}
+              />
+              <span>
+                {post.outputFormat === 'action'
+                  ? 'Plan de Acción IA'
+                  : post.outputFormat === 'quote'
+                    ? 'Frase Síntesis'
+                    : post.outputFormat === 'question'
+                      ? 'Pregunta Colectiva'
+                      : post.outputFormat === 'contrast'
+                        ? 'Contraste Crítico'
+                        : 'Chispa de Perspectiva'}
+              </span>
+            </span>
+            <button
+              onClick={copyAiOutput}
+              title="Copiar texto transformado"
+              className="text-slate-400 hover:text-white transition p-1 cursor-pointer"
+            >
+              {copiedAi ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+            </button>
+          </div>
+          <p className="text-xs md:text-sm text-slate-200 whitespace-pre-line leading-relaxed font-normal">
+            {post.aiSynthesizedOutput}
+          </p>
+        </div>
+      )}
+
+      <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-slate-500 dark:text-slate-400 text-xs">
+        <button
+          onClick={handleSparkClick}
+          className={`flex items-center gap-1.5 py-1.5 px-2.5 rounded-xl transition font-bold cursor-pointer ${
+            post.hasSparked
+              ? 'text-rose-500 bg-rose-50 dark:bg-rose-950/50'
+              : 'hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+          }`}
+          title="Encender una chispa"
+        >
+          <Heart className={`w-4 h-4 transition-transform active:scale-125 ${post.hasSparked ? 'fill-rose-500 text-rose-500' : ''}`} />
+          <span>{post.sparksCount} Chispas</span>
+        </button>
+
+        <button
+          onClick={() => setShowComments(!showComments)}
+          className={`flex items-center gap-1.5 py-1.5 px-2.5 rounded-xl transition font-bold cursor-pointer ${
+            showComments || post.comments.length > 0
+              ? 'text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40'
+              : 'hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+          }`}
+        >
+          <MessageCircle className="w-4 h-4" />
+          <span>{post.comments.length} Neuronas</span>
+        </button>
+
+        <button
+          onClick={() => onBounce(post.id)}
+          className={`flex items-center gap-1.5 py-1.5 px-2.5 rounded-xl transition font-bold cursor-pointer ${
+            post.hasBounced
+              ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50'
+              : 'hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+          }`}
+          title="Rebotar idea: guárdala en tu Perfil (pestaña Rebotadas) y amplifícala en la comunidad"
+        >
+          <Repeat2 className="w-4 h-4" />
+          <span>
+            {post.bouncesCount} {post.hasBounced ? 'Rebotada' : 'Rebotar'}
+          </span>
+        </button>
+
+        <button
+          onClick={() => (onShareThought ? onShareThought(post) : navigator.clipboard.writeText(post.originalThought))}
+          className="p-1.5 rounded-xl hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+          title="Compartir o enviar al Inbox de otro thinker"
+        >
+          <Share2 className="w-4 h-4" />
+        </button>
+      </div>
+
+      {showComments && (
+        <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3 bg-slate-50/80 dark:bg-slate-950/60 -mx-5 -mb-5 p-5 rounded-b-3xl">
+          <div className="flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-400">
+            <span>Neuronas Conectadas ({post.comments.length})</span>
+            <span className="text-[11px] text-slate-400 dark:text-slate-500 font-normal">
+              Aportes constructivos
+            </span>
+          </div>
+
+          <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+            {post.comments.length === 0 ? (
+              <p className="text-xs text-slate-400 dark:text-slate-500 italic py-2 text-center">
+                Sé el primero en dejar una neurona y sumar tu perspectiva.
+              </p>
+            ) : (
+              post.comments.map((neuron) => {
+                const isEditingThis = editingNeuronId === neuron.id;
+                return (
+                  <div key={neuron.id} className="flex gap-2.5 items-start text-xs">
+                    <Avatar
+                      src={neuron.author.avatar}
+                      name={neuron.author.name}
+                      onClick={() => onOpenProfile(neuron.author)}
+                      className="w-7 h-7 rounded-xl cursor-pointer hover:opacity-80 transition shrink-0 mt-0.5"
+                    />
+                    <div className="bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex-1 min-w-0 shadow-xs space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            onClick={() => onOpenProfile(neuron.author)}
+                            className="font-bold text-slate-800 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer truncate"
+                          >
+                            {neuron.author.name}
+                          </span>
+                          <span className="text-[10px] text-slate-400 dark:text-slate-500 shrink-0">
+                            {formatThoughtDate(neuron.createdAt)}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-1 shrink-0">
+                          {onSparkNeuron && (
+                            <button
+                              type="button"
+                              onClick={() => onSparkNeuron(post.id, neuron.id)}
+                              title="Dar chispa a esta neurona"
+                              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                                neuron.hasSparked
+                                  ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-500'
+                                  : 'text-slate-400 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-slate-800'
+                              }`}
+                            >
+                              <Heart className={`w-3 h-3 ${neuron.hasSparked ? 'fill-rose-500 text-rose-500' : ''}`} />
+                              <span>{neuron.sparksCount || 0}</span>
+                            </button>
+                          )}
+                          {neuron.isMine && onEditNeuron && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingNeuronId(neuron.id);
+                                setEditingNeuronText(neuron.text);
+                              }}
+                              title="Editar neurona"
+                              className="p-1 text-slate-400 hover:text-indigo-600 rounded-lg cursor-pointer"
+                            >
+                              <Edit3 className="w-3 h-3" />
+                            </button>
+                          )}
+                          {(neuron.isMine || post.isMine) && onDeleteNeuron && (
+                            <button
+                              type="button"
+                              onClick={() => onDeleteNeuron(post.id, neuron.id)}
+                              title="Eliminar neurona"
+                              className="p-1 text-slate-400 hover:text-rose-600 rounded-lg cursor-pointer"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {isEditingThis ? (
+                        <div className="flex gap-1.5 pt-1">
+                          <input
+                            type="text"
+                            value={editingNeuronText}
+                            onChange={(e) => setEditingNeuronText(e.target.value)}
+                            className="flex-1 min-w-0 bg-slate-50 dark:bg-slate-800 border border-indigo-300 dark:border-indigo-700 rounded-lg px-2.5 py-1 text-xs text-slate-800 dark:text-slate-100 focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleSaveNeuronEdit(neuron.id)}
+                            className="px-2.5 py-1 bg-indigo-600 text-white rounded-lg text-[11px] font-bold cursor-pointer"
+                          >
+                            Guardar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingNeuronId(null)}
+                            className="p-1 bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-lg cursor-pointer"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ) : (
+                        <p className="text-slate-700 dark:text-slate-300 leading-relaxed break-words">
+                          {neuron.text}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          <form onSubmit={handleNeuronSubmit} className="flex gap-2 pt-1">
+            <input
+              type="text"
+              placeholder="Deja una neurona (aporta una perspectiva sincera)..."
+              value={commentText}
+              onChange={(e) => setCommentText(e.target.value)}
+              className="flex-1 min-w-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2 text-xs text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+            />
+            <button
+              type="submit"
+              disabled={!commentText.trim()}
+              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 disabled:opacity-40 shadow-sm shadow-indigo-600/20 cursor-pointer shrink-0"
+            >
+              <Send className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Aportar</span>
+            </button>
+          </form>
+        </div>
+      )}
+    </article>
+  );
+};

@@ -1,0 +1,139 @@
+import React from 'react';
+import { ThinkerUser, TrendItem } from '../types';
+import { Avatar } from './Avatar';
+import { Search, UserPlus, UserCheck, TrendingUp, Share2 } from 'lucide-react';
+
+interface Props {
+  suggestedThinkers: ThinkerUser[];
+  trends: TrendItem[];
+  currentUserId?: string;
+  onToggleFollow: (userId: string) => void;
+  onOpenInviteModal: () => void;
+  onOpenProfile: (user: ThinkerUser) => void;
+  onSearchChange: (query: string) => void;
+  searchQuery: string;
+}
+
+export const RightSidebar: React.FC<Props> = ({
+  suggestedThinkers,
+  trends,
+  currentUserId,
+  onToggleFollow,
+  onOpenInviteModal,
+  onOpenProfile,
+  onSearchChange,
+  searchQuery,
+}) => {
+  const visibleThinkers = suggestedThinkers.filter((t) => t.id !== currentUserId).slice(0, 6);
+
+  return (
+    <aside className="hidden lg:block lg:col-span-3 p-5 xl:p-6 space-y-6 sticky top-0 h-screen overflow-y-auto">
+      <div className="relative">
+        <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => onSearchChange(e.target.value)}
+          placeholder="Buscar ideas o thinkers..."
+          className="w-full bg-white dark:bg-slate-800/80 border border-slate-200/90 dark:border-slate-700 rounded-2xl pl-10 pr-4 py-2.5 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-xs transition"
+        />
+      </div>
+
+      <div className="bg-gradient-to-br from-indigo-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-5 shadow-lg relative overflow-hidden group">
+        <div className="absolute -top-10 -right-10 w-32 h-32 bg-emerald-400/20 rounded-full blur-xl group-hover:scale-125 transition-transform duration-500 pointer-events-none" />
+        <div className="relative z-10 space-y-2">
+          <span className="text-[10px] font-black tracking-wider uppercase text-emerald-300 bg-emerald-950/80 px-2 py-0.5 rounded-md inline-block border border-emerald-800/50">
+            Comunidad Viva
+          </span>
+          <h4 className="font-heading font-black text-sm tracking-tight">Invita a otros Thinkers</h4>
+          <p className="text-xs text-slate-300 leading-relaxed">
+            Las ideas crecen cuando colisionan con puntos de vista distintos. Comparte tu link de pionero.
+          </p>
+          <button
+            onClick={onOpenInviteModal}
+            className="w-full mt-2 bg-gradient-to-r from-emerald-400 to-emerald-500 hover:from-emerald-300 hover:to-emerald-400 text-slate-950 font-black py-2.5 px-3 rounded-xl text-xs transition shadow-md shadow-emerald-500/20 flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <Share2 className="w-3.5 h-3.5" />
+            <span>Copiar Enlace de Invitación</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-5 space-y-4 shadow-xs">
+        <h4 className="font-heading font-black text-xs uppercase tracking-wider text-slate-400 dark:text-slate-500">
+          Mentes que te sugerimos
+        </h4>
+
+        {visibleThinkers.length === 0 ? (
+          <p className="text-xs text-slate-400 dark:text-slate-500">
+            Aún no hay otros thinkers registrados. ¡Invita al primero!
+          </p>
+        ) : (
+          <div className="space-y-3.5">
+            {visibleThinkers.map((thinker) => (
+              <div key={thinker.id} className="flex items-center justify-between gap-2">
+                <div
+                  onClick={() => onOpenProfile(thinker)}
+                  className="flex items-center gap-2.5 cursor-pointer overflow-hidden flex-1 min-w-0 group"
+                >
+                  <Avatar
+                    src={thinker.avatar}
+                    name={thinker.name}
+                    className="w-9 h-9 rounded-xl shrink-0 ring-1 ring-slate-200 dark:ring-slate-700 group-hover:ring-indigo-500 transition"
+                  />
+                  <div className="truncate min-w-0">
+                    <p className="font-bold text-xs text-slate-800 dark:text-slate-200 truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">
+                      {thinker.name}
+                    </p>
+                    <p className="text-[10px] text-slate-400 truncate">{thinker.handle}</p>
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => onToggleFollow(thinker.id)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition shrink-0 flex items-center gap-1 cursor-pointer ${
+                    thinker.isFollowing
+                      ? 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                      : 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60'
+                  }`}
+                >
+                  {thinker.isFollowing ? (
+                    <>
+                      <UserCheck className="w-3 h-3" />
+                      <span>Conectado</span>
+                    </>
+                  ) : (
+                    <>
+                      <UserPlus className="w-3 h-3" />
+                      <span>Conectar</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-5 space-y-3 shadow-xs">
+        <h4 className="font-heading font-black text-xs uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
+          <TrendingUp className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+          <span>Chispas en Tendencia</span>
+        </h4>
+
+        <div className="space-y-2 text-xs">
+          {trends.map((tr) => (
+            <div
+              key={tr.tag}
+              onClick={() => onSearchChange(tr.query)}
+              className="p-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-2xl cursor-pointer transition border border-transparent hover:border-slate-200/60 dark:hover:border-slate-700"
+            >
+              <p className="font-bold text-slate-800 dark:text-slate-200">{tr.tag}</p>
+              <p className="text-[11px] text-slate-400">{tr.subtitle}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </aside>
+  );
+};
