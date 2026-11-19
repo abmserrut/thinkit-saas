@@ -1,5 +1,6 @@
 import re
 import httpx
+from fastapi import HTTPException
 from app.core.config import settings
 
 
@@ -91,25 +92,30 @@ async def synthesize_with_ollama(
 
     if settings.AI_PROVIDER.lower() == "groq":
         if not settings.GROQ_API_KEY:
-            raise RuntimeError("GROQ_API_KEY no configurada en el servidor.")
-        async with httpx.AsyncClient(timeout=60.0) as client:
-            res = await client.post(
-                "https://api.groq.com/openai/v1/chat/completions",
-                headers={"Authorization": f"Bearer {settings.GROQ_API_KEY}"},
-                json={
-                    "model": settings.GROQ_MODEL,
-                    "messages": [
-                        {"role": "system", "content": system_msg},
-                        {"role": "user", "content": user_msg},
-                    ],
-                    "temperature": 0.85,
-                    "top_p": 0.92,
-                    "max_tokens": 350,
-                },
-            )
-            res.raise_for_status()
-            content = res.json()["choices"][0]["message"]["content"]
-            return re.sub(r"<think>.*?</think>\s*", "", content, flags=re.DOTALL).strip()
+            raise HTTPException(status_code=500, detail="GROQ_API_KEY no configurada en el servidor.")
+        try:
+            async with httpx.AsyncClient(timeout=60.0) as client:
+                res = await client.post(
+                    "https://api.groq.com/openai/v1/chat/completions",
+                    headers={"Authorization": f"Bearer {settings.GROQ_API_KEY}"},
+                    json={
+                        "model": settings.GROQ_MODEL,
+                        "messages": [
+                            {"role": "system", "content": system_msg},
+                            {"role": "user", "content": user_msg},
+                        ],
+                        "temperature": 0.85,
+                        "top_p": 0.92,
+                        "max_tokens": 600,
+                    },
+                )
+                res.raise_for_status()
+        except httpx.HTTPStatusError as exc:
+            raise HTTPException(status_code=502, detail=f"Error del proveedor IA ({exc.response.status_code}).")
+        except httpx.RequestError:
+            raise HTTPException(status_code=504, detail="Tiempo de espera agotado al conectar con la IA.")
+        content = res.json()["choices"][0]["message"]["content"]
+        return re.sub(r"<think>.*?</think>\s*", "", content, flags=re.DOTALL).strip()
 
     async with httpx.AsyncClient(timeout=120.0) as client:
         res = await client.post(

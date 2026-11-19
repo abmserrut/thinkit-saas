@@ -8,7 +8,7 @@ from app.core.database import get_db
 from app.core.security import get_current_user, get_optional_user
 from app.models.models import Thought, Profile, IdeaDataset, DailyReflection, Spark, Bounce, Neuron
 from app.schemas.schemas import ThoughtCreate, ThoughtUpdate, SynthesizeRequest, DailyReflectionCreate
-from app.services.vector_service import calcular_embedding
+from app.services.vector_service import calcular_embedding, seleccionar_idea_lite
 from app.services.llm_service import synthesize_with_ollama
 from app.api.auth import serialize_profile, build_profile_with_stats
 
@@ -170,13 +170,17 @@ async def synthesize_thought(payload: SynthesizeRequest, db: AsyncSession = Depe
     cross_quote = payload.cross_quote
     if not cross_source or not cross_quote:
         q_vec = calcular_embedding(payload.thought)
-        rag_res = await db.execute(
-            select(IdeaDataset)
-            .where(IdeaDataset.embedding.is_not(None))
-            .order_by(IdeaDataset.embedding.cosine_distance(q_vec))
-            .limit(1)
-        )
-        best = rag_res.scalar_one_or_none()
+        if q_vec is not None:
+            rag_res = await db.execute(
+                select(IdeaDataset)
+                .where(IdeaDataset.embedding.is_not(None))
+                .order_by(IdeaDataset.embedding.cosine_distance(q_vec))
+                .limit(1)
+            )
+            best = rag_res.scalar_one_or_none()
+        else:
+            all_ideas = (await db.execute(select(IdeaDataset))).scalars().all()
+            best = seleccionar_idea_lite(payload.thought, all_ideas)
         if best:
             cross_source, cross_quote = best.source, best.concept
 
