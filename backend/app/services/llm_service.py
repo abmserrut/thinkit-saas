@@ -1,3 +1,4 @@
+import re
 import httpx
 from app.core.config import settings
 
@@ -69,8 +70,8 @@ async def synthesize_with_ollama(
     if is_en:
         system_msg = (
             "You are Think it's intellectual synthesis engine. Be honest, sharp, philosophical or practical as needed, "
-            "embracing nuance, dissent, and real-world gray areas. NEVER use generic filler like 'you are not alone', "
-            "'without judging yourself', or invented 9:30 meeting / late-night WhatsApp clichés."
+            "embracing nuance, dissent, and real-world gray areas. Speak in natural, clear, human language without sounding overly academic. "
+            "NEVER use generic filler like 'you are not alone', 'without judging yourself', or invented 9:30 meeting / late-night WhatsApp clichés."
         )
         user_msg = f'User thought: "{thought}"\n'
         if cross_source and cross_quote:
@@ -78,7 +79,7 @@ async def synthesize_with_ollama(
         user_msg += f"Task: {rule}"
     else:
         system_msg = (
-            "Eres el motor intelectual de Think it. Responde con lucidez, libertad de criterio y realismo humano, "
+            "Eres el motor intelectual de Think it. Responde con lucidez, libertad de criterio y lenguaje natural, humano y cercano (sin sonar rebuscado ni pedante), "
             "aceptando zonas grises, ironías y puntos opuestos cuando enriquezcan el análisis. "
             "PROHIBIDO repetir frases de autoayuda como 'no estás solo en esa inquietud', 'sin juzgarte', "
             "'recuperar claridad' o inventar situaciones de 'WhatsApp a las 11pm' o 'reuniones a las 9:30'."
@@ -87,6 +88,28 @@ async def synthesize_with_ollama(
         if cross_source and cross_quote:
             user_msg += f'Lente o idea cruzada ({cross_source}): "{cross_quote}"\n'
         user_msg += f"Tarea: {rule}"
+
+    if settings.AI_PROVIDER.lower() == "groq":
+        if not settings.GROQ_API_KEY:
+            raise RuntimeError("GROQ_API_KEY no configurada en el servidor.")
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            res = await client.post(
+                "https://api.groq.com/openai/v1/chat/completions",
+                headers={"Authorization": f"Bearer {settings.GROQ_API_KEY}"},
+                json={
+                    "model": settings.GROQ_MODEL,
+                    "messages": [
+                        {"role": "system", "content": system_msg},
+                        {"role": "user", "content": user_msg},
+                    ],
+                    "temperature": 0.85,
+                    "top_p": 0.92,
+                    "max_tokens": 350,
+                },
+            )
+            res.raise_for_status()
+            content = res.json()["choices"][0]["message"]["content"]
+            return re.sub(r"<think>.*?</think>\s*", "", content, flags=re.DOTALL).strip()
 
     async with httpx.AsyncClient(timeout=120.0) as client:
         res = await client.post(

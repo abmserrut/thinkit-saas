@@ -4,15 +4,23 @@ import subprocess
 import tempfile
 import uuid
 import wave
-import numpy as np
+import httpx
 from PIL import Image, UnidentifiedImageError
 import pytesseract
-from faster_whisper import WhisperModel
+from app.core.config import settings
 
 UPLOAD_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "uploads"))
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
-whisper_model = WhisperModel("base", device="cpu", compute_type="int8")
+_whisper_model = None
+
+
+def _get_whisper_model():
+    global _whisper_model
+    if _whisper_model is None:
+        from faster_whisper import WhisperModel
+        _whisper_model = WhisperModel("base", device="cpu", compute_type="int8")
+    return _whisper_model
 
 
 def _run_ocr(img: Image.Image) -> str:
@@ -28,6 +36,24 @@ def _run_ocr(img: Image.Image) -> str:
 def transcribir_audio(audio_bytes: bytes) -> str:
     if not audio_bytes or len(audio_bytes) < 100:
         raise ValueError("El audio grabado está vacío. Intenta hablar un par de segundos.")
+
+    if settings.STT_PROVIDER.lower() == "groq":
+        if not settings.GROQ_API_KEY:
+            raise RuntimeError("GROQ_API_KEY no configurada en el servidor.")
+        res = httpx.post(
+            "https://api.groq.com/openai/v1/audio/transcriptions",
+            headers={"Authorization": f"Bearer {settings.GROQ_API_KEY}"},
+            data={"model": settings.GROQ_STT_MODEL},
+            files={"file": ("audio.webm", audio_bytes, "audio/webm")},
+            timeout=60.0,
+        )
+        res.raise_for_status()
+        text = res.json().get("text", "").strip()
+        if not text:
+            raise ValueError("No se entendieron palabras claras en el audio. Intenta de nuevo.")
+        return text
+
+    import numpy as np
     in_path = None
     wav_path = None
     try:
@@ -43,14 +69,13 @@ def transcribir_audio(audio_bytes: bytes) -> str:
         if proc.returncode != 0:
             raise RuntimeError("No se pudo decodificar el formato de audio del navegador.")
 
-        # Lectura directa PCM -> float32 (evita incompatibilidades de PyAV/metadata_errors)
         with wave.open(wav_path, "rb") as wf:
             pcm_bytes = wf.readframes(wf.getnframes())
         audio_np = np.frombuffer(pcm_bytes, dtype=np.int16).astype(np.float32) / 32768.0
         if audio_np.size < 1600:
             raise ValueError("No se detectó voz suficiente. Intenta hablar un poco más cerca del micrófono.")
 
-        segments, _ = whisper_model.transcribe(audio_np, beam_size=5)
+        segments, _ = _get_whisper_model().transcribe(audio_np, beam_size=5)
         text = " ".join([s.text for s in segments]).strip()
         if not text:
             raise ValueError("No se entendieron palabras claras en el audio. Intenta de nuevo.")
