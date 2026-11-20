@@ -1,0 +1,348 @@
+import React, { createContext, useContext, useEffect, useState } from 'react';
+
+export type Lang = 'es' | 'en';
+
+const TRANSLATIONS = {
+  es: {
+    nav: {
+      feed: 'Explorar Feed',
+      cruceIa: 'Cruces con IA',
+      ceroRollo: 'Espacio Cero Rollo',
+      daily: 'Daily Think (Diario)',
+      thinkers: 'Mis Thinkers',
+      inbox: 'Mensajes',
+      profile: 'Mi Perfil',
+    },
+    mobileNav: {
+      feed: 'Feed',
+      crosses: 'Cruces',
+      zeroFluff: 'Cero Rollo',
+      daily: 'Diario',
+      profile: 'Perfil',
+    },
+    sidebar: {
+      compose: 'Soltar Pensamiento',
+      login: 'Entrar / Registrarse',
+      logout: 'Cerrar sesión',
+      lightMode: 'Cambiar a modo claro',
+      darkMode: 'Cambiar a modo oscuro',
+      tour: 'Guía MVP',
+      tourTitle: 'Ver guía rápida de Think it',
+      langTitle: 'Cambiar idioma (ES / EN)',
+    },
+    header: {
+      invite: '+ Invitar',
+      login: 'Entrar',
+      messages: 'Mensajes',
+      refresh: 'Actualizar pensamientos',
+    },
+    feed: {
+      forYou: 'Para Ti',
+      following: 'Siguiendo',
+      clearSearch: 'Limpiar',
+      emptyFollowingTitle: 'Tu feed de Siguiendo está vacío',
+      emptySearchTitle: 'No encontramos pensamientos aquí',
+      emptyFollowingLogged: 'Sigue a otros pensadores desde "Para Ti" o la barra derecha para ver aquí solo sus ideas.',
+      emptyFollowingGuest: 'Inicia sesión y sigue a otros pensadores para ver aquí su flujo.',
+      emptyDefault: 'Sé el primero en soltar una idea y transformarla con Think it.',
+      exploreForYou: 'Explorar Para Ti',
+      searchEmptyPrefix: 'No hay coincidencias para',
+      searchEmptySuffix: 'Prueba con otra palabra clave.',
+    },
+    emoji: {
+      title: 'Insertar emoji',
+      groups: {
+        expr: 'Expresión',
+        mind: 'Ideas',
+        react: 'Reacción',
+      },
+    },
+    tour: {
+      closeAria: 'Cerrar guía',
+      skip: 'Saltar tour',
+      back: 'Atrás',
+      next: 'Siguiente',
+      finish: '¡Empezar a pensar!',
+      stepAria: 'Ir al paso',
+      steps: [
+        {
+          badge: 'Paso 1 de 4 · Tu espacio mental',
+          title: 'Piénsalo, dilo en voz alta o suéltalo',
+          description:
+            'En Think it no vienes a presumir perfección: anota una duda, graba un audio rápido o sube una foto (incluso leyendo su texto con OCR) y elige si queda público o solo para ti.',
+          highlight: 'Usa "Para Ti" para descubrir todas las ideas, o "Siguiendo" para leer solo a quienes elijas.',
+        },
+        {
+          badge: 'Paso 2 de 4 · Cruce Dialéctico',
+          title: 'Crúzalo con Think it AI',
+          description:
+            'Antes de publicar, puedes cruzar tu idea con filósofos, con otro Thinker o dejar que Think it AI elija una perspectiva: Chispa, Contraste Crítico (abogado del diablo), Micro-Pasos, Frase o Pregunta.',
+          highlight: 'Tu pensamiento original y la respuesta de Think it AI se publican juntos para abrir debate real.',
+        },
+        {
+          badge: 'Paso 3 de 4 · Reflexión & Cero Rollo',
+          title: 'Daily Think y Cero Rollo',
+          description:
+            'Daily Think es tu libreta privada para descargar lo que llevas dentro sin presión social. Y en Cero Rollo compartes pensamientos directos, breves y sin adornos.',
+          highlight: 'También puedes conectar con otros Thinkers mediante Neuronas (comentarios) o mensajes en Inbox.',
+        },
+        {
+          badge: 'Paso 4 de 4 · Transparencia MVP',
+          title: 'Un proyecto abierto, gratuito y honesto',
+          description:
+            'Think it funciona 100% gratis, sin anuncios ni venta de datos, apoyado en infraestructura gratuita mientras sumamos mecenas o sponsors. Por eso, si el servidor estuvo en reposo, la primera carga puede tardar ~25s en despertar (y después responde en ~1–2s).',
+          highlight: '¡Gracias por ser de los primeros Thinkers en probarlo y ayudarnos a hacerlo crecer!',
+        },
+      ],
+    },
+    daily: {
+      badge: 'Espacio 100% Privado',
+      title: 'Daily Think — Tu Descarga del Día',
+      subtitle:
+        'Un lugar seguro para vaciar tu cabeza sin filtros ni poses. Registra tu nivel de energía, descarga tus notas o compártelas en privado si lo deseas.',
+      guestTitle: 'Tu diario privado te espera',
+      guestDesc:
+        'Inicia sesión o crea una cuenta gratuita para guardar tus descargas diarias de forma privada en tu perfil.',
+      guestBtn: 'Entrar a mi Daily Think',
+      cardTitle: '¿Cómo cierras tu mente hoy?',
+      moodLabel: '¿Cómo describirías tu estado anímico general?',
+      energyLabel: 'Nivel de Batería Mental',
+      energyLow: 'Batería baja 🪫',
+      energyMid: 'Ritmo equilibrado ⚡',
+      energyHigh: 'A tope de chispa 🔥',
+      noteLabel: 'Tu pensamiento honesto de hoy:',
+      notePlaceholder:
+        'Hoy aprendí que no tengo que responder inmediatamente a cada mensaje. Mi paz mental vale más...',
+      closingLabel: 'Frase de cierre o aprendizaje:',
+      closingPlaceholder: 'Ej: Lo que no hice hoy, mañana tendrá su momento.',
+      savedOk: '¡Descarga guardada en tu Daily Think!',
+      saveBtn: 'Guardar Descarga del Día',
+      savingBtn: 'Guardando...',
+      privatePostsTitle: 'Pensamientos Privados',
+      historyTitle: 'Historial de Descargas Previas',
+      exportTxt: 'Exportar .txt',
+      exportMd: 'Exportar .md',
+      filterAll: 'Todos',
+      searchPlaceholder: 'Buscar en tus notas...',
+      noReflections: 'Aún no tienes descargas guardadas.',
+      noFilterMatches: 'No hay notas con ese filtro.',
+      energyWord: 'Energía',
+      sendInbox: 'Enviar al Inbox',
+      promoteBtn: 'Llevar al Feed',
+      promoting: 'Publicando...',
+      promotedToast: 'Reflexión publicada en el feed Para Ti.',
+      closingWord: 'Cierre',
+      modalTitle: 'Enviar nota privada al Inbox de:',
+      sent: 'Enviado',
+      sending: 'Enviando...',
+      send: 'Enviar',
+      sentToast: 'Nota enviada al Inbox de',
+      sendErr: 'No se pudo enviar la nota al Inbox.',
+      moods: {
+        'muy-bien': '🔥 Enérgico',
+        tranquilo: '🧘 En Paz',
+        pensativo: '🤔 Pensativo',
+        agotado: '😴 Con Poca Batería',
+        inspirado: '💡 Con Chispas',
+      },
+    },
+  },
+  en: {
+    nav: {
+      feed: 'Explore Feed',
+      cruceIa: 'AI Crosses',
+      ceroRollo: 'Zero Fluff Space',
+      daily: 'Daily Think (Journal)',
+      thinkers: 'My Thinkers',
+      inbox: 'Messages',
+      profile: 'My Profile',
+    },
+    mobileNav: {
+      feed: 'Feed',
+      crosses: 'Crosses',
+      zeroFluff: 'Zero Fluff',
+      daily: 'Journal',
+      profile: 'Profile',
+    },
+    sidebar: {
+      compose: 'Drop a Thought',
+      login: 'Sign in / Register',
+      logout: 'Log out',
+      lightMode: 'Switch to light mode',
+      darkMode: 'Switch to dark mode',
+      tour: 'MVP Guide',
+      tourTitle: 'View quick Think it tour',
+      langTitle: 'Switch language (ES / EN)',
+    },
+    header: {
+      invite: '+ Invite',
+      login: 'Sign in',
+      messages: 'Messages',
+      refresh: 'Refresh thoughts',
+    },
+    feed: {
+      forYou: 'For You',
+      following: 'Following',
+      clearSearch: 'Clear',
+      emptyFollowingTitle: 'Your Following feed is empty',
+      emptySearchTitle: 'No thoughts found here',
+      emptyFollowingLogged: 'Follow other thinkers from "For You" or the right sidebar to see only their ideas here.',
+      emptyFollowingGuest: 'Sign in and follow other thinkers to see their stream here.',
+      emptyDefault: 'Be the first to drop an idea and transform it with Think it.',
+      exploreForYou: 'Explore For You',
+      searchEmptyPrefix: 'No matches for',
+      searchEmptySuffix: 'Try another keyword.',
+    },
+    emoji: {
+      title: 'Insert emoji',
+      groups: {
+        expr: 'Expression',
+        mind: 'Ideas',
+        react: 'Reaction',
+      },
+    },
+    tour: {
+      closeAria: 'Close tour',
+      skip: 'Skip tour',
+      back: 'Back',
+      next: 'Next',
+      finish: 'Start thinking!',
+      stepAria: 'Go to step',
+      steps: [
+        {
+          badge: 'Step 1 of 4 · Your Mental Space',
+          title: 'Think it, speak it, or drop it',
+          description:
+            'Think it is not about faking perfection: jot down a doubt, record a quick voice note, or upload an image (even extracting its text via OCR) and choose public or private.',
+          highlight: 'Use "For You" to discover every public idea, or "Following" to read only the thinkers you follow.',
+        },
+        {
+          badge: 'Step 2 of 4 · Dialectical Cross',
+          title: 'Cross it with Think it AI',
+          description:
+            'Before publishing, cross your idea with philosophers, another Thinker, or let Think it AI pick a lens: Perspective Spark, Critical Contrast (devil’s advocate), Micro-Steps, Quote, or Open Question.',
+          highlight: 'Your original thought and Think it AI’s response are published together to spark real dialogue.',
+        },
+        {
+          badge: 'Step 3 of 4 · Journal & Zero Fluff',
+          title: 'Daily Think & Zero Fluff',
+          description:
+            'Daily Think is your private notebook to unload your mind without social pressure. In Zero Fluff you share raw, concise thoughts with zero noise.',
+          highlight: 'Connect with other Thinkers through Neurons (comments) or private Inbox messages.',
+        },
+        {
+          badge: 'Step 4 of 4 · Honest MVP Transparency',
+          title: 'Open, free, and transparent',
+          description:
+            'Think it runs 100% free, with zero ads and zero data selling, powered by free-tier infrastructure while we grow sponsors. If the server was asleep, the first request may take ~25s to wake up (then responds in ~1–2s).',
+          highlight: 'Thank you for being among our earliest Thinkers and helping this space grow!',
+        },
+      ],
+    },
+    daily: {
+      badge: '100% Private Space',
+      title: 'Daily Think — Your Daily Unload',
+      subtitle:
+        'A safe space to clear your mind with zero filters or poses. Track your mental battery, export your notes, or share privately when you want.',
+      guestTitle: 'Your private journal awaits',
+      guestDesc:
+        'Sign in or create a free account to save your daily reflections privately on your profile.',
+      guestBtn: 'Enter my Daily Think',
+      cardTitle: 'How are you closing your mind today?',
+      moodLabel: 'How would you describe your overall mood?',
+      energyLabel: 'Mental Battery Level',
+      energyLow: 'Low battery 🪫',
+      energyMid: 'Balanced pace ⚡',
+      energyHigh: 'Full of sparks 🔥',
+      noteLabel: 'Your honest thought today:',
+      notePlaceholder:
+        'Today I learned I do not have to reply instantly to every message. My peace of mind comes first...',
+      closingLabel: 'Closing thought or takeaway:',
+      closingPlaceholder: 'Ex: What I did not finish today will have its moment tomorrow.',
+      savedOk: 'Reflection saved to your Daily Think!',
+      saveBtn: 'Save Daily Reflection',
+      savingBtn: 'Saving...',
+      privatePostsTitle: 'Private Thoughts',
+      historyTitle: 'Previous Reflections',
+      exportTxt: 'Export .txt',
+      exportMd: 'Export .md',
+      filterAll: 'All',
+      searchPlaceholder: 'Search your notes...',
+      noReflections: 'You have no saved reflections yet.',
+      noFilterMatches: 'No notes match that filter.',
+      energyWord: 'Energy',
+      sendInbox: 'Send to Inbox',
+      promoteBtn: 'Publish to Feed',
+      promoting: 'Publishing...',
+      promotedToast: 'Reflection published to the For You feed.',
+      closingWord: 'Takeaway',
+      modalTitle: 'Send private note to Inbox of:',
+      sent: 'Sent',
+      sending: 'Sending...',
+      send: 'Send',
+      sentToast: 'Note sent to Inbox of',
+      sendErr: 'Could not send note to Inbox.',
+      moods: {
+        'muy-bien': '🔥 Energized',
+        tranquilo: '🧘 Peaceful',
+        pensativo: '🤔 Reflective',
+        agotado: '😴 Low Battery',
+        inspirado: '💡 Sparked Up',
+      },
+    },
+  },
+} as const;
+
+export type Translations = (typeof TRANSLATIONS)['es'];
+
+interface I18nContextValue {
+  lang: Lang;
+  setLang: (lang: Lang) => void;
+  toggleLang: () => void;
+  t: Translations;
+}
+
+const I18nContext = createContext<I18nContextValue | null>(null);
+
+export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [lang, setLangState] = useState<Lang>(() => {
+    try {
+      const saved = localStorage.getItem('thinkit_lang');
+      if (saved === 'es' || saved === 'en') return saved;
+      return navigator.language?.toLowerCase().startsWith('en') ? 'en' : 'es';
+    } catch {
+      return 'es';
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('thinkit_lang', lang);
+      document.documentElement.lang = lang;
+    } catch {
+      // ignore storage errors
+    }
+  }, [lang]);
+
+  const setLang = (next: Lang) => setLangState(next);
+  const toggleLang = () => setLangState((prev) => (prev === 'es' ? 'en' : 'es'));
+
+  return (
+    <I18nContext.Provider value={{ lang, setLang, toggleLang, t: TRANSLATIONS[lang] as Translations }}>
+      {children}
+    </I18nContext.Provider>
+  );
+};
+
+export const useI18n = () => {
+  const ctx = useContext(I18nContext);
+  if (!ctx) {
+    return {
+      lang: 'es' as Lang,
+      setLang: () => {},
+      toggleLang: () => {},
+      t: TRANSLATIONS.es,
+    };
+  }
+  return ctx;
+};

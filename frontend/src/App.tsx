@@ -14,8 +14,10 @@ import { InviteModal } from './components/InviteModal';
 import { AuthModal } from './components/AuthModal';
 import { ShareModal } from './components/ShareModal';
 import { MobileNav } from './components/MobileNav';
+import { OnboardingTourModal } from './components/OnboardingTourModal';
 import { ThinkItService } from './services/thinkItService';
-import { Sparkles, UserCheck, UserPlus, RefreshCw, LogIn, MessageSquare } from 'lucide-react';
+import { useI18n } from './i18n/I18nContext';
+import { Sparkles, UserCheck, UserPlus, RefreshCw, LogIn, MessageSquare, HelpCircle } from 'lucide-react';
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState<ThinkerUser | null>(null);
@@ -34,8 +36,31 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
 
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
+  const { lang, toggleLang, t } = useI18n();
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [sharePost, setSharePost] = useState<ThoughtPost | null>(null);
+  const [isTourOpen, setIsTourOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    try {
+      const seen = localStorage.getItem('thinkit_mvp_tour_seen_v1');
+      if (!seen) {
+        const timer = setTimeout(() => setIsTourOpen(true), 650);
+        return () => clearTimeout(timer);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const handleCloseTour = () => {
+    setIsTourOpen(false);
+    try {
+      localStorage.setItem('thinkit_mvp_tour_seen_v1', '1');
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   const [isDark, setIsDark] = useState<boolean>(() => {
     try {
@@ -323,6 +348,7 @@ export default function App() {
           }}
           isDark={isDark}
           onToggleTheme={toggleTheme}
+          onOpenTour={() => setIsTourOpen(true)}
         />
 
         <main className="col-span-1 md:col-span-9 lg:col-span-6 min-w-0 border-r border-slate-200/80 dark:border-slate-800 min-h-screen pb-24 md:pb-12 bg-white dark:bg-slate-900 transition-colors duration-200">
@@ -330,7 +356,21 @@ export default function App() {
             <div onClick={() => { setViewingProfile(null); setActiveTab('feed'); }}>
               <Logo size="sm" showSlogan={false} />
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={toggleLang}
+                title={t.sidebar.langTitle}
+                className="px-2 py-1 rounded-xl text-[11px] font-black text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:text-indigo-600 dark:hover:text-indigo-300 transition"
+              >
+                {lang.toUpperCase()}
+              </button>
+              <button
+                onClick={() => setIsTourOpen(true)}
+                title={t.sidebar.tourTitle}
+                className="p-1.5 rounded-xl text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+              >
+                <HelpCircle className="w-4 h-4" />
+              </button>
               <button
                 onClick={toggleTheme}
                 className="p-1.5 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
@@ -340,7 +380,7 @@ export default function App() {
               <button
                 onClick={() => { setViewingProfile(null); setActiveTab('inbox'); }}
                 className="relative p-1.5 rounded-xl text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800"
-                title="Mensajes"
+                title={t.header.messages}
               >
                 <MessageSquare className="w-4 h-4" />
                 {unreadCount > 0 && (
@@ -353,7 +393,7 @@ export default function App() {
                 onClick={() => setIsInviteModalOpen(true)}
                 className="px-2.5 py-1 rounded-xl text-xs font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300"
               >
-                + Invitar
+                {t.header.invite}
               </button>
               {currentUser ? (
                 <Avatar
@@ -368,7 +408,7 @@ export default function App() {
                   className="px-2.5 py-1 rounded-xl text-xs font-bold bg-indigo-600 text-white flex items-center gap-1"
                 >
                   <LogIn className="w-3.5 h-3.5" />
-                  <span>Entrar</span>
+                  <span>{t.header.login}</span>
                 </button>
               )}
             </div>
@@ -423,6 +463,12 @@ export default function App() {
               privatePosts={privatePosts}
               onOpenAuthModal={() => setIsAuthModalOpen(true)}
               onSentToInbox={refreshUnread}
+              onPromotedToFeed={async () => {
+                await loadAllData();
+                setActiveTab('feed');
+                setFeedSubTab('para-ti');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
               onSpark={handleSpark}
               onBounce={handleBounce}
               onAddNeuron={handleAddNeuron}
@@ -542,7 +588,7 @@ export default function App() {
                         : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
                     }`}
                   >
-                    Para Ti
+                    {t.feed.forYou}
                   </button>
                   <button
                     onClick={() => { setFeedSubTab('siguiendo'); setSearchQuery(''); }}
@@ -552,16 +598,24 @@ export default function App() {
                         : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
                     }`}
                   >
-                    Siguiendo
+                    {t.feed.following}
                   </button>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setIsTourOpen(true)}
+                    className="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition cursor-pointer"
+                    title={t.sidebar.tourTitle}
+                  >
+                    <HelpCircle className="w-3.5 h-3.5" />
+                  </button>
                   <button
                     onClick={loadAllData}
                     disabled={isLoadingThoughts}
                     className="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition cursor-pointer"
-                    title="Actualizar pensamientos"
+                    title={t.header.refresh}
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${isLoadingThoughts ? 'animate-spin text-indigo-600 dark:text-indigo-400' : ''}`} />
                   </button>
@@ -593,24 +647,24 @@ export default function App() {
                     <Sparkles className="w-10 h-10 text-slate-300 dark:text-slate-700 mx-auto" />
                     <h4 className="font-heading font-black text-slate-800 dark:text-slate-200 text-sm">
                       {feedSubTab === 'siguiendo' && !searchQuery
-                        ? 'Tu feed de Siguiendo está vacío'
-                        : 'No encontramos pensamientos aquí'}
+                        ? t.feed.emptyFollowingTitle
+                        : t.feed.emptySearchTitle}
                     </h4>
                     <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
                       {searchQuery
-                        ? `No hay coincidencias para "${searchQuery}". Prueba con otra palabra clave.`
+                        ? `${t.feed.searchEmptyPrefix} "${searchQuery}". ${t.feed.searchEmptySuffix}`
                         : feedSubTab === 'siguiendo'
                           ? currentUser
-                            ? 'Sigue a otros pensadores desde "Para Ti" o la barra derecha para ver aquí solo sus ideas.'
-                            : 'Inicia sesión y sigue a otros pensadores para ver aquí su flujo.'
-                          : 'Sé el primero en soltar una idea y transformarla con Think it.'}
+                            ? t.feed.emptyFollowingLogged
+                            : t.feed.emptyFollowingGuest
+                          : t.feed.emptyDefault}
                     </p>
                     {feedSubTab === 'siguiendo' && !searchQuery && (
                       <button
                         onClick={() => setFeedSubTab('para-ti')}
                         className="mt-2 px-4 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 transition cursor-pointer"
                       >
-                        Explorar Para Ti
+                        {t.feed.exploreForYou}
                       </button>
                     )}
                   </div>
@@ -669,6 +723,15 @@ export default function App() {
           setViewingProfile(null);
           setActiveTab('feed');
           window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+      />
+
+      <OnboardingTourModal
+        isOpen={isTourOpen}
+        onClose={handleCloseTour}
+        onNavigateTab={(tab) => {
+          setViewingProfile(null);
+          setActiveTab(tab);
         }}
       />
 

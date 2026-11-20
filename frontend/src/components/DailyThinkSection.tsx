@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { DailyReflection, ThinkerUser, ThoughtPost } from '../types';
 import { ThinkItService } from '../services/thinkItService';
+import { useI18n } from '../i18n/I18nContext';
 import {
   BookOpen,
   Moon,
@@ -13,6 +14,8 @@ import {
   Download,
   Send,
   X,
+  Search,
+  Globe,
 } from 'lucide-react';
 import { ThoughtCard } from './ThoughtCard';
 import { Avatar } from './Avatar';
@@ -23,12 +26,13 @@ interface Props {
   privatePosts: ThoughtPost[];
   onOpenAuthModal: () => void;
   onSentToInbox?: () => void;
+  onPromotedToFeed?: () => Promise<void> | void;
   onSpark: (postId: string) => void;
   onBounce: (postId: string) => void;
   onAddNeuron: (postId: string, text: string) => void;
   onOpenProfile: (user: ThinkerUser) => void;
   onShareThought?: (post: ThoughtPost) => void;
-  onEditThought?: (postId: string, text: string) => Promise<void>;
+  onEditThought?: (postId: string, text: string, imageUrl?: string) => Promise<void>;
   onArchiveThought?: (postId: string, archive: boolean) => Promise<void>;
   onDeleteThought?: (postId: string) => Promise<void>;
   onSparkNeuron?: (thoughtId: string, neuronId: string) => Promise<void>;
@@ -36,13 +40,13 @@ interface Props {
   onDeleteNeuron?: (thoughtId: string, neuronId: string) => Promise<void>;
 }
 
-const MOOD_OPTIONS = [
-  { id: 'muy-bien', label: '🔥 Enérgico', color: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
-  { id: 'tranquilo', label: '🧘 En Paz', color: 'bg-blue-50 text-blue-800 border-blue-200' },
-  { id: 'pensativo', label: '🤔 Pensativo', color: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
-  { id: 'agotado', label: '😴 Con Poca Batería', color: 'bg-amber-50 text-amber-800 border-amber-200' },
-  { id: 'inspirado', label: '💡 Con Chispas', color: 'bg-purple-50 text-purple-800 border-purple-200' },
-] as const;
+const MOOD_STYLES = [
+  { id: 'muy-bien' as const, color: 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800', moodTag: '🔥 Chispa' },
+  { id: 'tranquilo' as const, color: 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800', moodTag: '🧘 Calma' },
+  { id: 'pensativo' as const, color: 'bg-indigo-50 text-indigo-800 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800', moodTag: '🤔 Duda' },
+  { id: 'agotado' as const, color: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800', moodTag: '🌱 Crecimiento' },
+  { id: 'inspirado' as const, color: 'bg-purple-50 text-purple-800 border-purple-200 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800', moodTag: '💡 Eureka' },
+];
 
 export const DailyThinkSection: React.FC<Props> = ({
   currentUser,
@@ -50,6 +54,7 @@ export const DailyThinkSection: React.FC<Props> = ({
   privatePosts,
   onOpenAuthModal,
   onSentToInbox,
+  onPromotedToFeed,
   onSpark,
   onBounce,
   onAddNeuron,
@@ -62,6 +67,7 @@ export const DailyThinkSection: React.FC<Props> = ({
   onEditNeuron,
   onDeleteNeuron,
 }) => {
+  const { lang, t } = useI18n();
   const [reflections, setReflections] = useState<DailyReflection[]>([]);
   const [currentMood, setCurrentMood] = useState<string>('tranquilo');
   const [energyLevel, setEnergyLevel] = useState<number>(7);
@@ -69,6 +75,10 @@ export const DailyThinkSection: React.FC<Props> = ({
   const [closingReflection, setClosingReflection] = useState('');
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  const [moodFilter, setMoodFilter] = useState<string>('all');
+  const [historySearch, setHistorySearch] = useState<string>('');
+  const [promotingId, setPromotingId] = useState<string | null>(null);
 
   const [shareNoteTarget, setShareNoteTarget] = useState<DailyReflection | null>(null);
   const [sendingToId, setSendingToId] = useState<string | null>(null);
@@ -112,43 +122,112 @@ export const DailyThinkSection: React.FC<Props> = ({
     }
   };
 
-  const handleDownloadTxt = () => {
-    const lines: string[] = [
-      `THINK IT — DAILY THINK (${currentUser?.name || 'Mi Diario'})`,
-      `Exportado el: ${new Date().toLocaleString('es-ES')}`,
-      '====================================================',
-      '',
-    ];
+  const getMoodMeta = (moodId: string) => {
+    const style = MOOD_STYLES.find((m) => m.id === moodId);
+    const label = t.daily.moods[moodId as keyof typeof t.daily.moods] || moodId;
+    return {
+      label,
+      color: style?.color || 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+      moodTag: style?.moodTag || '🌱 Crecimiento',
+    };
+  };
+
+  const handleDownloadFile = (format: 'txt' | 'md') => {
+    const locale = lang === 'en' ? 'en-US' : 'es-ES';
+    const isMd = format === 'md';
+    const lines: string[] = isMd
+      ? [
+          `# THINK IT — DAILY THINK (${currentUser?.name || 'Journal'})`,
+          `_${new Date().toLocaleString(locale)}_`,
+          '',
+          '---',
+          '',
+        ]
+      : [
+          `THINK IT — DAILY THINK (${currentUser?.name || 'Mi Diario'})`,
+          `${new Date().toLocaleString(locale)}`,
+          '====================================================',
+          '',
+        ];
 
     if (reflections.length > 0) {
-      lines.push('--- DESCARGAS DEL DÍA ---', '');
+      lines.push(isMd ? `## ${t.daily.historyTitle}` : `--- ${t.daily.historyTitle.toUpperCase()} ---`, '');
       reflections.forEach((r) => {
-        lines.push(`[${r.date}] Energía: ${r.energyLevel}/10 | Ánimo: ${r.mood}`);
-        lines.push(`Nota: ${r.thoughtNote}`);
-        if (r.closingReflection) lines.push(`Cierre: ${r.closingReflection}`);
-        lines.push('');
+        const moodLabel = getMoodMeta(r.mood).label;
+        if (isMd) {
+          lines.push(`### ${r.date} · ${moodLabel} · ${t.daily.energyWord}: ${r.energyLevel}/10`);
+          lines.push(`> ${r.thoughtNote}`);
+          if (r.closingReflection) lines.push(`- **${t.daily.closingWord}:** ${r.closingReflection}`);
+          lines.push('');
+        } else {
+          lines.push(`[${r.date}] ${t.daily.energyWord}: ${r.energyLevel}/10 | ${moodLabel}`);
+          lines.push(`${r.thoughtNote}`);
+          if (r.closingReflection) lines.push(`${t.daily.closingWord}: ${r.closingReflection}`);
+          lines.push('');
+        }
       });
     }
 
     if (privatePosts.length > 0) {
-      lines.push('--- PENSAMIENTOS PRIVADOS ---', '');
+      lines.push(isMd ? `## ${t.daily.privatePostsTitle}` : `--- ${t.daily.privatePostsTitle.toUpperCase()} ---`, '');
       privatePosts.forEach((p) => {
-        lines.push(`[${new Date(p.createdAt).toLocaleDateString('es-ES')}] ${p.moodTag || ''}`);
-        lines.push(p.originalThought);
-        if (p.aiSynthesizedOutput) lines.push(`Síntesis IA: ${p.aiSynthesizedOutput}`);
-        lines.push('');
+        const dateStr = new Date(p.createdAt).toLocaleDateString(locale);
+        if (isMd) {
+          lines.push(`### ${dateStr} ${p.moodTag || ''}`);
+          lines.push(p.originalThought);
+          if (p.aiSynthesizedOutput) lines.push(`> **Think it AI:** ${p.aiSynthesizedOutput}`);
+          lines.push('');
+        } else {
+          lines.push(`[${dateStr}] ${p.moodTag || ''}`);
+          lines.push(p.originalThought);
+          if (p.aiSynthesizedOutput) lines.push(`Think it AI: ${p.aiSynthesizedOutput}`);
+          lines.push('');
+        }
       });
     }
 
-    const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+    const blob = new Blob([lines.join('\n')], {
+      type: isMd ? 'text/markdown;charset=utf-8' : 'text/plain;charset=utf-8',
+    });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `thinkit-daily-think-${new Date().toISOString().slice(0, 10)}.txt`;
+    a.download = `thinkit-daily-think-${new Date().toISOString().slice(0, 10)}.${format}`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+  };
+
+  const handlePromoteToFeed = async (ref: DailyReflection) => {
+    if (!currentUser) {
+      onOpenAuthModal();
+      return;
+    }
+    setPromotingId(ref.id);
+    try {
+      const meta = getMoodMeta(ref.mood);
+      const body = ref.closingReflection
+        ? `${ref.thoughtNote}\n\n✨ ${ref.closingReflection}`
+        : ref.thoughtNote;
+      await ThinkItService.createThought({
+        original_thought: body,
+        mood_tag: meta.moodTag,
+        cross_type: 'none',
+        transformed_output: '',
+        output_format: 'insight',
+        is_zero_rollo: false,
+        is_anonymous: false,
+        is_private: false,
+      });
+      setSentNotice(t.daily.promotedToast);
+      setTimeout(() => setSentNotice(''), 3000);
+      await onPromotedToFeed?.();
+    } catch (err) {
+      setSendError(err instanceof Error ? err.message : t.daily.sendErr);
+    } finally {
+      setPromotingId(null);
+    }
   };
 
   const handleSendNoteToThinker = async (targetUser: ThinkerUser) => {
@@ -156,22 +235,32 @@ export const DailyThinkSection: React.FC<Props> = ({
     setSendError('');
     setSendingToId(targetUser.id);
     try {
-      const message = `📓 Nota compartida desde mi Daily Think (${shareNoteTarget.date}):\n"${shareNoteTarget.thoughtNote}"${
-        shareNoteTarget.closingReflection ? `\n\n✨ Cierre: ${shareNoteTarget.closingReflection}` : ''
+      const message = `📓 Daily Think (${shareNoteTarget.date}):\n"${shareNoteTarget.thoughtNote}"${
+        shareNoteTarget.closingReflection ? `\n\n✨ ${t.daily.closingWord}: ${shareNoteTarget.closingReflection}` : ''
       }`;
       await ThinkItService.sendMessage({ receiver_id: targetUser.id, content: message });
       setSentToIds((prev) => [...prev, targetUser.id]);
       onSentToInbox?.();
-      setSentNotice(`Nota enviada al Inbox de ${targetUser.name}`);
+      setSentNotice(`${t.daily.sentToast} ${targetUser.name}`);
       setTimeout(() => setSentNotice(''), 3000);
     } catch (err) {
-      setSendError(err instanceof Error ? err.message : 'No se pudo enviar la nota al Inbox.');
+      setSendError(err instanceof Error ? err.message : t.daily.sendErr);
     } finally {
       setSendingToId(null);
     }
   };
 
-  const otherThinkers = thinkers.filter((t) => t.id !== currentUser?.id);
+  const otherThinkers = thinkers.filter((tItem) => tItem.id !== currentUser?.id);
+  const filteredReflections = reflections.filter((r) => {
+    const matchesMood = moodFilter === 'all' || r.mood === moodFilter;
+    const q = historySearch.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      r.thoughtNote.toLowerCase().includes(q) ||
+      (r.closingReflection || '').toLowerCase().includes(q) ||
+      r.date.toLowerCase().includes(q);
+    return matchesMood && matchesSearch;
+  });
 
   return (
     <div className="p-6 md:p-8 max-w-2xl mx-auto space-y-6">
@@ -180,12 +269,10 @@ export const DailyThinkSection: React.FC<Props> = ({
         <div className="relative z-10 space-y-2">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-indigo-500/30 text-indigo-200 border border-indigo-400/20">
             <Lock className="w-3.5 h-3.5 text-indigo-300" />
-            <span>Espacio 100% Privado</span>
+            <span>{t.daily.badge}</span>
           </div>
-          <h2 className="text-2xl font-black font-heading tracking-tight">Daily Think — Tu Descarga del Día</h2>
-          <p className="text-xs md:text-sm text-slate-300 leading-relaxed max-w-lg">
-            Un lugar seguro para vaciar tu cabeza sin filtros ni poses. Registra tu nivel de energía, descarga tus notas o compártelas en privado si lo deseas.
-          </p>
+          <h2 className="text-2xl font-black font-heading tracking-tight">{t.daily.title}</h2>
+          <p className="text-xs md:text-sm text-slate-300 leading-relaxed max-w-lg">{t.daily.subtitle}</p>
         </div>
       </div>
 
@@ -199,18 +286,14 @@ export const DailyThinkSection: React.FC<Props> = ({
       {!currentUser ? (
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 text-center space-y-4">
           <Lock className="w-10 h-10 text-indigo-500 mx-auto" />
-          <h3 className="font-heading font-black text-base text-slate-900 dark:text-white">
-            Tu diario privado te espera
-          </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
-            Inicia sesión o crea una cuenta gratuita para guardar tus descargas diarias de forma privada en tu perfil.
-          </p>
+          <h3 className="font-heading font-black text-base text-slate-900 dark:text-white">{t.daily.guestTitle}</h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">{t.daily.guestDesc}</p>
           <button
             onClick={onOpenAuthModal}
             className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold inline-flex items-center gap-2 cursor-pointer"
           >
             <LogIn className="w-4 h-4" />
-            <span>Entrar a mi Daily Think</span>
+            <span>{t.daily.guestBtn}</span>
           </button>
         </div>
       ) : (
@@ -219,20 +302,24 @@ export const DailyThinkSection: React.FC<Props> = ({
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <div className="flex items-center gap-2">
                 <Moon className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-                <h3 className="text-sm font-bold text-slate-800 dark:text-white">¿Cómo cierras tu mente hoy?</h3>
+                <h3 className="text-sm font-bold text-slate-800 dark:text-white">{t.daily.cardTitle}</h3>
               </div>
               <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold">
-                {new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' })}
+                {new Date().toLocaleDateString(lang === 'en' ? 'en-US' : 'es-ES', {
+                  weekday: 'long',
+                  day: 'numeric',
+                  month: 'short',
+                })}
               </span>
             </div>
 
             <form onSubmit={handleSaveReflection} className="space-y-4">
               <div>
                 <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider block mb-2">
-                  ¿Cómo describirías tu estado anímico general?
+                  {t.daily.moodLabel}
                 </label>
                 <div className="flex flex-wrap gap-2">
-                  {MOOD_OPTIONS.map((opt) => (
+                  {MOOD_STYLES.map((opt) => (
                     <button
                       key={opt.id}
                       type="button"
@@ -243,7 +330,7 @@ export const DailyThinkSection: React.FC<Props> = ({
                           : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
                       }`}
                     >
-                      {opt.label}
+                      {t.daily.moods[opt.id]}
                     </button>
                   ))}
                 </div>
@@ -253,10 +340,12 @@ export const DailyThinkSection: React.FC<Props> = ({
                 <div className="flex items-center justify-between text-xs mb-1.5 font-bold text-slate-700 dark:text-slate-300">
                   <span className="flex items-center gap-1.5">
                     <BatteryCharging className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                    <span>Nivel de Batería Mental ({energyLevel}/10)</span>
+                    <span>
+                      {t.daily.energyLabel} ({energyLevel}/10)
+                    </span>
                   </span>
                   <span className="text-indigo-600 dark:text-indigo-400">
-                    {energyLevel <= 3 ? 'Batería baja 🪫' : energyLevel <= 7 ? 'Ritmo equilibrado ⚡' : 'A tope de chispa 🔥'}
+                    {energyLevel <= 3 ? t.daily.energyLow : energyLevel <= 7 ? t.daily.energyMid : t.daily.energyHigh}
                   </span>
                 </div>
                 <input
@@ -271,26 +360,26 @@ export const DailyThinkSection: React.FC<Props> = ({
 
               <div>
                 <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider block mb-1.5">
-                  Tu pensamiento honesto de hoy:
+                  {t.daily.noteLabel}
                 </label>
                 <textarea
                   rows={3}
                   value={noteText}
                   onChange={(e) => setNoteText(e.target.value)}
-                  placeholder="Hoy aprendí que no tengo que responder inmediatamente a cada mensaje. Mi paz mental vale más..."
+                  placeholder={t.daily.notePlaceholder}
                   className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-3.5 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition leading-relaxed resize-none"
                 />
               </div>
 
               <div>
                 <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider block mb-1.5">
-                  Frase de cierre o aprendizaje:
+                  {t.daily.closingLabel}
                 </label>
                 <input
                   type="text"
                   value={closingReflection}
                   onChange={(e) => setClosingReflection(e.target.value)}
-                  placeholder="Ej: Lo que no hice hoy, mañana tendrá su momento."
+                  placeholder={t.daily.closingPlaceholder}
                   className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
                 />
               </div>
@@ -299,7 +388,7 @@ export const DailyThinkSection: React.FC<Props> = ({
                 {savedSuccess && (
                   <span className="text-xs text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
                     <Check className="w-4 h-4" />
-                    <span>¡Descarga guardada en tu Daily Think!</span>
+                    <span>{t.daily.savedOk}</span>
                   </span>
                 )}
                 <button
@@ -308,7 +397,7 @@ export const DailyThinkSection: React.FC<Props> = ({
                   className="ml-auto px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-indigo-600/20 disabled:opacity-40 cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
-                  <span>{saving ? 'Guardando...' : 'Guardar Descarga del Día'}</span>
+                  <span>{saving ? t.daily.savingBtn : t.daily.saveBtn}</span>
                 </button>
               </div>
             </form>
@@ -318,7 +407,9 @@ export const DailyThinkSection: React.FC<Props> = ({
             <div className="space-y-4">
               <h3 className="font-heading font-black text-sm text-slate-800 dark:text-slate-200 flex items-center gap-2">
                 <Lock className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                <span>Pensamientos Privados ({privatePosts.length})</span>
+                <span>
+                  {t.daily.privatePostsTitle} ({privatePosts.length})
+                </span>
               </h3>
               <div className="space-y-3">
                 {privatePosts.map((post) => (
@@ -346,63 +437,138 @@ export const DailyThinkSection: React.FC<Props> = ({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-heading font-black text-sm text-slate-800 dark:text-slate-200 flex items-center gap-2">
                 <BookOpen className="w-4 h-4 text-slate-500 dark:text-slate-400" />
-                <span>Historial de Descargas Previas</span>
+                <span>{t.daily.historyTitle}</span>
               </h3>
 
               {(reflections.length > 0 || privatePosts.length > 0) && (
-                <button
-                  type="button"
-                  onClick={handleDownloadTxt}
-                  className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-300 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Descargar notas (.txt)</span>
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleDownloadFile('txt')}
+                    className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-300 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>{t.daily.exportTxt}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDownloadFile('md')}
+                    className="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>{t.daily.exportMd}</span>
+                  </button>
+                </div>
               )}
             </div>
 
+            {reflections.length > 0 && (
+              <div className="space-y-2.5 bg-slate-50/70 dark:bg-slate-800/40 p-3 rounded-2xl border border-slate-200/70 dark:border-slate-800">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={historySearch}
+                    onChange={(e) => setHistorySearch(e.target.value)}
+                    placeholder={t.daily.searchPlaceholder}
+                    className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl pl-8 pr-3 py-1.5 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  />
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setMoodFilter('all')}
+                    className={`px-2.5 py-1 rounded-xl text-[11px] font-bold transition cursor-pointer ${
+                      moodFilter === 'all'
+                        ? 'bg-indigo-600 text-white'
+                        : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
+                    }`}
+                  >
+                    {t.daily.filterAll} ({reflections.length})
+                  </button>
+                  {MOOD_STYLES.map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setMoodFilter(opt.id)}
+                      className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border transition cursor-pointer ${
+                        moodFilter === opt.id
+                          ? `${opt.color} ring-1 ring-indigo-500/40`
+                          : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                      }`}
+                    >
+                      {t.daily.moods[opt.id]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {reflections.length === 0 ? (
-              <p className="text-xs text-slate-400 dark:text-slate-500">Aún no tienes descargas guardadas.</p>
+              <p className="text-xs text-slate-400 dark:text-slate-500">{t.daily.noReflections}</p>
+            ) : filteredReflections.length === 0 ? (
+              <p className="text-xs text-slate-400 dark:text-slate-500">{t.daily.noFilterMatches}</p>
             ) : (
-              reflections.map((ref) => (
-                <div
-                  key={ref.id}
-                  className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 md:p-5 shadow-xs space-y-2"
-                >
-                  <div className="flex items-center justify-between text-xs gap-2">
-                    <span className="font-bold text-slate-800 dark:text-slate-100">{ref.date}</span>
-                    <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full">
-                        Energía: {ref.energyLevel}/10
-                      </span>
-                      {otherThinkers.length > 0 && (
+              filteredReflections.map((ref) => {
+                const moodMeta = getMoodMeta(ref.mood);
+                return (
+                  <div
+                    key={ref.id}
+                    className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 md:p-5 shadow-xs space-y-2.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between text-xs gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-bold text-slate-800 dark:text-slate-100">{ref.date}</span>
+                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${moodMeta.color}`}>
+                          {moodMeta.label}
+                        </span>
+                        <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full">
+                          {t.daily.energyWord}: {ref.energyLevel}/10
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
                         <button
                           type="button"
-                          onClick={() => {
-                            setSentToIds([]);
-                            setSendError('');
-                            setShareNoteTarget(ref);
-                          }}
-                          title="Enviar esta nota al Inbox de un Thinker"
-                          className="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                          disabled={promotingId === ref.id}
+                          onClick={() => handlePromoteToFeed(ref)}
+                          className="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-[11px] font-bold flex items-center gap-1 cursor-pointer disabled:opacity-50"
                         >
-                          <Send className="w-3 h-3" />
-                          <span>Enviar al Inbox</span>
+                          <Globe className="w-3 h-3" />
+                          <span>{promotingId === ref.id ? t.daily.promoting : t.daily.promoteBtn}</span>
                         </button>
-                      )}
+                        {otherThinkers.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSentToIds([]);
+                              setSendError('');
+                              setShareNoteTarget(ref);
+                            }}
+                            title={t.daily.sendInbox}
+                            className="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                          >
+                            <Send className="w-3 h-3" />
+                            <span>{t.daily.sendInbox}</span>
+                          </button>
+                        )}
+                      </div>
                     </div>
+
+                    <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed font-normal">
+                      "{ref.thoughtNote}"
+                    </p>
+                    {ref.closingReflection && (
+                      <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center gap-1.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+                        <Sparkles className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
+                        <span>
+                          {t.daily.closingWord}: {ref.closingReflection}
+                        </span>
+                      </div>
+                    )}
                   </div>
-                  <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed font-normal">
-                    "{ref.thoughtNote}"
-                  </p>
-                  {ref.closingReflection && (
-                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center gap-1.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
-                      <Sparkles className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
-                      <span>Cierre: {ref.closingReflection}</span>
-                    </div>
-                  )}
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         </>
@@ -412,9 +578,7 @@ export const DailyThinkSection: React.FC<Props> = ({
         <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between">
-              <h4 className="font-heading font-black text-sm text-slate-900 dark:text-white">
-                Enviar nota privada al Inbox de:
-              </h4>
+              <h4 className="font-heading font-black text-sm text-slate-900 dark:text-white">{t.daily.modalTitle}</h4>
               <button
                 onClick={() => setShareNoteTarget(null)}
                 className="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 cursor-pointer"
@@ -427,9 +591,7 @@ export const DailyThinkSection: React.FC<Props> = ({
               "{shareNoteTarget.thoughtNote}"
             </p>
 
-            {sendError && (
-              <p className="text-xs text-rose-600 dark:text-rose-400 font-semibold">{sendError}</p>
-            )}
+            {sendError && <p className="text-xs text-rose-600 dark:text-rose-400 font-semibold">{sendError}</p>}
 
             <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
               {otherThinkers.map((u) => {
@@ -452,13 +614,11 @@ export const DailyThinkSection: React.FC<Props> = ({
                       disabled={isSending || isSent}
                       onClick={() => handleSendNoteToThinker(u)}
                       className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer ${
-                        isSent
-                          ? 'bg-emerald-600 text-white'
-                          : 'bg-indigo-600 hover:bg-indigo-700 text-white'
+                        isSent ? 'bg-emerald-600 text-white' : 'bg-indigo-600 hover:bg-indigo-700 text-white'
                       }`}
                     >
                       {isSent ? <Check className="w-3.5 h-3.5" /> : <Send className="w-3.5 h-3.5" />}
-                      <span>{isSent ? 'Enviado' : isSending ? 'Enviando...' : 'Enviar'}</span>
+                      <span>{isSent ? t.daily.sent : isSending ? t.daily.sending : t.daily.send}</span>
                     </button>
                   </div>
                 );

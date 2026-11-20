@@ -2,6 +2,7 @@ import React from 'react';
 import { Logo } from './Logo';
 import { Avatar } from './Avatar';
 import { ThinkerUser } from '../types';
+import { useI18n } from '../i18n/I18nContext';
 import {
   Compass,
   Sparkles,
@@ -15,6 +16,7 @@ import {
   LogIn,
   Sun,
   Moon,
+  HelpCircle,
 } from 'lucide-react';
 
 export type AppTab = 'feed' | 'cruce-ia' | 'cero-rollo' | 'daily' | 'thinkers' | 'inbox' | 'profile';
@@ -29,6 +31,7 @@ interface Props {
   onComposeClick: () => void;
   isDark: boolean;
   onToggleTheme: () => void;
+  onOpenTour: () => void;
 }
 
 export const Sidebar: React.FC<Props> = ({
@@ -41,7 +44,10 @@ export const Sidebar: React.FC<Props> = ({
   onComposeClick,
   isDark,
   onToggleTheme,
+  onOpenTour,
 }) => {
+  const { lang, setLang, t } = useI18n();
+
   const navBtn = (tab: AppTab, label: string, Icon: React.ElementType, emerald = false, badge = 0) => {
     const active = activeTab === tab;
     return (
@@ -82,12 +88,12 @@ export const Sidebar: React.FC<Props> = ({
         </div>
 
         <nav className="space-y-1 text-sm font-semibold">
-          {navBtn('feed', 'Explorar Feed', Compass)}
-          {navBtn('cruce-ia', 'Cruces con IA', Sparkles)}
-          {navBtn('cero-rollo', 'Espacio Cero Rollo', ShieldCheck, true)}
-          {navBtn('daily', 'Daily Think (Diario)', BookOpen)}
-          {navBtn('thinkers', 'Mis Thinkers', Users)}
-          {navBtn('inbox', 'Mensajes', MessageSquare, false, unreadCount)}
+          {navBtn('feed', t.nav.feed, Compass)}
+          {navBtn('cruce-ia', t.nav.cruceIa, Sparkles)}
+          {navBtn('cero-rollo', t.nav.ceroRollo, ShieldCheck, true)}
+          {navBtn('daily', t.nav.daily, BookOpen)}
+          {navBtn('thinkers', t.nav.thinkers, Users)}
+          {navBtn('inbox', t.nav.inbox, MessageSquare, false, unreadCount)}
           <button
             onClick={() => (currentUser ? onSelectTab('profile') : onOpenAuthModal())}
             className={`w-full flex items-center gap-3.5 px-4 py-2.5 rounded-2xl transition duration-150 cursor-pointer ${
@@ -97,7 +103,7 @@ export const Sidebar: React.FC<Props> = ({
             }`}
           >
             <UserIcon className={`w-5 h-5 ${activeTab === 'profile' ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400 dark:text-slate-500'}`} />
-            <span>Mi Perfil</span>
+            <span>{t.nav.profile}</span>
           </button>
         </nav>
 
@@ -106,11 +112,61 @@ export const Sidebar: React.FC<Props> = ({
           className="w-full py-3.5 px-4 bg-gradient-to-r from-indigo-600 via-indigo-600 to-emerald-500 hover:opacity-95 text-white font-extrabold text-sm rounded-2xl shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-2 cursor-pointer"
         >
           <Plus className="w-4 h-4 stroke-[3]" />
-          <span>Soltar Pensamiento</span>
+          <span>{t.sidebar.compose}</span>
         </button>
       </div>
 
-      <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
+      <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+        <div className="flex items-center justify-between gap-1 px-1">
+          <div
+            className="inline-flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-bold"
+            title={t.sidebar.langTitle}
+          >
+            <button
+              type="button"
+              onClick={() => setLang('es')}
+              className={`px-2 py-1 rounded-lg transition cursor-pointer ${
+                lang === 'es'
+                  ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-xs'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+              }`}
+            >
+              ES
+            </button>
+            <button
+              type="button"
+              onClick={() => setLang('en')}
+              className={`px-2 py-1 rounded-lg transition cursor-pointer ${
+                lang === 'en'
+                  ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-xs'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+              }`}
+            >
+              EN
+            </button>
+          </div>
+
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={onOpenTour}
+              title={t.sidebar.tourTitle}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-xl text-[11px] font-bold text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+            >
+              <HelpCircle className="w-3.5 h-3.5" />
+              <span>{t.sidebar.tour}</span>
+            </button>
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              title={isDark ? t.sidebar.lightMode : t.sidebar.darkMode}
+              className="p-1.5 text-slate-500 hover:text-amber-500 dark:text-slate-400 dark:hover:text-amber-400 transition rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            >
+              {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-500" />}
+            </button>
+          </div>
+        </div>
+
         {currentUser ? (
           <div className="flex items-center justify-between p-2 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-800">
             <div
@@ -130,40 +186,22 @@ export const Sidebar: React.FC<Props> = ({
               </div>
             </div>
 
-            <div className="flex items-center gap-1 shrink-0">
-              <button
-                onClick={onToggleTheme}
-                title={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-                className="p-2 text-slate-500 hover:text-amber-500 dark:text-slate-400 dark:hover:text-amber-400 transition rounded-xl hover:bg-white dark:hover:bg-slate-700/80 cursor-pointer"
-              >
-                {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-500" />}
-              </button>
-              <button
-                onClick={onLogout}
-                title="Cerrar sesión"
-                className="p-2 text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 transition rounded-xl hover:bg-white dark:hover:bg-slate-700/80 cursor-pointer"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
-            </div>
+            <button
+              onClick={onLogout}
+              title={t.sidebar.logout}
+              className="p-2 text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 transition rounded-xl hover:bg-white dark:hover:bg-slate-700/80 cursor-pointer shrink-0"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
           </div>
         ) : (
-          <div className="flex items-center gap-2">
-            <button
-              onClick={onOpenAuthModal}
-              className="flex-1 py-2.5 px-3 bg-slate-900 dark:bg-indigo-600 hover:opacity-90 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <LogIn className="w-4 h-4" />
-              <span>Entrar / Registrarse</span>
-            </button>
-            <button
-              onClick={onToggleTheme}
-              title={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-              className="p-2.5 text-slate-500 hover:text-amber-500 dark:text-slate-400 dark:hover:text-amber-400 transition rounded-xl bg-slate-100 dark:bg-slate-800 cursor-pointer"
-            >
-              {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-500" />}
-            </button>
-          </div>
+          <button
+            onClick={onOpenAuthModal}
+            className="w-full py-2.5 px-3 bg-slate-900 dark:bg-indigo-600 hover:opacity-90 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <LogIn className="w-4 h-4" />
+            <span>{t.sidebar.login}</span>
+          </button>
         )}
       </div>
     </aside>
