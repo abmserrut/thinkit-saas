@@ -15,8 +15,11 @@ import {
   Archive,
   Trash2,
   X,
+  Image as ImageIcon,
+  Loader2,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { ThinkItService } from '../services/thinkItService';
 
 interface Props {
   post: ThoughtPost;
@@ -25,7 +28,7 @@ interface Props {
   onAddNeuron: (postId: string, text: string) => void;
   onOpenProfile: (user: ThinkerUser) => void;
   onShareThought?: (post: ThoughtPost) => void;
-  onEditThought?: (postId: string, text: string) => Promise<void>;
+  onEditThought?: (postId: string, text: string, imageUrl?: string) => Promise<void>;
   onArchiveThought?: (postId: string, archive: boolean) => Promise<void>;
   onDeleteThought?: (postId: string) => Promise<void>;
   onSparkNeuron?: (thoughtId: string, neuronId: string) => Promise<void>;
@@ -65,6 +68,9 @@ export const ThoughtCard: React.FC<Props> = ({
   const [menuOpen, setMenuOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editText, setEditText] = useState(post.originalThought);
+  const [editImageUrl, setEditImageUrl] = useState(post.imageUrl || '');
+  const [uploadingEditImg, setUploadingEditImg] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const [editingNeuronId, setEditingNeuronId] = useState<string | null>(null);
@@ -100,9 +106,27 @@ export const ThoughtCard: React.FC<Props> = ({
     setShowComments(true);
   };
 
+  const handleEditImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingEditImg(true);
+    setEditError(null);
+    try {
+      const uploaded = await ThinkItService.uploadImage(file, false);
+      setEditImageUrl(uploaded.image_url);
+    } catch (err) {
+      setEditError(err instanceof Error ? err.message : 'No se pudo subir la nueva imagen.');
+    } finally {
+      setUploadingEditImg(false);
+      e.target.value = '';
+    }
+  };
+
   const handleSaveEdit = async () => {
-    if (!editText.trim() || !onEditThought) return;
-    await onEditThought(post.id, editText.trim());
+    if (!editText.trim() || !onEditThought || uploadingEditImg) return;
+    const prevImg = post.imageUrl || '';
+    const changedImg = editImageUrl !== prevImg ? editImageUrl : undefined;
+    await onEditThought(post.id, editText.trim(), changedImg);
     setIsEditing(false);
   };
 
@@ -179,6 +203,8 @@ export const ThoughtCard: React.FC<Props> = ({
                       onClick={() => {
                         setIsEditing(true);
                         setEditText(post.originalThought);
+                        setEditImageUrl(post.imageUrl || '');
+                        setEditError(null);
                         setMenuOpen(false);
                       }}
                       className="w-full px-3.5 py-2 text-left flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold cursor-pointer"
@@ -243,23 +269,59 @@ export const ThoughtCard: React.FC<Props> = ({
       )}
 
       {isEditing ? (
-        <div className="space-y-2">
+        <div className="space-y-3">
           <textarea
             rows={3}
             value={editText}
             onChange={(e) => setEditText(e.target.value)}
             className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-3 text-sm text-slate-800 dark:text-slate-100 focus:outline-none"
           />
+
+          {editImageUrl ? (
+            <div className="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
+              <img src={editImageUrl} alt="Vista previa" className="w-full max-h-56 object-cover" />
+              <div className="flex items-center justify-end gap-2 p-2 bg-slate-900/80">
+                <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold cursor-pointer transition">
+                  {uploadingEditImg ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ImageIcon className="w-3.5 h-3.5" />}
+                  <span>{uploadingEditImg ? 'Subiendo...' : 'Cambiar imagen'}</span>
+                  <input type="file" accept="image/*" onChange={handleEditImageChange} className="hidden" disabled={uploadingEditImg} />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setEditImageUrl('')}
+                  disabled={uploadingEditImg}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-600/90 hover:bg-rose-600 text-white text-xs font-bold cursor-pointer transition"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Quitar imagen</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div>
+              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold cursor-pointer transition">
+                {uploadingEditImg ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ImageIcon className="w-3.5 h-3.5" />}
+                <span>{uploadingEditImg ? 'Subiendo imagen...' : 'Añadir imagen'}</span>
+                <input type="file" accept="image/*" onChange={handleEditImageChange} className="hidden" disabled={uploadingEditImg} />
+              </label>
+            </div>
+          )}
+
+          {editError && <p className="text-xs font-semibold text-rose-500">{editError}</p>}
+
           <div className="flex justify-end gap-2">
             <button
+              type="button"
               onClick={() => setIsEditing(false)}
               className="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer"
             >
               Cancelar
             </button>
             <button
+              type="button"
               onClick={handleSaveEdit}
-              className="px-4 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white cursor-pointer"
+              disabled={uploadingEditImg}
+              className="px-4 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white cursor-pointer disabled:opacity-50"
             >
               Guardar cambios
             </button>
