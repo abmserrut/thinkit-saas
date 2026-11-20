@@ -41,7 +41,7 @@ async def upload_image(
     except ValueError as err:
         raise HTTPException(status_code=400, detail=str(err))
     return {
-        "image_url": f"{settings.PUBLIC_BASE_URL}/uploads/{res['filename']}",
+        "image_url": res.get("public_url") or f"{settings.PUBLIC_BASE_URL}/uploads/{res['filename']}",
         "extracted_text": res["extracted_text"],
     }
 

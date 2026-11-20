@@ -86,6 +86,28 @@ def transcribir_audio(audio_bytes: bytes) -> str:
                 os.remove(p)
 
 
+def _upload_to_supabase(filename: str, webp_bytes: bytes) -> str | None:
+    base = settings.SUPABASE_URL.rstrip("/")
+    key = settings.SUPABASE_SERVICE_KEY.strip()
+    bucket = settings.SUPABASE_BUCKET.strip() or "thinkit-uploads"
+    if not base or not key:
+        return None
+    upload_url = f"{base}/storage/v1/object/{bucket}/{filename}"
+    res = httpx.post(
+        upload_url,
+        headers={
+            "Authorization": f"Bearer {key}",
+            "apikey": key,
+            "Content-Type": "image/webp",
+            "x-upsert": "true",
+        },
+        content=webp_bytes,
+        timeout=20.0,
+    )
+    res.raise_for_status()
+    return f"{base}/storage/v1/object/public/{bucket}/{filename}"
+
+
 def procesar_y_guardar_imagen(image_bytes: bytes, max_bytes: int = 8 * 1024 * 1024, run_ocr: bool = False) -> dict:
     if len(image_bytes) > max_bytes:
         raise ValueError("La imagen supera el límite permitido de 8 MB.")
@@ -100,18 +122,33 @@ def procesar_y_guardar_imagen(image_bytes: bytes, max_bytes: int = 8 * 1024 * 10
         ratio = 1600 / float(img.width)
         img = img.resize((1600, int(float(img.height) * ratio)), Image.Resampling.LANCZOS)
 
+    buf = io.BytesIO()
+    img.save(buf, format="WEBP", quality=86, optimize=True)
+    webp_bytes = buf.getvalue()
+
     filename = f"{uuid.uuid4().hex}.webp"
-    filepath = os.path.join(UPLOAD_DIR, filename)
-    img.save(filepath, format="WEBP", quality=86, optimize=True)
+    public_url = _upload_to_supabase(filename, webp_bytes)
+    if not public_url:
+        filepath = os.path.join(UPLOAD_DIR, filename)
+        with open(filepath, "wb") as f:
+            f.write(webp_bytes)
 
     extracted_text = _run_ocr(img) if run_ocr else ""
-    return {"filename": filename, "extracted_text": extracted_text}
+    return {"filename": filename, "public_url": public_url, "extracted_text": extracted_text}
 
 
 def extraer_texto_de_archivo(image_url: str) -> str:
     safe_name = os.path.basename(image_url.split("?")[0])
     filepath = os.path.join(UPLOAD_DIR, safe_name)
-    if not os.path.isfile(filepath):
-        raise ValueError("Imagen no encontrada en el servidor.")
-    img = Image.open(filepath).convert("RGB")
-    return _run_ocr(img)
+    if os.path.isfile(filepath):
+        img = Image.open(filepath).convert("RGB")
+        return _run_ocr(img)
+
+    allowed_prefixes = tuple(p.rstrip("/") for p in (settings.SUPABASE_URL, settings.PUBLIC_BASE_URL) if p)
+    if image_url.startswith("http") and allowed_prefixes and image_url.startswith(allowed_prefixes):
+        res = httpx.get(image_url, timeout=15.0)
+        res.raise_for_status()
+        img = Image.open(io.BytesIO(res.content)).convert("RGB")
+        return _run_ocr(img)
+
+    raise ValueError("Imagen no encontrada en el servidor.")

@@ -21,6 +21,9 @@ class Settings(BaseSettings):
 
     FRONTEND_ORIGIN: str = "http://localhost:5173"
     PUBLIC_BASE_URL: str = "http://localhost:8000"
+    SUPABASE_URL: str = ""
+    SUPABASE_SERVICE_KEY: str = ""
+    SUPABASE_BUCKET: str = "thinkit-uploads"
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
