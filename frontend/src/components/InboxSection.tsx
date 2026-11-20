@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { DirectMessageItem, InboxThread, ThinkerUser } from '../types';
 import { ThinkItService } from '../services/thinkItService';
 import { Avatar } from './Avatar';
+import { EmojiPickerButton } from './EmojiPickerButton';
 import { MessageSquare, Send, LogIn, Sparkles, RefreshCw } from 'lucide-react';
 
 interface Props {
@@ -206,7 +207,13 @@ export const InboxSection: React.FC<Props> = ({ currentUser, onOpenAuthModal, on
                 )}
               </div>
 
-              <form onSubmit={handleSend} className="p-3 border-t border-slate-100 dark:border-slate-800 flex gap-2">
+              <form onSubmit={handleSend} className="p-3 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
+                <EmojiPickerButton
+                  direction="up"
+                  align="left"
+                  title="Añadir emoji al mensaje"
+                  onSelect={(em) => setText((prev) => `${prev}${em}`)}
+                />
                 <input
                   type="text"
                   value={text}

@@ -270,7 +270,7 @@ export const ProfileView: React.FC<Props> = ({
                   {user.isFollowing ? (
                     <>
                       <UserCheck className="w-4 h-4" />
-                      <span>Conectado</span>
+                      <span>Siguiendo</span>
                     </>
                   ) : (
                     <>

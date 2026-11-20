@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ThoughtPost, ThinkerUser } from '../types';
 import { Avatar } from './Avatar';
+import { EmojiPickerButton } from './EmojiPickerButton';
 import {
   Sparkles,
   MessageCircle,
@@ -278,8 +279,10 @@ export const ThoughtCard: React.FC<Props> = ({
           />
 
           {editImageUrl ? (
-            <div className="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
-              <img src={editImageUrl} alt="Vista previa" className="w-full max-h-56 object-cover" />
+            <div className="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-950">
+              <div className="max-h-72 overflow-y-auto">
+                <img src={editImageUrl} alt="Vista previa" className="w-full h-auto object-contain block" />
+              </div>
               <div className="flex items-center justify-end gap-2 p-2 bg-slate-900/80">
                 <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold cursor-pointer transition">
                   {uploadingEditImg ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ImageIcon className="w-3.5 h-3.5" />}
@@ -571,7 +574,13 @@ export const ThoughtCard: React.FC<Props> = ({
             )}
           </div>
 
-          <form onSubmit={handleNeuronSubmit} className="flex gap-2 pt-1">
+          <form onSubmit={handleNeuronSubmit} className="flex items-center gap-2 pt-1">
+            <EmojiPickerButton
+              direction="up"
+              align="left"
+              title="Añadir emoji a la neurona"
+              onSelect={(em) => setCommentText((prev) => `${prev}${em}`)}
+            />
             <input
               type="text"
               placeholder="Deja una neurona (aporta una perspectiva sincera)..."

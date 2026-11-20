@@ -100,7 +100,7 @@ export const RightSidebar: React.FC<Props> = ({
                   {thinker.isFollowing ? (
                     <>
                       <UserCheck className="w-3 h-3" />
-                      <span>Conectado</span>
+                      <span>Siguiendo</span>
                     </>
                   ) : (
                     <>

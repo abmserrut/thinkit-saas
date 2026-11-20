@@ -1,7 +1,8 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ThinkerUser, CrossType, AIOutputFormat, IdeaDatasetItem } from '../types';
 import { ThinkItService } from '../services/thinkItService';
 import { Avatar } from './Avatar';
+import { EmojiPickerButton } from './EmojiPickerButton';
 import { ImageCropModal } from './ImageCropModal';
 import {
   Sparkles,
@@ -67,6 +68,8 @@ export const ThoughtComposer: React.FC<Props> = ({
   const [aiFormat, setAiFormat] = useState<AIOutputFormat>('insight');
   const [synthesizedResult, setSynthesizedResult] = useState<string | null>(null);
   const [isSynthesizing, setIsSynthesizing] = useState(false);
+  const [synthSeconds, setSynthSeconds] = useState(0);
+  const thoughtTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const synthesizeAbortRef = useRef<AbortController | null>(null);
   const [isPublishing, setIsPublishing] = useState(false);
   const [isPrivate, setIsPrivate] = useState(false);
@@ -221,6 +224,34 @@ export const ThoughtComposer: React.FC<Props> = ({
     return { source: undefined, quote: undefined };
   };
 
+  useEffect(() => {
+    if (!isSynthesizing) {
+      setSynthSeconds(0);
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setSynthSeconds((sec) => sec + 1);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [isSynthesizing]);
+
+  const insertEmojiAtCursor = (emoji: string) => {
+    const el = thoughtTextareaRef.current;
+    if (!el) {
+      setThoughtText((prev) => `${prev}${emoji}`);
+      return;
+    }
+    const start = el.selectionStart ?? thoughtText.length;
+    const end = el.selectionEnd ?? thoughtText.length;
+    const next = thoughtText.slice(0, start) + emoji + thoughtText.slice(end);
+    setThoughtText(next);
+    requestAnimationFrame(() => {
+      el.focus();
+      const pos = start + emoji.length;
+      el.setSelectionRange(pos, pos);
+    });
+  };
+
   const handleSynthesize = async () => {
     if (!thoughtText.trim()) return;
     synthesizeAbortRef.current?.abort();
@@ -312,7 +343,7 @@ export const ThoughtComposer: React.FC<Props> = ({
 
   return (
     <>
-      <div className="w-full max-w-full bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-3xl p-4 sm:p-5 md:p-6 shadow-sm relative overflow-hidden transition-all">
+      <div className="w-full max-w-full bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-3xl p-4 sm:p-5 md:p-6 shadow-sm relative transition-all">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4 border-b border-slate-100 dark:border-slate-800 pb-3">
           <div className="flex items-center gap-2 min-w-0">
             <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold text-xs shrink-0">
@@ -368,6 +399,7 @@ export const ThoughtComposer: React.FC<Props> = ({
             />
             <div className="flex-1 min-w-0 space-y-2.5">
               <textarea
+                ref={thoughtTextareaRef}
                 rows={3}
                 value={thoughtText}
                 onChange={(e) => {
@@ -469,6 +501,13 @@ export const ThoughtComposer: React.FC<Props> = ({
                   <FileText className="w-3.5 h-3.5" />
                   <span>Leer texto al subir: {extractTextOnUpload ? 'Sí' : 'No'}</span>
                 </button>
+
+                <EmojiPickerButton
+                  direction="down"
+                  align="left"
+                  title="Insertar emoji en tu pensamiento"
+                  onSelect={insertEmojiAtCursor}
+                />
 
                 <input
                   ref={imageInputRef}
@@ -641,7 +680,7 @@ export const ThoughtComposer: React.FC<Props> = ({
                     [
                       ['insight', '⚡ Chispa Perspectiva'],
                       ['contrast', '⚖️ Contraste Crítico'],
-                      ['action', '💡 3 Micro-Pasos'],
+                      ['action', '🛡️ Micro-Pasos'],
                       ['quote', '🎨 Frase Síntesis'],
                       ['question', '❓ Pregunta Abierta'],
                     ] as const
@@ -663,32 +702,44 @@ export const ThoughtComposer: React.FC<Props> = ({
                   ))}
                 </div>
 
-                <div className="flex items-center gap-2">
-                  {isSynthesizing ? (
-                    <>
-                      <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
-                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                        <span>Transmutando...</span>
-                      </span>
-                      <button
-                        type="button"
-                        onClick={handleStopSynthesize}
-                        className="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shadow-md shadow-rose-600/20 transition flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Square className="w-3 h-3 fill-current" />
-                        <span>Detener</span>
-                      </button>
-                    </>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={handleSynthesize}
-                      disabled={!thoughtText.trim()}
-                      className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white text-xs font-bold rounded-xl shadow-md shadow-indigo-600/20 transition flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
-                    >
-                      <Sparkles className="w-3.5 h-3.5 text-emerald-300" />
-                      <span>{synthesizedResult ? 'Re-transformar con IA' : 'Transformar con IA'}</span>
-                    </button>
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    {isSynthesizing ? (
+                      <>
+                        <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
+                          <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                          <span>Pensando con Think it AI ({synthSeconds}s)...</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={handleStopSynthesize}
+                          className="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shadow-md shadow-rose-600/20 transition flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Square className="w-3 h-3 fill-current" />
+                          <span>Detener</span>
+                        </button>
+                      </>
+                    ) : (
+                      <div className="relative group inline-block">
+                        <button
+                          type="button"
+                          onClick={handleSynthesize}
+                          disabled={!thoughtText.trim()}
+                          className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white text-xs font-bold rounded-xl shadow-md shadow-indigo-600/20 transition flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                        >
+                          <Sparkles className="w-3.5 h-3.5 text-emerald-300" />
+                          <span>{synthesizedResult ? 'Re-transformar con Think it AI' : 'Transformar con Think it AI'}</span>
+                        </button>
+                        <div className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute right-0 sm:left-0 sm:right-auto bottom-full mb-2 w-64 sm:w-72 p-2.5 rounded-xl bg-slate-900 dark:bg-slate-950 text-slate-100 text-[11px] leading-snug shadow-xl border border-slate-700 z-30">
+                          MVP 100% gratuito sin anuncios: Think it AI corre en servidor gratuito (si estuvo en reposo puede tardar ~25s en despertar, luego responde al instante).
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  {isSynthesizing && (
+                    <p className="text-[11px] text-indigo-700 dark:text-indigo-300 font-medium">
+                      Procesando en infraestructura gratuita ({synthSeconds}s). Tu paciencia mantiene vivo este MVP mientras sumamos mecenas.
+                    </p>
                   )}
                 </div>
               </div>

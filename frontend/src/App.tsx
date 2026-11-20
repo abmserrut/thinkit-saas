@@ -523,7 +523,7 @@ export default function App() {
                           }`}
                         >
                           {th.isFollowing ? <UserCheck className="w-3.5 h-3.5" /> : <UserPlus className="w-3.5 h-3.5" />}
-                          <span>{th.isFollowing ? 'Conectado' : 'Conectar'}</span>
+                          <span>{th.isFollowing ? 'Siguiendo' : 'Seguir'}</span>
                         </button>
                       </div>
                     </div>
