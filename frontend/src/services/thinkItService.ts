@@ -204,6 +204,7 @@ export const ThinkItService = {
       transformed_output?: string;
       is_private?: boolean;
       is_archived?: boolean;
+      image_url?: string;
     },
   ): Promise<ThoughtPost> {
     const res = await fetch(`${API_URL}/api/thoughts/${thoughtId}`, {

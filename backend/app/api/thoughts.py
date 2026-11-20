@@ -297,6 +297,8 @@ async def update_thought(
         t.is_private = payload.is_private
     if payload.is_archived is not None:
         t.is_archived = payload.is_archived
+    if payload.image_url is not None:
+        t.image_url = payload.image_url.strip() or None
 
     await db.commit()
     await db.refresh(t)

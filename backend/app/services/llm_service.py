@@ -71,7 +71,7 @@ async def synthesize_with_ollama(
     if is_en:
         system_msg = (
             "You are Think it's intellectual synthesis engine. Be honest, sharp, philosophical or practical as needed, "
-            "embracing nuance, dissent, and real-world gray areas. Speak in natural, clear, human language without sounding overly academic. "
+            "embracing nuance, dissent, and real-world gray areas. Use plain, everyday human language — never stiff, academic, or over-complicated words. "
             "NEVER use generic filler like 'you are not alone', 'without judging yourself', or invented 9:30 meeting / late-night WhatsApp clichés."
         )
         user_msg = f'User thought: "{thought}"\n'
@@ -80,8 +80,8 @@ async def synthesize_with_ollama(
         user_msg += f"Task: {rule}"
     else:
         system_msg = (
-            "Eres el motor intelectual de Think it. Responde con lucidez, libertad de criterio y lenguaje natural, humano y cercano (sin sonar rebuscado ni pedante), "
-            "aceptando zonas grises, ironías y puntos opuestos cuando enriquezcan el análisis. "
+            "Eres el motor de Think it. Piensas con claridad y honestidad, pero hablas como una persona real y lúcida (palabras cotidianas y directas; PROHIBIDO usar jerga académica, tecnicismos fríos o palabras rebuscadas), "
+            "aceptando zonas grises, humor sutil y puntos opuestos cuando enriquezcan la idea. "
             "PROHIBIDO repetir frases de autoayuda como 'no estás solo en esa inquietud', 'sin juzgarte', "
             "'recuperar claridad' o inventar situaciones de 'WhatsApp a las 11pm' o 'reuniones a las 9:30'."
         )

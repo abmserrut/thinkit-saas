@@ -210,8 +210,11 @@ export default function App() {
     );
   };
 
-  const handleEditThought = async (postId: string, text: string) => {
-    await ThinkItService.updateThought(postId, { original_thought: text });
+  const handleEditThought = async (postId: string, text: string, imageUrl?: string) => {
+    await ThinkItService.updateThought(postId, {
+      original_thought: text,
+      ...(imageUrl !== undefined ? { image_url: imageUrl } : {}),
+    });
     await loadAllData();
   };
 
@@ -292,7 +295,7 @@ export default function App() {
     if (activeTab === 'cruce-ia') return !!post.crossedWith;
     if (activeTab === 'feed' && feedSubTab === 'siguiendo') {
       const followedIds = thinkers.filter((t) => t.isFollowing).map((t) => t.id);
-      return followedIds.includes(post.author.id) || (!!currentUser && post.author.id === currentUser.id);
+      return !post.isAnonymous && followedIds.includes(post.author.id);
     }
     return true;
   });
@@ -589,13 +592,27 @@ export default function App() {
                   <div className="text-center py-16 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-8 space-y-3">
                     <Sparkles className="w-10 h-10 text-slate-300 dark:text-slate-700 mx-auto" />
                     <h4 className="font-heading font-black text-slate-800 dark:text-slate-200 text-sm">
-                      No encontramos pensamientos aquí
+                      {feedSubTab === 'siguiendo' && !searchQuery
+                        ? 'Tu feed de Siguiendo está vacío'
+                        : 'No encontramos pensamientos aquí'}
                     </h4>
                     <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
                       {searchQuery
                         ? `No hay coincidencias para "${searchQuery}". Prueba con otra palabra clave.`
-                        : 'Sé el primero en soltar una idea y transformarla con Think it.'}
+                        : feedSubTab === 'siguiendo'
+                          ? currentUser
+                            ? 'Sigue a otros pensadores desde "Para Ti" o la barra derecha para ver aquí solo sus ideas.'
+                            : 'Inicia sesión y sigue a otros pensadores para ver aquí su flujo.'
+                          : 'Sé el primero en soltar una idea y transformarla con Think it.'}
                     </p>
+                    {feedSubTab === 'siguiendo' && !searchQuery && (
+                      <button
+                        onClick={() => setFeedSubTab('para-ti')}
+                        className="mt-2 px-4 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 transition cursor-pointer"
+                      >
+                        Explorar Para Ti
+                      </button>
+                    )}
                   </div>
                 ) : (
                   displayedPosts.map((post) => (

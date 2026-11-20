@@ -50,6 +50,7 @@ class ThoughtUpdate(BaseModel):
     transformed_output: Optional[str] = None
     is_private: Optional[bool] = None
     is_archived: Optional[bool] = None
+    image_url: Optional[str] = None
 
 
 class NeuronCreate(BaseModel):

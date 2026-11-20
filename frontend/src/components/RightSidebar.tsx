@@ -27,7 +27,7 @@ export const RightSidebar: React.FC<Props> = ({
   const visibleThinkers = suggestedThinkers.filter((t) => t.id !== currentUserId).slice(0, 6);
 
   return (
-    <aside className="hidden lg:block lg:col-span-3 p-5 xl:p-6 space-y-6 sticky top-0 h-screen overflow-y-auto">
+    <aside className="hidden lg:block lg:col-span-3 p-5 xl:p-6 space-y-6 sticky top-0 self-start">
       <div className="relative">
         <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
         <input
