@@ -26,7 +26,7 @@ const TRANSLATIONS = {
       logout: 'Cerrar sesión',
       lightMode: 'Cambiar a modo claro',
       darkMode: 'Cambiar a modo oscuro',
-      tour: 'Guía MVP',
+      tour: 'Guía Think it',
       tourTitle: 'Ver guía rápida de Think it',
       langTitle: 'Cambiar idioma (ES / EN)',
     },
@@ -69,7 +69,7 @@ const TRANSLATIONS = {
           badge: 'Paso 1 de 4 · Tu espacio mental',
           title: 'Piénsalo, dilo en voz alta o suéltalo',
           description:
-            'En Think it no vienes a presumir perfección: anota una duda, graba un audio rápido o sube una foto (incluso leyendo su texto con OCR) y elige si queda público o solo para ti.',
+            'En Think it no vienes a presumir perfección: anota una duda, graba un audio rápido o sube una foto o captura con texto (Think it lo extraerá por ti) y elige si queda público o solo para ti.',
           highlight: 'Usa "Para Ti" para descubrir todas las ideas, o "Siguiendo" para leer solo a quienes elijas.',
         },
         {
@@ -87,7 +87,7 @@ const TRANSLATIONS = {
           highlight: 'También puedes conectar con otros Thinkers mediante Neuronas (comentarios) o mensajes en Inbox.',
         },
         {
-          badge: 'Paso 4 de 4 · Transparencia MVP',
+          badge: 'Paso 4 de 4 · Proyecto Abierto',
           title: 'Un proyecto abierto, gratuito y honesto',
           description:
             'Think it funciona 100% gratis, sin anuncios ni venta de datos, apoyado en infraestructura gratuita mientras sumamos mecenas o sponsors. Por eso, si el servidor estuvo en reposo, la primera carga puede tardar ~25s en despertar (y después responde en ~1–2s).',
@@ -170,8 +170,8 @@ const TRANSLATIONS = {
       logout: 'Log out',
       lightMode: 'Switch to light mode',
       darkMode: 'Switch to dark mode',
-      tour: 'MVP Guide',
-      tourTitle: 'View quick Think it tour',
+      tour: 'Think it Tour',
+      tourTitle: 'Take the quick Think it tour',
       langTitle: 'Switch language (ES / EN)',
     },
     header: {
@@ -213,7 +213,7 @@ const TRANSLATIONS = {
           badge: 'Step 1 of 4 · Your Mental Space',
           title: 'Think it, speak it, or drop it',
           description:
-            'Think it is not about faking perfection: jot down a doubt, record a quick voice note, or upload an image (even extracting its text via OCR) and choose public or private.',
+            'Think it is not about faking perfection: jot down a doubt, record a quick voice note, or upload a photo or screenshot with text (Think it will extract it for you) and choose public or private.',
           highlight: 'Use "For You" to discover every public idea, or "Following" to read only the thinkers you follow.',
         },
         {
@@ -231,7 +231,7 @@ const TRANSLATIONS = {
           highlight: 'Connect with other Thinkers through Neurons (comments) or private Inbox messages.',
         },
         {
-          badge: 'Step 4 of 4 · Honest MVP Transparency',
+          badge: 'Step 4 of 4 · Open & Honest',
           title: 'Open, free, and transparent',
           description:
             'Think it runs 100% free, with zero ads and zero data selling, powered by free-tier infrastructure while we grow sponsors. If the server was asleep, the first request may take ~25s to wake up (then responds in ~1–2s).',
