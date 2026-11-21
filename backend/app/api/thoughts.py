@@ -6,6 +6,7 @@ from sqlalchemy import select, desc, func, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.security import get_current_user, get_optional_user
+from app.core.rate_limit import rate_limit
 from app.models.models import Thought, Profile, IdeaDataset, DailyReflection, Spark, Bounce, Neuron
 from app.schemas.schemas import ThoughtCreate, ThoughtUpdate, SynthesizeRequest, DailyReflectionCreate
 from app.services.vector_service import calcular_embedding, seleccionar_idea_lite
@@ -164,7 +165,7 @@ async def get_trends(db: AsyncSession = Depends(get_db)):
     return trends
 
 
-@router.post("/thoughts/synthesize")
+@router.post("/thoughts/synthesize", dependencies=[Depends(rate_limit("synthesize", 12, 60))])
 async def synthesize_thought(payload: SynthesizeRequest, db: AsyncSession = Depends(get_db)):
     cross_source = payload.cross_source
     cross_quote = payload.cross_quote

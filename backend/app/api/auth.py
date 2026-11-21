@@ -3,6 +3,7 @@ from sqlalchemy import select, or_, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.security import hash_password, verify_password, create_access_token, get_current_user
+from app.core.rate_limit import rate_limit
 from app.models.models import Profile, Follow, Spark, Thought
 from app.schemas.schemas import RegisterRequest, LoginRequest, ProfileUpdate
 
@@ -60,7 +61,7 @@ async def build_profile_with_stats(p: Profile, db: AsyncSession, viewer_id=None)
     return serialize_profile(p, following_count, followers_count, sparks_received, is_following)
 
 
-@router.post("/register", status_code=status.HTTP_201_CREATED)
+@router.post("/register", status_code=status.HTTP_201_CREATED, dependencies=[Depends(rate_limit("register", 5, 300))])
 async def register(payload: RegisterRequest, db: AsyncSession = Depends(get_db)):
     clean_email = payload.email.strip().lower()
     clean_handle = payload.username.strip().lstrip("@").lower()
@@ -81,7 +82,7 @@ async def register(payload: RegisterRequest, db: AsyncSession = Depends(get_db))
     return {"access_token": create_access_token(str(user.id)), "user": serialize_profile(user)}
 
 
-@router.post("/login")
+@router.post("/login", dependencies=[Depends(rate_limit("login", 10, 60))])
 async def login(payload: LoginRequest, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(Profile).where(Profile.email == payload.email.strip().lower()))
     user = result.scalar_one_or_none()

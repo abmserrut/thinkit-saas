@@ -3,6 +3,7 @@ from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 from app.core.config import settings
 from app.core.security import get_current_user
+from app.core.rate_limit import rate_limit
 from app.models.models import Profile
 from app.services.multimodal_service import (
     transcribir_audio,
@@ -17,7 +18,7 @@ class OcrRequest(BaseModel):
     image_url: str
 
 
-@router.post("/upload-audio")
+@router.post("/upload-audio", dependencies=[Depends(rate_limit("media_audio", 12, 60))])
 async def upload_audio(file: UploadFile = File(...), current_user: Profile = Depends(get_current_user)):
     content = await file.read()
     try:
@@ -29,7 +30,7 @@ async def upload_audio(file: UploadFile = File(...), current_user: Profile = Dep
     return {"transcription": text}
 
 
-@router.post("/upload-image")
+@router.post("/upload-image", dependencies=[Depends(rate_limit("media_image", 12, 60))])
 async def upload_image(
     file: UploadFile = File(...),
     ocr: bool = Query(False),
@@ -46,7 +47,7 @@ async def upload_image(
     }
 
 
-@router.post("/ocr")
+@router.post("/ocr", dependencies=[Depends(rate_limit("media_ocr", 12, 60))])
 async def ocr_existing_image(payload: OcrRequest, current_user: Profile = Depends(get_current_user)):
     try:
         text = await run_in_threadpool(extraer_texto_de_archivo, payload.image_url)
