@@ -66,7 +66,7 @@ export const EmojiPickerButton: React.FC<Props> = ({
 
       {open && (
         <div
-          className={`absolute z-40 w-64 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-2.5 space-y-2 ${
+          className={`absolute z-50 w-64 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-2.5 space-y-2 ${
             align === 'right' ? 'right-0' : 'left-0'
           } ${direction === 'up' ? 'bottom-full mb-2' : 'top-full mt-2'}`}
         >

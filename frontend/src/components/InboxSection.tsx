@@ -218,7 +218,7 @@ export const InboxSection: React.FC<Props> = ({ currentUser, onOpenAuthModal, on
             </div>
 
             <form onSubmit={handleSend} className="p-3 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex items-center gap-2">
-              <EmojiPickerButton onSelect={insertEmoji} />
+              <EmojiPickerButton direction="up" align="left" onSelect={insertEmoji} />
               <input
                 ref={inputRef}
                 value={text}
