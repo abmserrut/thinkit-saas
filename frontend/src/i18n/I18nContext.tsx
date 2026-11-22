@@ -29,6 +29,7 @@ const TRANSLATIONS = {
       tour: 'Guía Think it',
       tourTitle: 'Ver guía rápida de Think it',
       langTitle: 'Cambiar idioma (ES / EN)',
+      installApp: 'Instalar app',
     },
     header: {
       invite: '+ Invitar',
@@ -446,6 +447,7 @@ const TRANSLATIONS = {
       tour: 'Think it Tour',
       tourTitle: 'Take the quick Think it tour',
       langTitle: 'Switch language (ES / EN)',
+      installApp: 'Install app',
     },
     header: {
       invite: '+ Invite',

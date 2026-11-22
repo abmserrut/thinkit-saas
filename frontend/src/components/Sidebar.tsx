@@ -17,6 +17,7 @@ import {
   Sun,
   Moon,
   HelpCircle,
+  Download,
 } from 'lucide-react';
 
 export type AppTab = 'feed' | 'cruce-ia' | 'cero-rollo' | 'daily' | 'thinkers' | 'inbox' | 'profile';
@@ -32,6 +33,8 @@ interface Props {
   isDark: boolean;
   onToggleTheme: () => void;
   onOpenTour: () => void;
+  canInstall?: boolean;
+  onInstallApp?: () => void;
 }
 
 export const Sidebar: React.FC<Props> = ({
@@ -45,6 +48,8 @@ export const Sidebar: React.FC<Props> = ({
   isDark,
   onToggleTheme,
   onOpenTour,
+  canInstall,
+  onInstallApp,
 }) => {
   const { lang, setLang, t } = useI18n();
 
@@ -117,6 +122,16 @@ export const Sidebar: React.FC<Props> = ({
       </div>
 
       <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+        {canInstall && onInstallApp && (
+          <button
+            type="button"
+            onClick={onInstallApp}
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/70 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>{t.sidebar.installApp}</span>
+          </button>
+        )}
         <div className="flex items-center justify-between gap-1 px-1">
           <div
             className="inline-flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-bold"

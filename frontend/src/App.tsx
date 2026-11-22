@@ -365,9 +365,14 @@ export default function App() {
           isDark={isDark}
           onToggleTheme={toggleTheme}
           onOpenTour={() => setIsTourOpen(true)}
+          canInstall={!!installPrompt}
+          onInstallApp={async () => {
+            if (!installPrompt) return;
+            await installPrompt.prompt();
+          }}
         />
 
-        <main className="col-span-1 md:col-span-9 lg:col-span-6 min-w-0 border-r border-slate-200/80 dark:border-slate-800 min-h-screen pb-24 md:pb-12 bg-white dark:bg-slate-900 transition-colors duration-200">
+        <main className={`col-span-1 md:col-span-9 ${activeTab === 'inbox' && !viewingProfile ? 'md:h-screen md:overflow-hidden' : 'lg:col-span-6 border-r border-slate-200/80 dark:border-slate-800 min-h-screen pb-24 md:pb-12'} min-w-0 bg-white dark:bg-slate-900 transition-colors duration-200`}>
           <div className="md:hidden sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 px-4 py-2.5 flex items-center justify-between gap-3">
             <div onClick={() => { setViewingProfile(null); setActiveTab('feed'); }} className="cursor-pointer">
               <Logo size="sm" showSlogan={false} />
@@ -693,20 +698,22 @@ export default function App() {
           )}
         </main>
 
-        <RightSidebar
-          suggestedThinkers={thinkers}
-          trends={trends}
-          currentUserId={currentUser?.id}
-          onToggleFollow={handleToggleFollow}
-          onOpenInviteModal={() => setIsInviteModalOpen(true)}
-          onOpenProfile={(u) => setViewingProfile(u)}
-          onSearchChange={(q) => {
-            setSearchQuery(q);
-            setViewingProfile(null);
-            setActiveTab('feed');
-          }}
-          searchQuery={searchQuery}
-        />
+        {!(activeTab === 'inbox' && !viewingProfile) && (
+          <RightSidebar
+            suggestedThinkers={thinkers}
+            trends={trends}
+            currentUserId={currentUser?.id}
+            onToggleFollow={handleToggleFollow}
+            onOpenInviteModal={() => setIsInviteModalOpen(true)}
+            onOpenProfile={(u) => setViewingProfile(u)}
+            onSearchChange={(q) => {
+              setSearchQuery(q);
+              setViewingProfile(null);
+              setActiveTab('feed');
+            }}
+            searchQuery={searchQuery}
+          />
+        )}
       </div>
 
       <MobileNav

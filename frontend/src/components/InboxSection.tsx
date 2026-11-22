@@ -103,11 +103,11 @@ export const InboxSection: React.FC<Props> = ({ currentUser, onOpenAuthModal, on
   }
 
   return (
-    <div className="h-[calc(100dvh-115px)] md:h-[calc(100vh-20px)] flex flex-col md:flex-row bg-white dark:bg-slate-900">
+    <div className="h-[calc(100dvh-116px)] md:h-screen flex flex-col md:flex-row bg-white dark:bg-slate-900">
       <div
         className={`${
           mobileShowChat ? 'hidden md:block' : 'block'
-        } w-full md:w-72 md:border-r border-slate-200 dark:border-slate-800 p-4 space-y-3 overflow-y-auto flex-1 md:flex-none`}
+        } w-full md:w-72 lg:w-80 md:border-r [scrollbar-width:thin] border-slate-200 dark:border-slate-800 p-4 space-y-3 overflow-y-auto flex-1 md:flex-none`}
       >
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-black font-heading text-slate-900 dark:text-white">{t.inbox.title}</h3>
@@ -176,7 +176,7 @@ export const InboxSection: React.FC<Props> = ({ currentUser, onOpenAuthModal, on
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-3 [scrollbar-width:thin]">
               {messages.length === 0 ? (
                 <div className="text-center py-12 text-xs text-slate-400 space-y-2">
                   <Sparkles className="w-6 h-6 mx-auto text-indigo-400" />
