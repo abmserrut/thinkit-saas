@@ -189,7 +189,7 @@ async def synthesize_thought(payload: SynthesizeRequest, db: AsyncSession = Depe
     return {"synthesized_output": output, "rag_cross_source": cross_source, "rag_cross_quote": cross_quote}
 
 
-@router.get("/thoughts")
+@router.api_route("/thoughts", methods=["GET", "HEAD"])
 async def get_thoughts(
     zero_rollo: bool = Query(False),
     current_user: Profile | None = Depends(get_optional_user),

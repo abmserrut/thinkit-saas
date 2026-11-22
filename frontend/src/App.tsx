@@ -17,7 +17,7 @@ import { MobileNav } from './components/MobileNav';
 import { OnboardingTourModal } from './components/OnboardingTourModal';
 import { ThinkItService } from './services/thinkItService';
 import { useI18n } from './i18n/I18nContext';
-import { Sparkles, UserCheck, UserPlus, RefreshCw, LogIn, MessageSquare, HelpCircle } from 'lucide-react';
+import { Sparkles, UserCheck, UserPlus, RefreshCw, LogIn, MessageSquare, HelpCircle, Menu, X, Sun, Moon, Globe, LogOut, Download, Users, User } from 'lucide-react';
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState<ThinkerUser | null>(null);
@@ -40,6 +40,22 @@ export default function App() {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [sharePost, setSharePost] = useState<ThoughtPost | null>(null);
   const [isTourOpen, setIsTourOpen] = useState<boolean>(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
+  const [installPrompt, setInstallPrompt] = useState<Event & { prompt: () => Promise<void> } | null>(null);
+
+  useEffect(() => {
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as Event & { prompt: () => Promise<void> });
+    };
+    const onInstalled = () => setInstallPrompt(null);
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -352,34 +368,15 @@ export default function App() {
         />
 
         <main className="col-span-1 md:col-span-9 lg:col-span-6 min-w-0 border-r border-slate-200/80 dark:border-slate-800 min-h-screen pb-24 md:pb-12 bg-white dark:bg-slate-900 transition-colors duration-200">
-          <div className="md:hidden sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 px-4 py-3 flex items-center justify-between">
-            <div onClick={() => { setViewingProfile(null); setActiveTab('feed'); }}>
+          <div className="md:hidden sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 px-4 py-2.5 flex items-center justify-between gap-3">
+            <div onClick={() => { setViewingProfile(null); setActiveTab('feed'); }} className="cursor-pointer">
               <Logo size="sm" showSlogan={false} />
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2 shrink-0">
               <button
-                onClick={toggleLang}
-                title={t.sidebar.langTitle}
-                className="px-2 py-1 rounded-xl text-[11px] font-black text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:text-indigo-600 dark:hover:text-indigo-300 transition"
-              >
-                {lang.toUpperCase()}
-              </button>
-              <button
-                onClick={() => setIsTourOpen(true)}
-                title={t.sidebar.tourTitle}
-                className="p-1.5 rounded-xl text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-              >
-                <HelpCircle className="w-4 h-4" />
-              </button>
-              <button
-                onClick={toggleTheme}
-                className="p-1.5 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-              >
-                {isDark ? '☀️' : '🌙'}
-              </button>
-              <button
+                type="button"
                 onClick={() => { setViewingProfile(null); setActiveTab('inbox'); }}
-                className="relative p-1.5 rounded-xl text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800"
+                className="relative p-2 rounded-xl text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer"
                 title={t.header.messages}
               >
                 <MessageSquare className="w-4 h-4" />
@@ -389,27 +386,39 @@ export default function App() {
                   </span>
                 )}
               </button>
-              <button
-                onClick={() => setIsInviteModalOpen(true)}
-                className="px-2.5 py-1 rounded-xl text-xs font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300"
-              >
-                {t.header.invite}
-              </button>
               {currentUser ? (
-                <Avatar
-                  src={currentUser.avatar}
-                  name={currentUser.name}
-                  onClick={() => { setViewingProfile(null); setActiveTab('profile'); }}
-                  className="w-8 h-8 rounded-xl ring-2 ring-indigo-500/20 cursor-pointer"
-                />
-              ) : (
                 <button
-                  onClick={() => setIsAuthModalOpen(true)}
-                  className="px-2.5 py-1 rounded-xl text-xs font-bold bg-indigo-600 text-white flex items-center gap-1"
+                  type="button"
+                  onClick={() => setIsMobileMenuOpen(true)}
+                  aria-label={t.drawer.menuLabel}
+                  className="flex items-center gap-1.5 pl-1 pr-2 py-1 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 cursor-pointer"
                 >
-                  <LogIn className="w-3.5 h-3.5" />
-                  <span>{t.header.login}</span>
+                  <Avatar
+                    src={currentUser.avatar}
+                    name={currentUser.name}
+                    className="w-7 h-7 rounded-xl ring-2 ring-indigo-500/20"
+                  />
+                  <Menu className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
                 </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setIsAuthModalOpen(true)}
+                    className="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <LogIn className="w-3.5 h-3.5" />
+                    <span>{t.header.login}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsMobileMenuOpen(true)}
+                    aria-label={t.drawer.menuLabel}
+                    className="p-2 rounded-xl text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 cursor-pointer"
+                  >
+                    <Menu className="w-4 h-4" />
+                  </button>
+                </>
               )}
             </div>
           </div>
@@ -510,10 +519,10 @@ export default function App() {
               <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
                 <div>
                   <h2 className="text-xl font-black font-heading text-slate-900 dark:text-white">
-                    Mis Thinkers & Mentes Aliadas
+                    {t.thinkersSection.title}
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Personas cuyos pensamientos nutren tu feed o han cruzado ideas contigo
+                    {t.thinkersSection.subtitle}
                   </p>
                 </div>
                 <button
@@ -521,7 +530,7 @@ export default function App() {
                   className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-indigo-600/20 cursor-pointer"
                 >
                   <UserPlus className="w-4 h-4" />
-                  <span>Invitar Thinker</span>
+                  <span>{t.thinkersSection.inviteBtn}</span>
                 </button>
               </div>
 
@@ -569,7 +578,7 @@ export default function App() {
                           }`}
                         >
                           {th.isFollowing ? <UserCheck className="w-3.5 h-3.5" /> : <UserPlus className="w-3.5 h-3.5" />}
-                          <span>{th.isFollowing ? 'Siguiendo' : 'Seguir'}</span>
+                          <span>{th.isFollowing ? t.thinkersSection.following : t.thinkersSection.follow}</span>
                         </button>
                       </div>
                     </div>
@@ -604,14 +613,6 @@ export default function App() {
 
                 <div className="flex items-center gap-1.5">
                   <button
-                    type="button"
-                    onClick={() => setIsTourOpen(true)}
-                    className="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition cursor-pointer"
-                    title={t.sidebar.tourTitle}
-                  >
-                    <HelpCircle className="w-3.5 h-3.5" />
-                  </button>
-                  <button
                     onClick={loadAllData}
                     disabled={isLoadingThoughts}
                     className="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition cursor-pointer"
@@ -625,7 +626,7 @@ export default function App() {
                       onClick={() => setSearchQuery('')}
                       className="text-xs font-bold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded-lg cursor-pointer"
                     >
-                      Limpiar: "{searchQuery}" ✕
+                      {t.thinkersSection.clearPrefix} "{searchQuery}" ✕
                     </button>
                   )}
                 </div>
@@ -758,6 +759,135 @@ export default function App() {
         onRequireAuth={() => setIsAuthModalOpen(true)}
         onSentToInbox={refreshUnread}
       />
+
+      {isMobileMenuOpen && (
+        <div className="md:hidden fixed inset-0 z-50 flex justify-end">
+          <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs" onClick={() => setIsMobileMenuOpen(false)} />
+          <div className="relative z-10 w-80 max-w-[85vw] h-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between overflow-y-auto shadow-2xl">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  {currentUser ? (
+                    <>
+                      <Avatar src={currentUser.avatar} name={currentUser.name} className="w-10 h-10 rounded-xl shrink-0" />
+                      <div className="min-w-0">
+                        <p className="text-sm font-black text-slate-900 dark:text-white truncate">{currentUser.name}</p>
+                        <p className="text-[11px] text-slate-400 truncate">{currentUser.handle}</p>
+                      </div>
+                    </>
+                  ) : (
+                    <div>
+                      <p className="text-sm font-black text-slate-900 dark:text-white">{t.drawer.guestName}</p>
+                      <p className="text-[11px] text-slate-400">{t.drawer.guestSub}</p>
+                    </div>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  aria-label={t.drawer.close}
+                  className="p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="space-y-1.5">
+                {currentUser ? (
+                  <button
+                    type="button"
+                    onClick={() => { setIsMobileMenuOpen(false); setViewingProfile(null); setActiveTab('profile'); }}
+                    className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  >
+                    <User className="w-4 h-4 text-indigo-500" />
+                    <span>{t.nav.profile}</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => { setIsMobileMenuOpen(false); setIsAuthModalOpen(true); }}
+                    className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-bold bg-indigo-600 text-white cursor-pointer"
+                  >
+                    <LogIn className="w-4 h-4" />
+                    <span>{t.sidebar.login}</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => { setIsMobileMenuOpen(false); setViewingProfile(null); setActiveTab('thinkers'); }}
+                  className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  <Users className="w-4 h-4 text-indigo-500" />
+                  <span>{t.nav.thinkers}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => { setIsMobileMenuOpen(false); setIsInviteModalOpen(true); }}
+                  className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  <UserPlus className="w-4 h-4 text-emerald-500" />
+                  <span>{t.drawer.inviteBtn}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => { setIsMobileMenuOpen(false); setIsTourOpen(true); }}
+                  className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  <HelpCircle className="w-4 h-4 text-indigo-500" />
+                  <span>{t.sidebar.tour}</span>
+                </button>
+
+                {installPrompt && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await installPrompt.prompt();
+                      setIsMobileMenuOpen(false);
+                    }}
+                    className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 cursor-pointer"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span>{t.drawer.installApp}</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={toggleLang}
+                  className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-2xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer"
+                >
+                  <Globe className="w-3.5 h-3.5 text-indigo-500" />
+                  <span>{lang.toUpperCase()}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-2xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer"
+                >
+                  {isDark ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-indigo-500" />}
+                  <span>{isDark ? 'Light' : 'Dark'}</span>
+                </button>
+              </div>
+            </div>
+
+            {currentUser && (
+              <button
+                type="button"
+                onClick={() => { setIsMobileMenuOpen(false); handleLogout(); }}
+                className="w-full mt-4 flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200/80 dark:border-rose-900/60 cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>{t.sidebar.logout}</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

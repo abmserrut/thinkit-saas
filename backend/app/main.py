@@ -41,6 +41,6 @@ app.include_router(multimodal.router)
 app.include_router(messages.router)
 
 
-@app.get("/api/health")
+@app.api_route("/api/health", methods=["GET", "HEAD"])
 async def health():
     return {"status": "ok"}
