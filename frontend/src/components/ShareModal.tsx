@@ -3,6 +3,7 @@ import { X, Copy, Check, Share2, Send } from 'lucide-react';
 import { ThoughtPost, ThinkerUser } from '../types';
 import { ThinkItService } from '../services/thinkItService';
 import { Avatar } from './Avatar';
+import { useI18n } from '../i18n/I18nContext';
 
 interface Props {
   post: ThoughtPost | null;
@@ -21,6 +22,7 @@ export const ShareModal: React.FC<Props> = ({
   onRequireAuth,
   onSentToInbox,
 }) => {
+  const { t } = useI18n();
   const [copied, setCopied] = useState(false);
   const [note, setNote] = useState('');
   const [sentToIds, setSentToIds] = useState<string[]>([]);
@@ -29,8 +31,8 @@ export const ShareModal: React.FC<Props> = ({
 
   if (!post) return null;
 
-  const shareText = `"${post.originalThought}"${post.aiSynthesizedOutput ? `\n\n${post.aiSynthesizedOutput}` : ''}\n— en Think it (${window.location.origin})`;
-  const recipients = thinkers.filter((t) => t.id !== currentUser?.id);
+  const shareText = `"${post.originalThought}"${post.aiSynthesizedOutput ? `\n\n${post.aiSynthesizedOutput}` : ''}\n— ${t.share.quoteSuffix} (${window.location.origin})`;
+  const recipients = thinkers.filter((th) => th.id !== currentUser?.id);
 
   const handleCopy = () => {
     navigator.clipboard.writeText(shareText);
@@ -49,13 +51,13 @@ export const ShareModal: React.FC<Props> = ({
     try {
       await ThinkItService.sendMessage({
         receiver_id: targetId,
-        content: note.trim() || 'Te comparto este pensamiento de Think it',
+        content: note.trim() || t.share.defaultDmText,
         shared_thought_id: post.id,
       });
       setSentToIds((prev) => [...prev, targetId]);
       onSentToInbox();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'No se pudo enviar al Inbox.');
+      setErrorMsg(err instanceof Error ? err.message : t.share.errSend);
     } finally {
       setSendingId(null);
     }
@@ -71,9 +73,7 @@ export const ShareModal: React.FC<Props> = ({
           <X className="w-4 h-4" />
         </button>
 
-        <h3 className="font-heading font-black text-base text-slate-900 dark:text-white">
-          Compartir pensamiento
-        </h3>
+        <h3 className="font-heading font-black text-base text-slate-900 dark:text-white">{t.share.title}</h3>
 
         <div className="grid grid-cols-2 gap-2">
           <button
@@ -81,7 +81,7 @@ export const ShareModal: React.FC<Props> = ({
             className="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer"
           >
             {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-            <span>{copied ? '¡Copiado!' : 'Copiar texto'}</span>
+            <span>{copied ? t.share.copied : t.share.copyText}</span>
           </button>
           <a
             href={`https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`}
@@ -90,29 +90,27 @@ export const ShareModal: React.FC<Props> = ({
             className="py-2.5 px-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-800 dark:text-emerald-300 text-xs font-bold flex items-center justify-center gap-1.5 border border-emerald-200/60 dark:border-emerald-800/60"
           >
             <Share2 className="w-3.5 h-3.5" />
-            <span>WhatsApp</span>
+            <span>{t.share.whatsapp}</span>
           </a>
         </div>
 
         <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            Enviar por mensaje directo a un Thinker
+            {t.share.dmSectionTitle}
           </p>
           <input
             type="text"
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="Añade un comentario opcional..."
+            placeholder={t.share.notePlaceholder}
             className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-100 focus:outline-none"
           />
 
-          {errorMsg && (
-            <p className="text-xs text-rose-600 dark:text-rose-400 font-semibold">{errorMsg}</p>
-          )}
+          {errorMsg && <p className="text-xs text-rose-600 dark:text-rose-400 font-semibold">{errorMsg}</p>}
 
           <div className="max-h-52 overflow-y-auto space-y-2 pr-1">
             {recipients.length === 0 ? (
-              <p className="text-xs text-slate-400 py-2">Aún no hay otros thinkers registrados.</p>
+              <p className="text-xs text-slate-400 py-2">{t.share.noRecipients}</p>
             ) : (
               recipients.map((th) => {
                 const isSent = sentToIds.includes(th.id);
@@ -134,13 +132,11 @@ export const ShareModal: React.FC<Props> = ({
                       disabled={isSending || isSent}
                       onClick={() => handleSendToThinker(th.id)}
                       className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer ${
-                        isSent
-                          ? 'bg-emerald-600 text-white'
-                          : 'bg-indigo-600 hover:bg-indigo-700 text-white'
+                        isSent ? 'bg-emerald-600 text-white' : 'bg-indigo-600 hover:bg-indigo-700 text-white'
                       }`}
                     >
                       {isSent ? <Check className="w-3.5 h-3.5" /> : <Send className="w-3.5 h-3.5" />}
-                      <span>{isSent ? 'Enviado' : isSending ? 'Enviando...' : 'Enviar'}</span>
+                      <span>{isSent ? t.share.sent : isSending ? t.share.sending : t.share.send}</span>
                     </button>
                   </div>
                 );

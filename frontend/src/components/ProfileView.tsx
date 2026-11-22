@@ -18,6 +18,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { ThoughtCard } from './ThoughtCard';
+import { useI18n } from '../i18n/I18nContext';
 
 interface Props {
   user: ThinkerUser;
@@ -60,6 +61,7 @@ export const ProfileView: React.FC<Props> = ({
   onEditNeuron,
   onDeleteNeuron,
 }) => {
+  const { t } = useI18n();
   const isMe = !!currentUser && user.id === currentUser.id;
   const displayUser = isMe ? currentUser : user;
 
@@ -157,16 +159,16 @@ export const ProfileView: React.FC<Props> = ({
           className="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition group cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
-          <span>Volver al Feed</span>
+          <span>{t.profile.backToFeed}</span>
         </button>
-        <span className="text-xs font-bold text-slate-400 dark:text-slate-500">Perfil de Thinker</span>
+        <span className="text-xs font-bold text-slate-400 dark:text-slate-500">{t.profile.headerTitle}</span>
       </div>
 
       <div className="p-6 md:p-8 max-w-2xl mx-auto space-y-6">
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 md:p-8 shadow-sm relative overflow-hidden">
           <div className="h-32 sm:h-36 bg-gradient-to-r from-indigo-500 via-indigo-600 to-emerald-400 -m-6 md:-m-8 mb-6 relative overflow-hidden group">
             {displayUser.coverUrl && (
-              <img src={displayUser.coverUrl} alt="Portada" className="w-full h-full object-cover" />
+              <img src={displayUser.coverUrl} alt={t.profile.coverAlt} className="w-full h-full object-cover" />
             )}
             {isMe && (
               <div className="absolute top-3 right-3 flex items-center gap-1.5">
@@ -174,11 +176,11 @@ export const ProfileView: React.FC<Props> = ({
                   <button
                     type="button"
                     onClick={handleRemoveCover}
-                    title="Volver al fondo degradado por defecto"
+                    title={t.profile.removeCoverTitle}
                     className="px-2.5 py-1.5 rounded-xl bg-black/50 hover:bg-rose-600/90 backdrop-blur-md text-white text-[11px] font-bold flex items-center gap-1 transition cursor-pointer"
                   >
                     <RotateCcw className="w-3 h-3" />
-                    <span>Quitar</span>
+                    <span>{t.profile.removeCoverBtn}</span>
                   </button>
                 )}
                 <button
@@ -187,7 +189,7 @@ export const ProfileView: React.FC<Props> = ({
                   className="px-3 py-1.5 rounded-xl bg-black/45 hover:bg-black/65 backdrop-blur-md text-white text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer"
                 >
                   <Camera className="w-3.5 h-3.5" />
-                  <span>Cambiar portada</span>
+                  <span>{t.profile.changeCoverBtn}</span>
                 </button>
               </div>
             )}
@@ -222,11 +224,11 @@ export const ProfileView: React.FC<Props> = ({
               {isMe && (
                 <button
                   onClick={() => avatarInputRef.current?.click()}
-                  title="Cambiar foto de perfil"
+                  title={t.profile.changeAvatarTitle}
                   className="absolute inset-0 bg-black/45 rounded-2xl flex flex-col items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
                 >
                   <Camera className="w-6 h-6 mb-1" />
-                  <span className="text-[10px] font-bold">Ajustar</span>
+                  <span className="text-[10px] font-bold">{t.profile.adjustAvatar}</span>
                 </button>
               )}
               <input
@@ -256,7 +258,7 @@ export const ProfileView: React.FC<Props> = ({
                   className="px-4 py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition flex items-center gap-2 text-slate-700 dark:text-slate-200 cursor-pointer"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
-                  <span>{isEditing ? 'Cancelar edición' : 'Editar perfil'}</span>
+                  <span>{isEditing ? t.profile.cancelEdit : t.profile.editProfile}</span>
                 </button>
               ) : (
                 <button
@@ -270,12 +272,12 @@ export const ProfileView: React.FC<Props> = ({
                   {user.isFollowing ? (
                     <>
                       <UserCheck className="w-4 h-4" />
-                      <span>Siguiendo</span>
+                      <span>{t.profile.followingBtn}</span>
                     </>
                   ) : (
                     <>
                       <UserPlus className="w-4 h-4" />
-                      <span>Conectar Thinker</span>
+                      <span>{t.profile.connectBtn}</span>
                     </>
                   )}
                 </button>
@@ -287,7 +289,7 @@ export const ProfileView: React.FC<Props> = ({
             <div className="space-y-4 pt-3 border-t border-slate-100 dark:border-slate-800">
               <div>
                 <label className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
-                  Tu Nombre
+                  {t.profile.nameLabel}
                 </label>
                 <input
                   type="text"
@@ -299,7 +301,7 @@ export const ProfileView: React.FC<Props> = ({
 
               <div>
                 <label className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
-                  Bio / Qué ronda en tu mente
+                  {t.profile.bioLabel}
                 </label>
                 <textarea
                   rows={3}
@@ -312,14 +314,14 @@ export const ProfileView: React.FC<Props> = ({
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <label className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                    Avatares Cartoon Think it
+                    {t.profile.avatarsLabel}
                   </label>
                   <button
                     type="button"
                     onClick={() => handlePresetAvatar('')}
                     className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
                   >
-                    Usar mis iniciales
+                    {t.profile.useInitials}
                   </button>
                 </div>
                 <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
@@ -353,7 +355,7 @@ export const ProfileView: React.FC<Props> = ({
                     className="text-xs font-bold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer flex items-center gap-1.5"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
-                    <span>Restaurar portada degradada por defecto</span>
+                    <span>{t.profile.restoreCoverBtn}</span>
                   </button>
                 </div>
               )}
@@ -366,16 +368,16 @@ export const ProfileView: React.FC<Props> = ({
                     className="text-xs font-bold text-rose-600 hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                    <span>Eliminar cuenta</span>
+                    <span>{t.profile.deleteAccount}</span>
                   </button>
                 ) : (
                   <div className="flex items-center gap-2 text-xs">
-                    <span className="text-rose-600 font-bold">¿Confirmar borrado?</span>
+                    <span className="text-rose-600 font-bold">{t.profile.confirmDeleteQ}</span>
                     <button type="button" onClick={handleDeleteAccount} className="px-2.5 py-1 bg-rose-600 text-white rounded-lg font-bold cursor-pointer">
-                      Sí, borrar
+                      {t.profile.confirmYes}
                     </button>
                     <button type="button" onClick={() => setConfirmDelete(false)} className="px-2.5 py-1 bg-slate-200 dark:bg-slate-700 rounded-lg font-bold cursor-pointer">
-                      No
+                      {t.profile.confirmNo}
                     </button>
                   </div>
                 )}
@@ -386,7 +388,7 @@ export const ProfileView: React.FC<Props> = ({
                   className="ml-auto px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-indigo-600/20 cursor-pointer"
                 >
                   <Check className="w-4 h-4" />
-                  <span>{saving ? 'Guardando...' : 'Guardar Cambios'}</span>
+                  <span>{saving ? t.profile.saving : t.profile.saveChanges}</span>
                 </button>
               </div>
             </div>
@@ -399,29 +401,29 @@ export const ProfileView: React.FC<Props> = ({
                 </span>
               </div>
               <p className="mt-2 text-xs md:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                {displayUser.bio || 'Pensador curioso explorando Think it.'}
+                {displayUser.bio || t.profile.defaultBio}
               </p>
 
               <div className="flex items-center gap-4 mt-3 text-xs text-slate-400 dark:text-slate-500">
                 <span className="flex items-center gap-1">
                   <Calendar className="w-3.5 h-3.5" />
-                  <span>Se unió en {displayUser.joinedAt || '2026'}</span>
+                  <span>{t.profile.joinedPrefix} {displayUser.joinedAt || '2026'}</span>
                 </span>
               </div>
 
               <div className="mt-5 flex items-center gap-6 text-xs font-semibold text-slate-600 dark:text-slate-300 border-t border-slate-100 dark:border-slate-800 pt-4">
                 <div>
                   <strong className="text-slate-900 dark:text-white font-bold">{displayUser.followingCount}</strong>{' '}
-                  <span className="text-slate-500 dark:text-slate-400">Siguiendo</span>
+                  <span className="text-slate-500 dark:text-slate-400">{t.profile.statFollowing}</span>
                 </div>
                 <div>
                   <strong className="text-slate-900 dark:text-white font-bold">{displayUser.followersCount}</strong>{' '}
-                  <span className="text-slate-500 dark:text-slate-400">Thinkers</span>
+                  <span className="text-slate-500 dark:text-slate-400">{t.profile.statThinkers}</span>
                 </div>
                 <div className="flex items-center gap-1">
                   <Sparkles className="w-3.5 h-3.5 text-amber-500" />
                   <strong className="text-slate-900 dark:text-white font-bold">{displayUser.sparksReceived}</strong>{' '}
-                  <span className="text-slate-500 dark:text-slate-400">Chispas</span>
+                  <span className="text-slate-500 dark:text-slate-400">{t.profile.statSparks}</span>
                 </div>
               </div>
             </div>
@@ -430,7 +432,7 @@ export const ProfileView: React.FC<Props> = ({
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 dark:border-slate-800 pb-3">
           <h3 className="font-heading font-black text-sm text-slate-800 dark:text-slate-200">
-            Pensamientos ({filteredPosts.length})
+            {t.profile.thoughtsTitle} ({filteredPosts.length})
           </h3>
           <div className="flex flex-wrap gap-1.5">
             {(['all', 'crossed', 'pure', ...(isMe ? (['bounced', 'archived'] as const) : [])] as const).map((f) => (
@@ -443,30 +445,20 @@ export const ProfileView: React.FC<Props> = ({
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
                 }`}
               >
-                {f === 'all'
-                  ? 'Todos'
-                  : f === 'crossed'
-                    ? 'Cruzados con IA'
-                    : f === 'pure'
-                      ? 'Originales'
-                      : f === 'bounced'
-                        ? 'Rebotadas'
-                        : 'Archivados'}
+                {t.profile.filters[f]}
               </button>
             ))}
           </div>
         </div>
 
         {loadingBounced && filter === 'bounced' ? (
-          <div className="text-center py-10 text-xs text-slate-400">Cargando ideas rebotadas...</div>
+          <div className="text-center py-10 text-xs text-slate-400">{t.profile.loadingBounced}</div>
         ) : filteredPosts.length === 0 ? (
           <div className="text-center py-12 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6">
             <Lightbulb className="w-10 h-10 text-slate-300 dark:text-slate-700 mx-auto mb-2" />
-            <p className="text-sm font-bold text-slate-700 dark:text-slate-300">No hay pensamientos en esta categoría</p>
+            <p className="text-sm font-bold text-slate-700 dark:text-slate-300">{t.profile.emptyTitle}</p>
             <p className="text-xs text-slate-400 mt-1">
-              {filter === 'bounced'
-                ? 'Cuando pulses "Rebotar" en la idea de otro Thinker, aparecerá guardada aquí.'
-                : 'Las reflexiones publicadas o archivadas aparecerán aquí.'}
+              {filter === 'bounced' ? t.profile.emptyBounced : t.profile.emptyDefault}
             </p>
           </div>
         ) : (
@@ -495,7 +487,7 @@ export const ProfileView: React.FC<Props> = ({
       <ImageCropModal
         file={cropFile}
         aspect={cropTarget}
-        title={cropTarget === 'avatar' ? 'Ajustar foto de perfil' : 'Ajustar imagen de portada'}
+        title={cropTarget === 'avatar' ? t.profile.cropAvatarTitle : t.profile.cropCoverTitle}
         onCancel={() => setCropFile(null)}
         onConfirm={handleCropConfirm}
       />

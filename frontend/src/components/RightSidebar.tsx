@@ -1,6 +1,7 @@
 import React from 'react';
 import { ThinkerUser, TrendItem } from '../types';
 import { Avatar } from './Avatar';
+import { useI18n } from '../i18n/I18nContext';
 import { Search, UserPlus, UserCheck, TrendingUp, Share2 } from 'lucide-react';
 
 interface Props {
@@ -24,7 +25,8 @@ export const RightSidebar: React.FC<Props> = ({
   onSearchChange,
   searchQuery,
 }) => {
-  const visibleThinkers = suggestedThinkers.filter((t) => t.id !== currentUserId).slice(0, 6);
+  const { t } = useI18n();
+  const visibleThinkers = suggestedThinkers.filter((th) => th.id !== currentUserId).slice(0, 6);
 
   return (
     <aside className="hidden lg:block lg:col-span-3 p-5 xl:p-6 space-y-6 sticky top-0 self-start">
@@ -34,7 +36,7 @@ export const RightSidebar: React.FC<Props> = ({
           type="text"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Buscar ideas o thinkers..."
+          placeholder={t.rightSidebar.searchPlaceholder}
           className="w-full bg-white dark:bg-slate-800/80 border border-slate-200/90 dark:border-slate-700 rounded-2xl pl-10 pr-4 py-2.5 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-xs transition"
         />
       </div>
@@ -43,31 +45,27 @@ export const RightSidebar: React.FC<Props> = ({
         <div className="absolute -top-10 -right-10 w-32 h-32 bg-emerald-400/20 rounded-full blur-xl group-hover:scale-125 transition-transform duration-500 pointer-events-none" />
         <div className="relative z-10 space-y-2">
           <span className="text-[10px] font-black tracking-wider uppercase text-emerald-300 bg-emerald-950/80 px-2 py-0.5 rounded-md inline-block border border-emerald-800/50">
-            Comunidad Viva
+            {t.rightSidebar.communityBadge}
           </span>
-          <h4 className="font-heading font-black text-sm tracking-tight">Invita a otros Thinkers</h4>
-          <p className="text-xs text-slate-300 leading-relaxed">
-            Las ideas crecen cuando colisionan con puntos de vista distintos. Comparte tu link de pionero.
-          </p>
+          <h4 className="font-heading font-black text-sm tracking-tight">{t.rightSidebar.inviteTitle}</h4>
+          <p className="text-xs text-slate-300 leading-relaxed">{t.rightSidebar.inviteDesc}</p>
           <button
             onClick={onOpenInviteModal}
             className="w-full mt-2 bg-gradient-to-r from-emerald-400 to-emerald-500 hover:from-emerald-300 hover:to-emerald-400 text-slate-950 font-black py-2.5 px-3 rounded-xl text-xs transition shadow-md shadow-emerald-500/20 flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <Share2 className="w-3.5 h-3.5" />
-            <span>Copiar Enlace de Invitación</span>
+            <span>{t.rightSidebar.copyInviteBtn}</span>
           </button>
         </div>
       </div>
 
       <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-5 space-y-4 shadow-xs">
         <h4 className="font-heading font-black text-xs uppercase tracking-wider text-slate-400 dark:text-slate-500">
-          Mentes que te sugerimos
+          {t.rightSidebar.suggestedTitle}
         </h4>
 
         {visibleThinkers.length === 0 ? (
-          <p className="text-xs text-slate-400 dark:text-slate-500">
-            Aún no hay otros thinkers registrados. ¡Invita al primero!
-          </p>
+          <p className="text-xs text-slate-400 dark:text-slate-500">{t.rightSidebar.noOtherThinkers}</p>
         ) : (
           <div className="space-y-3.5">
             {visibleThinkers.map((thinker) => (
@@ -100,12 +98,12 @@ export const RightSidebar: React.FC<Props> = ({
                   {thinker.isFollowing ? (
                     <>
                       <UserCheck className="w-3 h-3" />
-                      <span>Siguiendo</span>
+                      <span>{t.rightSidebar.following}</span>
                     </>
                   ) : (
                     <>
                       <UserPlus className="w-3 h-3" />
-                      <span>Conectar</span>
+                      <span>{t.rightSidebar.connect}</span>
                     </>
                   )}
                 </button>
@@ -118,7 +116,7 @@ export const RightSidebar: React.FC<Props> = ({
       <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-5 space-y-3 shadow-xs">
         <h4 className="font-heading font-black text-xs uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
           <TrendingUp className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-          <span>Chispas en Tendencia</span>
+          <span>{t.rightSidebar.trendsTitle}</span>
         </h4>
 
         <div className="space-y-2 text-xs">

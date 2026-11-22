@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { ThinkItService } from '../services/thinkItService';
+import { Lang, Translations, useI18n } from '../i18n/I18nContext';
 
 interface Props {
   post: ThoughtPost;
@@ -37,15 +38,27 @@ interface Props {
   onDeleteNeuron?: (thoughtId: string, neuronId: string) => Promise<void>;
 }
 
-function formatThoughtDate(iso: string): string {
+function formatThoughtDate(iso: string, lang: Lang, t: Translations): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
   const diffMin = Math.floor((Date.now() - date.getTime()) / 60000);
-  if (diffMin < 1) return 'Justo ahora';
-  if (diffMin < 60) return `Hace ${diffMin} min`;
+  if (diffMin < 1) return t.card.justNow;
+  if (diffMin < 60) return `${t.card.minAgoPrefix}${diffMin}${t.card.minAgoSuffix}`;
   const diffH = Math.floor(diffMin / 60);
-  if (diffH < 24) return `Hace ${diffH} h`;
-  return date.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+  if (diffH < 24) return `${t.card.hourAgoPrefix}${diffH}${t.card.hourAgoSuffix}`;
+  return date.toLocaleDateString(lang === 'en' ? 'en-US' : 'es-ES', { day: 'numeric', month: 'short' });
+}
+
+function getMoodLabel(moodTag: string, t: Translations): string {
+  const map: Record<string, string> = {
+    '💡 Eureka': t.composer.moods.eureka,
+    '🤔 Duda': t.composer.moods.duda,
+    '🌱 Crecimiento': t.composer.moods.crecimiento,
+    '🧘 Calma': t.composer.moods.calma,
+    '🔥 Chispa': t.composer.moods.chispa,
+    '💭 Divagación': t.composer.moods.divagacion,
+  };
+  return map[moodTag] || moodTag;
 }
 
 export const ThoughtCard: React.FC<Props> = ({
@@ -62,6 +75,7 @@ export const ThoughtCard: React.FC<Props> = ({
   onEditNeuron,
   onDeleteNeuron,
 }) => {
+  const { t, lang } = useI18n();
   const [showComments, setShowComments] = useState(false);
   const [commentText, setCommentText] = useState('');
   const [copiedAi, setCopiedAi] = useState(false);
@@ -116,7 +130,7 @@ export const ThoughtCard: React.FC<Props> = ({
       const uploaded = await ThinkItService.uploadImage(file, false);
       setEditImageUrl(uploaded.image_url);
     } catch (err) {
-      setEditError(err instanceof Error ? err.message : 'No se pudo subir la nueva imagen.');
+      setEditError(err instanceof Error ? err.message : t.card.errUploadImg);
     } finally {
       setUploadingEditImg(false);
       e.target.value = '';
@@ -173,7 +187,7 @@ export const ThoughtCard: React.FC<Props> = ({
               )}
             </div>
             <span className="text-[11px] text-slate-400 dark:text-slate-500 block mt-0.5">
-              {formatThoughtDate(post.createdAt)} {post.isArchived ? '• Archivado' : ''}
+              {formatThoughtDate(post.createdAt, lang, t)} {post.isArchived ? t.card.archivedBadge : ''}
             </span>
           </div>
         </div>
@@ -181,7 +195,7 @@ export const ThoughtCard: React.FC<Props> = ({
         <div className="flex items-center gap-1.5 shrink-0 relative">
           {post.moodTag && (
             <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100/90 dark:bg-slate-800/90 text-slate-700 dark:text-slate-300">
-              {post.moodTag}
+              {getMoodLabel(post.moodTag, t)}
             </span>
           )}
 
@@ -191,7 +205,7 @@ export const ThoughtCard: React.FC<Props> = ({
                 type="button"
                 onClick={() => setMenuOpen(!menuOpen)}
                 className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                title="Opciones de publicación"
+                title={t.card.postOptionsTitle}
               >
                 <MoreHorizontal className="w-4 h-4" />
               </button>
@@ -211,7 +225,7 @@ export const ThoughtCard: React.FC<Props> = ({
                       className="w-full px-3.5 py-2 text-left flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold cursor-pointer"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
-                      <span>Editar pensamiento</span>
+                      <span>{t.card.editThought}</span>
                     </button>
                   )}
                   {onArchiveThought && (
@@ -224,7 +238,7 @@ export const ThoughtCard: React.FC<Props> = ({
                       className="w-full px-3.5 py-2 text-left flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold cursor-pointer"
                     >
                       <Archive className="w-3.5 h-3.5" />
-                      <span>{post.isArchived ? 'Desarchivar' : 'Archivar'}</span>
+                      <span>{post.isArchived ? t.card.unarchive : t.card.archive}</span>
                     </button>
                   )}
                   {onDeleteThought && (
@@ -237,7 +251,7 @@ export const ThoughtCard: React.FC<Props> = ({
                       className="w-full px-3.5 py-2 text-left flex items-center gap-2 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-rose-600 dark:text-rose-400 font-semibold cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
-                      <span>Eliminar</span>
+                      <span>{t.card.delete}</span>
                     </button>
                   )}
                 </div>
@@ -250,20 +264,20 @@ export const ThoughtCard: React.FC<Props> = ({
       {confirmDelete && onDeleteThought && (
         <div className="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 flex items-center justify-between gap-2 text-xs">
           <span className="font-bold text-rose-700 dark:text-rose-300">
-            ¿Eliminar esta publicación definitivamente?
+            {t.card.deleteConfirmQ}
           </span>
           <div className="flex gap-2">
             <button
               onClick={() => setConfirmDelete(false)}
               className="px-3 py-1 rounded-lg bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold cursor-pointer"
             >
-              Cancelar
+              {t.card.cancel}
             </button>
             <button
               onClick={() => onDeleteThought(post.id)}
               className="px-3 py-1 rounded-lg bg-rose-600 text-white font-bold cursor-pointer"
             >
-              Eliminar
+              {t.card.delete}
             </button>
           </div>
         </div>
@@ -281,12 +295,12 @@ export const ThoughtCard: React.FC<Props> = ({
           {editImageUrl ? (
             <div className="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-950">
               <div className="max-h-72 overflow-y-auto">
-                <img src={editImageUrl} alt="Vista previa" className="w-full h-auto object-contain block" />
+                <img src={editImageUrl} alt={t.card.previewAlt} className="w-full h-auto object-contain block" />
               </div>
               <div className="flex items-center justify-end gap-2 p-2 bg-slate-900/80">
                 <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold cursor-pointer transition">
                   {uploadingEditImg ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ImageIcon className="w-3.5 h-3.5" />}
-                  <span>{uploadingEditImg ? 'Subiendo...' : 'Cambiar imagen'}</span>
+                  <span>{uploadingEditImg ? t.card.uploading : t.card.changeImg}</span>
                   <input type="file" accept="image/*" onChange={handleEditImageChange} className="hidden" disabled={uploadingEditImg} />
                 </label>
                 <button
@@ -296,7 +310,7 @@ export const ThoughtCard: React.FC<Props> = ({
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-600/90 hover:bg-rose-600 text-white text-xs font-bold cursor-pointer transition"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
-                  <span>Quitar imagen</span>
+                  <span>{t.card.removeImg}</span>
                 </button>
               </div>
             </div>
@@ -304,7 +318,7 @@ export const ThoughtCard: React.FC<Props> = ({
             <div>
               <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold cursor-pointer transition">
                 {uploadingEditImg ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ImageIcon className="w-3.5 h-3.5" />}
-                <span>{uploadingEditImg ? 'Subiendo imagen...' : 'Añadir imagen'}</span>
+                <span>{uploadingEditImg ? t.card.uploadingImg : t.card.addImg}</span>
                 <input type="file" accept="image/*" onChange={handleEditImageChange} className="hidden" disabled={uploadingEditImg} />
               </label>
             </div>
@@ -318,7 +332,7 @@ export const ThoughtCard: React.FC<Props> = ({
               onClick={() => setIsEditing(false)}
               className="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer"
             >
-              Cancelar
+              {t.card.cancel}
             </button>
             <button
               type="button"
@@ -326,7 +340,7 @@ export const ThoughtCard: React.FC<Props> = ({
               disabled={uploadingEditImg}
               className="px-4 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white cursor-pointer disabled:opacity-50"
             >
-              Guardar cambios
+              {t.card.saveChanges}
             </button>
           </div>
         </div>
@@ -339,7 +353,7 @@ export const ThoughtCard: React.FC<Props> = ({
           {post.imageUrl && (
             <img
               src={post.imageUrl}
-              alt="Imagen adjunta al pensamiento"
+              alt={t.card.attachedAlt}
               className="w-full max-h-[520px] object-contain bg-slate-100 dark:bg-slate-950 rounded-2xl border border-slate-200/80 dark:border-slate-800"
               loading="lazy"
             />
@@ -352,7 +366,7 @@ export const ThoughtCard: React.FC<Props> = ({
           <div className="flex items-center justify-between text-xs font-bold text-indigo-700 dark:text-indigo-300">
             <span className="flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400 shrink-0" />
-              <span>Cruzado con: {post.crossedWith.sourceName}</span>
+              <span>{t.card.crossedWith} {post.crossedWith.sourceName}</span>
             </span>
           </div>
           <p className="text-xs text-slate-600 dark:text-slate-300 italic leading-relaxed pl-2 border-l-2 border-indigo-300 dark:border-indigo-500">
@@ -383,20 +397,12 @@ export const ThoughtCard: React.FC<Props> = ({
                 }`}
               />
               <span>
-                {post.outputFormat === 'action'
-                  ? 'Plan de Acción IA'
-                  : post.outputFormat === 'quote'
-                    ? 'Frase Síntesis'
-                    : post.outputFormat === 'question'
-                      ? 'Pregunta Colectiva'
-                      : post.outputFormat === 'contrast'
-                        ? 'Contraste Crítico'
-                        : 'Chispa de Perspectiva'}
+                {t.card.formats[post.outputFormat || 'insight']}
               </span>
             </span>
             <button
               onClick={copyAiOutput}
-              title="Copiar texto transformado"
+              title={t.card.copyAiTitle}
               className="text-slate-400 hover:text-white transition p-1 cursor-pointer"
             >
               {copiedAi ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
@@ -416,10 +422,10 @@ export const ThoughtCard: React.FC<Props> = ({
               ? 'text-rose-500 bg-rose-50 dark:bg-rose-950/50'
               : 'hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-800'
           }`}
-          title="Encender una chispa"
+          title={t.card.sparkTitle}
         >
           <Heart className={`w-4 h-4 transition-transform active:scale-125 ${post.hasSparked ? 'fill-rose-500 text-rose-500' : ''}`} />
-          <span>{post.sparksCount} Chispas</span>
+          <span>{post.sparksCount} {t.card.sparksWord}</span>
         </button>
 
         <button
@@ -431,7 +437,7 @@ export const ThoughtCard: React.FC<Props> = ({
           }`}
         >
           <MessageCircle className="w-4 h-4" />
-          <span>{post.comments.length} Neuronas</span>
+          <span>{post.comments.length} {t.card.neuronsWord}</span>
         </button>
 
         <button
@@ -441,18 +447,18 @@ export const ThoughtCard: React.FC<Props> = ({
               ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50'
               : 'hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-slate-800'
           }`}
-          title="Rebotar idea: guárdala en tu Perfil (pestaña Rebotadas) y amplifícala en la comunidad"
+          title={t.card.bounceTitle}
         >
           <Repeat2 className="w-4 h-4" />
           <span>
-            {post.bouncesCount} {post.hasBounced ? 'Rebotada' : 'Rebotar'}
+            {post.bouncesCount} {post.hasBounced ? t.card.bouncedWord : t.card.bounceWord}
           </span>
         </button>
 
         <button
           onClick={() => (onShareThought ? onShareThought(post) : navigator.clipboard.writeText(post.originalThought))}
           className="p-1.5 rounded-xl hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
-          title="Compartir o enviar al Inbox de otro thinker"
+          title={t.card.shareTitle}
         >
           <Share2 className="w-4 h-4" />
         </button>
@@ -461,16 +467,16 @@ export const ThoughtCard: React.FC<Props> = ({
       {showComments && (
         <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3 bg-slate-50/80 dark:bg-slate-950/60 -mx-5 -mb-5 p-5 rounded-b-3xl">
           <div className="flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-400">
-            <span>Neuronas Conectadas ({post.comments.length})</span>
+            <span>{t.card.connectedNeurons} ({post.comments.length})</span>
             <span className="text-[11px] text-slate-400 dark:text-slate-500 font-normal">
-              Aportes constructivos
+              {t.card.constructiveHint}
             </span>
           </div>
 
           <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
             {post.comments.length === 0 ? (
               <p className="text-xs text-slate-400 dark:text-slate-500 italic py-2 text-center">
-                Sé el primero en dejar una neurona y sumar tu perspectiva.
+                {t.card.emptyNeurons}
               </p>
             ) : (
               post.comments.map((neuron) => {
@@ -493,7 +499,7 @@ export const ThoughtCard: React.FC<Props> = ({
                             {neuron.author.name}
                           </span>
                           <span className="text-[10px] text-slate-400 dark:text-slate-500 shrink-0">
-                            {formatThoughtDate(neuron.createdAt)}
+                            {formatThoughtDate(neuron.createdAt, lang, t)}
                           </span>
                         </div>
 
@@ -502,7 +508,7 @@ export const ThoughtCard: React.FC<Props> = ({
                             <button
                               type="button"
                               onClick={() => onSparkNeuron(post.id, neuron.id)}
-                              title="Dar chispa a esta neurona"
+                              title={t.card.sparkNeuronTitle}
                               className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg text-[11px] font-bold transition cursor-pointer ${
                                 neuron.hasSparked
                                   ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-500'
@@ -520,7 +526,7 @@ export const ThoughtCard: React.FC<Props> = ({
                                 setEditingNeuronId(neuron.id);
                                 setEditingNeuronText(neuron.text);
                               }}
-                              title="Editar neurona"
+                              title={t.card.editNeuronTitle}
                               className="p-1 text-slate-400 hover:text-indigo-600 rounded-lg cursor-pointer"
                             >
                               <Edit3 className="w-3 h-3" />
@@ -530,7 +536,7 @@ export const ThoughtCard: React.FC<Props> = ({
                             <button
                               type="button"
                               onClick={() => onDeleteNeuron(post.id, neuron.id)}
-                              title="Eliminar neurona"
+                              title={t.card.deleteNeuronTitle}
                               className="p-1 text-slate-400 hover:text-rose-600 rounded-lg cursor-pointer"
                             >
                               <Trash2 className="w-3 h-3" />
@@ -552,7 +558,7 @@ export const ThoughtCard: React.FC<Props> = ({
                             onClick={() => handleSaveNeuronEdit(neuron.id)}
                             className="px-2.5 py-1 bg-indigo-600 text-white rounded-lg text-[11px] font-bold cursor-pointer"
                           >
-                            Guardar
+                            {t.card.saveNeuron}
                           </button>
                           <button
                             type="button"
@@ -578,12 +584,12 @@ export const ThoughtCard: React.FC<Props> = ({
             <EmojiPickerButton
               direction="up"
               align="left"
-              title="Añadir emoji a la neurona"
+              title={t.card.neuronEmojiTitle}
               onSelect={(em) => setCommentText((prev) => `${prev}${em}`)}
             />
             <input
               type="text"
-              placeholder="Deja una neurona (aporta una perspectiva sincera)..."
+              placeholder={t.card.neuronPlaceholder}
               value={commentText}
               onChange={(e) => setCommentText(e.target.value)}
               className="flex-1 min-w-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2 text-xs text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
@@ -594,7 +600,7 @@ export const ThoughtCard: React.FC<Props> = ({
               className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 disabled:opacity-40 shadow-sm shadow-indigo-600/20 cursor-pointer shrink-0"
             >
               <Send className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Aportar</span>
+              <span className="hidden sm:inline">{t.card.addNeuronBtn}</span>
             </button>
           </form>
         </div>

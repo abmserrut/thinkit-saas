@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X, ZoomIn, ZoomOut, RotateCcw, Check, Move } from 'lucide-react';
+import { useI18n } from '../i18n/I18nContext';
 
 interface Props {
   file: File | null;
@@ -10,6 +11,7 @@ interface Props {
 }
 
 export const ImageCropModal: React.FC<Props> = ({ file, aspect, title, onCancel, onConfirm }) => {
+  const { t } = useI18n();
   const [imgEl, setImgEl] = useState<HTMLImageElement | null>(null);
   const [zoom, setZoom] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
@@ -107,7 +109,7 @@ export const ImageCropModal: React.FC<Props> = ({ file, aspect, title, onCancel,
       <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full border border-slate-200 dark:border-slate-800 shadow-2xl p-5 sm:p-6 space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="font-heading font-black text-sm text-slate-900 dark:text-white">
-            {title || 'Ajustar imagen'}
+            {title || t.crop.defaultTitle}
           </h3>
           <button
             onClick={onCancel}
@@ -132,7 +134,7 @@ export const ImageCropModal: React.FC<Props> = ({ file, aspect, title, onCancel,
           />
           <p className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
             <Move className="w-3 h-3" />
-            <span>Arrastra para encuadrar y usa el zoom</span>
+            <span>{t.crop.dragHint}</span>
           </p>
         </div>
 
@@ -141,7 +143,7 @@ export const ImageCropModal: React.FC<Props> = ({ file, aspect, title, onCancel,
             type="button"
             onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.15).toFixed(2))))}
             className="p-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 cursor-pointer"
-            title="Alejar"
+            title={t.crop.zoomOut}
           >
             <ZoomOut className="w-4 h-4" />
           </button>
@@ -158,7 +160,7 @@ export const ImageCropModal: React.FC<Props> = ({ file, aspect, title, onCancel,
             type="button"
             onClick={() => setZoom((z) => Math.min(3, Number((z + 0.15).toFixed(2))))}
             className="p-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 cursor-pointer"
-            title="Acercar"
+            title={t.crop.zoomIn}
           >
             <ZoomIn className="w-4 h-4" />
           </button>
@@ -166,7 +168,7 @@ export const ImageCropModal: React.FC<Props> = ({ file, aspect, title, onCancel,
             type="button"
             onClick={() => { setZoom(1); setOffset({ x: 0, y: 0 }); }}
             className="p-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-slate-500 cursor-pointer"
-            title="Restablecer encuadre"
+            title={t.crop.reset}
           >
             <RotateCcw className="w-4 h-4" />
           </button>
@@ -178,7 +180,7 @@ export const ImageCropModal: React.FC<Props> = ({ file, aspect, title, onCancel,
             onClick={onCancel}
             className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer"
           >
-            Cancelar
+            {t.crop.cancel}
           </button>
           <button
             type="button"
@@ -186,7 +188,7 @@ export const ImageCropModal: React.FC<Props> = ({ file, aspect, title, onCancel,
             className="px-5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-1.5 shadow-md shadow-indigo-600/20 cursor-pointer"
           >
             <Check className="w-4 h-4" />
-            <span>Aplicar y subir</span>
+            <span>{t.crop.apply}</span>
           </button>
         </div>
       </div>

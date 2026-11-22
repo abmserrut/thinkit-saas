@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, Sparkles, LogIn, UserPlus, AlertCircle } from 'lucide-react';
 import { ThinkerUser } from '../types';
 import { ThinkItService } from '../services/thinkItService';
+import { useI18n } from '../i18n/I18nContext';
 
 interface Props {
   isOpen: boolean;
@@ -10,6 +11,7 @@ interface Props {
 }
 
 export const AuthModal: React.FC<Props> = ({ isOpen, onClose, onSuccess }) => {
+  const { t } = useI18n();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -37,7 +39,7 @@ export const AuthModal: React.FC<Props> = ({ isOpen, onClose, onSuccess }) => {
       onSuccess(user);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Ocurrió un error al autenticar.');
+      setError(err instanceof Error ? err.message : t.auth.errGeneric);
     } finally {
       setLoading(false);
     }
@@ -49,7 +51,7 @@ export const AuthModal: React.FC<Props> = ({ isOpen, onClose, onSuccess }) => {
         <button
           onClick={onClose}
           className="absolute top-5 right-5 p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
-          aria-label="Cerrar"
+          aria-label={t.auth.close}
         >
           <X className="w-5 h-5" />
         </button>
@@ -59,10 +61,10 @@ export const AuthModal: React.FC<Props> = ({ isOpen, onClose, onSuccess }) => {
             <Sparkles className="w-6 h-6" />
           </div>
           <h3 className="text-xl font-black text-slate-900 dark:text-white font-heading">
-            {mode === 'login' ? 'Entra a tu mente en Think it' : 'Crea tu cuenta de Thinker'}
+            {mode === 'login' ? t.auth.loginTitle : t.auth.registerTitle}
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Publica pensamientos, guarda tu Daily Think y conecta con otros thinkers.
+            {t.auth.subtitle}
           </p>
         </div>
 
@@ -74,7 +76,7 @@ export const AuthModal: React.FC<Props> = ({ isOpen, onClose, onSuccess }) => {
               mode === 'login' ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs' : 'text-slate-500 dark:text-slate-400'
             }`}
           >
-            Iniciar Sesión
+            {t.auth.loginTab}
           </button>
           <button
             type="button"
@@ -83,7 +85,7 @@ export const AuthModal: React.FC<Props> = ({ isOpen, onClose, onSuccess }) => {
               mode === 'register' ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs' : 'text-slate-500 dark:text-slate-400'
             }`}
           >
-            Crear Cuenta
+            {t.auth.registerTab}
           </button>
         </div>
 
@@ -99,7 +101,7 @@ export const AuthModal: React.FC<Props> = ({ isOpen, onClose, onSuccess }) => {
             <>
               <div>
                 <label className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
-                  Nombre completo
+                  {t.auth.fullNameLabel}
                 </label>
                 <input
                   type="text"
@@ -107,13 +109,13 @@ export const AuthModal: React.FC<Props> = ({ isOpen, onClose, onSuccess }) => {
                   minLength={2}
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Ej: Sofía Méndez"
+                  placeholder={t.auth.fullNamePlaceholder}
                   className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
                 />
               </div>
               <div>
                 <label className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
-                  Usuario (@handle)
+                  {t.auth.usernameLabel}
                 </label>
                 <input
                   type="text"
@@ -121,7 +123,7 @@ export const AuthModal: React.FC<Props> = ({ isOpen, onClose, onSuccess }) => {
                   minLength={3}
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="sofia_piensa"
+                  placeholder={t.auth.usernamePlaceholder}
                   className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
                 />
               </div>
@@ -130,21 +132,21 @@ export const AuthModal: React.FC<Props> = ({ isOpen, onClose, onSuccess }) => {
 
           <div>
             <label className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
-              Correo electrónico
+              {t.auth.emailLabel}
             </label>
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="tu@correo.com"
+              placeholder={t.auth.emailPlaceholder}
               className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
             />
           </div>
 
           <div>
             <label className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
-              Contraseña
+              {t.auth.passwordLabel}
             </label>
             <input
               type="password"
@@ -152,7 +154,7 @@ export const AuthModal: React.FC<Props> = ({ isOpen, onClose, onSuccess }) => {
               minLength={6}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Mínimo 6 caracteres"
+              placeholder={t.auth.passwordPlaceholder}
               className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
             />
           </div>
@@ -163,7 +165,7 @@ export const AuthModal: React.FC<Props> = ({ isOpen, onClose, onSuccess }) => {
             className="w-full py-3 bg-gradient-to-r from-indigo-600 to-emerald-500 hover:opacity-95 text-white rounded-xl text-xs font-extrabold shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
           >
             {mode === 'login' ? <LogIn className="w-4 h-4" /> : <UserPlus className="w-4 h-4" />}
-            <span>{loading ? 'Procesando...' : mode === 'login' ? 'Entrar' : 'Registrarme y Entrar'}</span>
+            <span>{loading ? t.auth.processing : mode === 'login' ? t.auth.loginBtn : t.auth.registerBtn}</span>
           </button>
         </form>
       </div>
