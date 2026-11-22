@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Logo } from './Logo';
 import { Avatar } from './Avatar';
 import { ThinkerUser } from '../types';
@@ -35,6 +35,7 @@ interface Props {
   onOpenTour: () => void;
   canInstall?: boolean;
   onInstallApp?: () => void;
+  appleInstallMode?: 'ios' | 'mac-safari' | null;
 }
 
 export const Sidebar: React.FC<Props> = ({
@@ -50,8 +51,10 @@ export const Sidebar: React.FC<Props> = ({
   onOpenTour,
   canInstall,
   onInstallApp,
+  appleInstallMode,
 }) => {
   const { lang, setLang, t } = useI18n();
+  const [showAppleHint, setShowAppleHint] = useState(false);
 
   const navBtn = (tab: AppTab, label: string, Icon: React.ElementType, emerald = false, badge = 0) => {
     const active = activeTab === tab;
@@ -122,15 +125,25 @@ export const Sidebar: React.FC<Props> = ({
       </div>
 
       <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
-        {canInstall && onInstallApp && (
-          <button
-            type="button"
-            onClick={onInstallApp}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/70 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>{t.sidebar.installApp}</span>
-          </button>
+        {(canInstall || appleInstallMode) && (
+          <div className="space-y-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                if (canInstall && onInstallApp) onInstallApp();
+                else setShowAppleHint((v) => !v);
+              }}
+              className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/70 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>{t.sidebar.installApp}</span>
+            </button>
+            {showAppleHint && !canInstall && appleInstallMode && (
+              <p className="text-[11px] leading-snug text-emerald-800 dark:text-emerald-200 bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/60 dark:border-emerald-800/50 rounded-xl px-2.5 py-2">
+                {appleInstallMode === 'ios' ? t.drawer.installIosHint : t.drawer.installMacSafariHint}
+              </p>
+            )}
+          </div>
         )}
         <div className="flex items-center justify-between gap-1 px-1">
           <div

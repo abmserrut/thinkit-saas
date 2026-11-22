@@ -42,13 +42,31 @@ export default function App() {
   const [isTourOpen, setIsTourOpen] = useState<boolean>(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
   const [installPrompt, setInstallPrompt] = useState<Event & { prompt: () => Promise<void> } | null>(null);
+  const [appleInstallMode, setAppleInstallMode] = useState<'ios' | 'mac-safari' | null>(null);
+  const [showAppleInstallHint, setShowAppleInstallHint] = useState<boolean>(false);
 
   useEffect(() => {
+    const isStandalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
+    if (!isStandalone) {
+      const ua = window.navigator.userAgent;
+      const isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+      const isMacSafari =
+        /Macintosh/i.test(ua) && /Safari/i.test(ua) && !/Chrome|Chromium|Edg|Brave|OPR|CriOS|FxiOS/i.test(ua);
+      if (isIOS) setAppleInstallMode('ios');
+      else if (isMacSafari) setAppleInstallMode('mac-safari');
+    }
+
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
       setInstallPrompt(e as Event & { prompt: () => Promise<void> });
+      setAppleInstallMode(null);
     };
-    const onInstalled = () => setInstallPrompt(null);
+    const onInstalled = () => {
+      setInstallPrompt(null);
+      setAppleInstallMode(null);
+    };
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
     window.addEventListener('appinstalled', onInstalled);
     return () => {
@@ -366,6 +384,7 @@ export default function App() {
           onToggleTheme={toggleTheme}
           onOpenTour={() => setIsTourOpen(true)}
           canInstall={!!installPrompt}
+          appleInstallMode={appleInstallMode}
           onInstallApp={async () => {
             if (!installPrompt) return;
             await installPrompt.prompt();
@@ -847,18 +866,29 @@ export default function App() {
                   <span>{t.sidebar.tour}</span>
                 </button>
 
-                {installPrompt && (
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await installPrompt.prompt();
-                      setIsMobileMenuOpen(false);
-                    }}
-                    className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 cursor-pointer"
-                  >
-                    <Download className="w-4 h-4" />
-                    <span>{t.drawer.installApp}</span>
-                  </button>
+                {(installPrompt || appleInstallMode) && (
+                  <div className="space-y-1.5">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (installPrompt) {
+                          await installPrompt.prompt();
+                          setIsMobileMenuOpen(false);
+                        } else {
+                          setShowAppleInstallHint((v) => !v);
+                        }
+                      }}
+                      className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 cursor-pointer"
+                    >
+                      <Download className="w-4 h-4" />
+                      <span>{t.drawer.installApp}</span>
+                    </button>
+                    {showAppleInstallHint && !installPrompt && appleInstallMode && (
+                      <p className="text-[11px] leading-snug text-emerald-800 dark:text-emerald-200 bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/60 dark:border-emerald-800/50 rounded-2xl px-3 py-2">
+                        {appleInstallMode === 'ios' ? t.drawer.installIosHint : t.drawer.installMacSafariHint}
+                      </p>
+                    )}
+                  </div>
                 )}
               </div>
 

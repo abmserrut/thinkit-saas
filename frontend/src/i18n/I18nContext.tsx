@@ -248,6 +248,8 @@ const TRANSLATIONS = {
       language: 'Idioma',
       theme: 'Apariencia',
       installApp: 'Instalar app en tu dispositivo',
+      installIosHint: 'En Safari toca el botón Compartir (⬆️) y elige «Agregar a inicio».',
+      installMacSafariHint: 'En Safari ve al menú Archivo → «Agregar al Dock».',
       close: 'Cerrar menú',
     },
     thinkersSection: {
@@ -666,6 +668,8 @@ const TRANSLATIONS = {
       language: 'Language',
       theme: 'Appearance',
       installApp: 'Install app on your device',
+      installIosHint: 'In Safari, tap Share (⬆️) and choose «Add to Home Screen».',
+      installMacSafariHint: 'In Safari, click File → «Add to Dock» in the top menu.',
       close: 'Close menu',
     },
     thinkersSection: {
