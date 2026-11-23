@@ -16,10 +16,10 @@ def serialize_profile(
     followers_count: int = 0,
     sparks_received: int = 0,
     is_following: bool = False,
+    include_email: bool = False,
 ) -> dict:
-    return {
+    data = {
         "id": str(p.id),
-        "email": p.email,
         "name": p.full_name,
         "handle": f"@{p.username.lstrip('@')}",
         "avatar": p.avatar_url or "",
@@ -32,9 +32,12 @@ def serialize_profile(
         "isFollowing": is_following,
         "joinedAt": p.created_at.strftime("%B %Y"),
     }
+    if include_email:
+        data["email"] = p.email
+    return data
 
 
-async def build_profile_with_stats(p: Profile, db: AsyncSession, viewer_id=None) -> dict:
+async def build_profile_with_stats(p: Profile, db: AsyncSession, viewer_id=None, include_email: bool = False) -> dict:
     following_count = (
         await db.execute(select(func.count()).select_from(Follow).where(Follow.follower_id == p.id))
     ).scalar() or 0
@@ -46,7 +49,7 @@ async def build_profile_with_stats(p: Profile, db: AsyncSession, viewer_id=None)
             select(func.count())
             .select_from(Spark)
             .join(Thought, Spark.thought_id == Thought.id)
-            .where(Thought.user_id == p.id)
+            .where(Thought.user_id == p.id, Thought.is_private == False)
         )
     ).scalar() or 0
     is_following = False
@@ -58,7 +61,7 @@ async def build_profile_with_stats(p: Profile, db: AsyncSession, viewer_id=None)
                 )
             ).scalar_one_or_none()
         )
-    return serialize_profile(p, following_count, followers_count, sparks_received, is_following)
+    return serialize_profile(p, following_count, followers_count, sparks_received, is_following, include_email=include_email)
 
 
 @router.post("/register", status_code=status.HTTP_201_CREATED, dependencies=[Depends(rate_limit("register", 5, 300))])
@@ -79,7 +82,7 @@ async def register(payload: RegisterRequest, db: AsyncSession = Depends(get_db))
     db.add(user)
     await db.commit()
     await db.refresh(user)
-    return {"access_token": create_access_token(str(user.id)), "user": serialize_profile(user)}
+    return {"access_token": create_access_token(str(user.id)), "user": serialize_profile(user, include_email=True)}
 
 
 @router.post("/login", dependencies=[Depends(rate_limit("login", 10, 60))])
@@ -90,13 +93,13 @@ async def login(payload: LoginRequest, db: AsyncSession = Depends(get_db)):
         raise HTTPException(status_code=401, detail="Credenciales incorrectas.")
     return {
         "access_token": create_access_token(str(user.id)),
-        "user": await build_profile_with_stats(user, db, user.id),
+        "user": await build_profile_with_stats(user, db, user.id, include_email=True),
     }
 
 
 @router.get("/me")
 async def get_me(current_user: Profile = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
-    return await build_profile_with_stats(current_user, db, current_user.id)
+    return await build_profile_with_stats(current_user, db, current_user.id, include_email=True)
 
 
 @router.patch("/me")
@@ -117,7 +120,7 @@ async def update_me(
         current_user.role_tag = payload.role_tag.strip()
     await db.commit()
     await db.refresh(current_user)
-    return await build_profile_with_stats(current_user, db, current_user.id)
+    return await build_profile_with_stats(current_user, db, current_user.id, include_email=True)
 
 
 @router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)

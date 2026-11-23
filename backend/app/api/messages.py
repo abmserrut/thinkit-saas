@@ -23,14 +23,15 @@ async def _serialize_message(db: AsyncSession, m: DirectMessage) -> dict:
         ).first()
         if row:
             th, author = row
-            shared_preview = {
-                "id": str(th.id),
-                "originalThought": th.original_thought,
-                "aiSynthesizedOutput": th.transformed_output,
-                "imageUrl": th.image_url,
-                "authorName": "Thinker Anónimo" if th.is_anonymous else author.full_name,
-                "authorHandle": "@mente_en_paz" if th.is_anonymous else f"@{author.username.lstrip('@')}",
-            }
+            if not th.is_private or th.user_id in (m.sender_id, m.receiver_id):
+                shared_preview = {
+                    "id": str(th.id),
+                    "originalThought": th.original_thought,
+                    "aiSynthesizedOutput": th.transformed_output,
+                    "imageUrl": th.image_url,
+                    "authorName": "Thinker Anónimo" if th.is_anonymous else author.full_name,
+                    "authorHandle": "@mente_en_paz" if th.is_anonymous else f"@{author.username.lstrip('@')}",
+                }
 
     return {
         "id": str(m.id),
@@ -144,6 +145,12 @@ async def send_message(
     receiver = (await db.execute(select(Profile).where(Profile.id == payload.receiver_id))).scalar_one_or_none()
     if not receiver:
         raise HTTPException(status_code=404, detail="Destinatario no encontrado.")
+    if payload.shared_thought_id:
+        shared_th = (await db.execute(select(Thought).where(Thought.id == payload.shared_thought_id))).scalar_one_or_none()
+        if not shared_th:
+            raise HTTPException(status_code=404, detail="Pensamiento compartido no encontrado.")
+        if shared_th.is_private and shared_th.user_id != current_user.id:
+            raise HTTPException(status_code=403, detail="No puedes compartir un pensamiento privado de otro usuario.")
 
     msg = DirectMessage(
         sender_id=current_user.id,

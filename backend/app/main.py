@@ -5,6 +5,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
 from app.core.config import settings
 from app.core.database import AsyncSessionLocal
+from app.data.seed_bank import THINKIT_BANK_ITEMS
 from app.models.models import IdeaDataset
 from app.services.vector_service import calcular_embedding
 from app.services.multimodal_service import UPLOAD_DIR
@@ -14,15 +15,29 @@ from app.api import auth, thoughts, interactions, multimodal, messages
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     async with AsyncSessionLocal() as db:
+        existing_titles = set((await db.execute(select(IdeaDataset.title))).scalars().all())
+        added = 0
+        for title, source, concept, category in THINKIT_BANK_ITEMS:
+            if title not in existing_titles:
+                db.add(
+                    IdeaDataset(
+                        title=title,
+                        source=source,
+                        concept=concept,
+                        category=category,
+                        embedding=calcular_embedding(f"{title}. {concept}"),
+                    )
+                )
+                added += 1
         missing = (await db.execute(select(IdeaDataset).where(IdeaDataset.embedding.is_(None)))).scalars().all()
         for item in missing:
             item.embedding = calcular_embedding(f"{item.title}. {item.concept}")
-        if missing:
+        if added or missing:
             await db.commit()
     yield
 
 
-app = FastAPI(title="Think it API", version="1.1.0", lifespan=lifespan)
+app = FastAPI(title="Think it API", version="1.2.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
