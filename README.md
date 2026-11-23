@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="frontend/public/icon-192.png" alt="Think it Logo" width="96" height="96" />
+  <img src=".github/assets/logo-thinkit.svg" alt="Think it Logo" width="96" height="96" />
   <h1>Think it — <em>The way you think</em></h1>
   <p>
     <strong>Red social de pensamientos cotidianos con motor de síntesis IA propio, diario privado, muro anónimo y cruce semántico de ideas.</strong>
@@ -8,13 +8,7 @@
   <br/>
 
   <p>
-    <a href="https://thinkit-saas.vercel.app/">
-      <img src="https://img.shields.io/badge/🌐_Abrir_Web_Oficial-thinkit--saas.vercel.app-4F46E5?style=for-the-badge" alt="Web Oficial Think it" />
-    </a>
-    &nbsp;
-    <a href="#instalar-app">
-      <img src="https://img.shields.io/badge/📲_Instalar_Versión_App-PWA_Móvil_%26_Desktop-10B981?style=for-the-badge" alt="Instalar App PWA" />
-    </a>
+    <a href="https://thinkit-saas.vercel.app/"><img src=".github/assets/btn-web.svg" alt="Abrir Web Oficial — thinkit-saas.vercel.app" width="260" height="42" /></a>&nbsp;&nbsp;&nbsp;<a href="#instalar-app"><img src=".github/assets/btn-pwa.svg" alt="Instalar Versión App (PWA)" width="260" height="42" /></a>
   </p>
 
   <br/>
@@ -58,6 +52,9 @@
 
 ## <a id="vision-general"></a>🧠 Visión General
 
+<br/>
+
+> [!IMPORTANT]
 > **Think it** (*"The way you think"*) convierte reflexiones cotidianas en claridad mental: sin ruido, sin algoritmos adictivos y con una IA cercana entrenada específicamente para pensar contigo.
 
 <br/>
@@ -66,8 +63,11 @@
 
 ## <a id="ciclo-cognitivo"></a>✍️ El Box Principal: Piénsalo · Anótalo · ¡Suéltalo!
 
+<br/>
+
 En el corazón de la app vive el ciclo de 5 pasos con los estados de ánimo, emojis y formatos propios de **Think it**:
 
+> [!TIP]
 > **1. 🧠 Piénsalo** → **2. ✍️ Anótalo** *(texto, dictado 🎙️ o lectura OCR 🖼️)* → **3. ✨ Crúzalo** *(Banco Think it de 48 chispas, Fellow Thinker o Mi Yo Pasado)* → **4. ⚡ Transfórmalo con IA** → **5. 🚀 ¡Suéltalo!** *(Feed público, Espacio Cero Rollo anónimo o Daily Think privado)*
 
 <br/>
@@ -79,6 +79,7 @@ En el corazón de la app vive el ciclo de 5 pasos con los estados de ánimo, emo
 
 <br/>
 
+> [!IMPORTANT]
 > **Emojis integrados en el compositor, comentarios e Inbox:** `😂` `❤️` `🤔` `🤯` `🔥` `✨` `💯` `🧠` `💡` `⚡` `🎯` `🛡️` `⚖️` `🌱` `🧘` `💭` `🚀` `👀` `🫶`
 
 <br/>
@@ -86,6 +87,8 @@ En el corazón de la app vive el ciclo de 5 pasos con los estados de ánimo, emo
 <br/>
 
 ## <a id="personaliza-perfil"></a>🎭 Personaliza tu Perfil: Tu Foto o Avatars de Marca
+
+<br/>
 
 Cada Thinker puede subir su **propia foto de perfil y portada** *(con recorte interactivo, zoom y rotación `90°`)* o elegir al instante cualquiera de nuestros **6 avatars oficiales de Think it**:
 
@@ -106,6 +109,8 @@ Cada Thinker puede subir su **propia foto de perfil y portada** *(con recorte in
 
 ## <a id="instalar-app"></a>📲 Sitio Web Oficial &amp; Versión App (PWA)
 
+<br/>
+
 Puedes usar **Think it** directamente en el navegador o instalarla como aplicación nativa (**PWA**) sin pasar por tiendas ni ocupar espacio extra:
 
 * 🌐 **Web Oficial:** **[https://thinkit-saas.vercel.app/](https://thinkit-saas.vercel.app/)**
@@ -114,6 +119,8 @@ Puedes usar **Think it** directamente en el navegador o instalarla como aplicaci
 
 <details open>
 <summary><strong>📱 Cómo descargar / instalar la versión App en tu dispositivo (1 paso)</strong></summary>
+
+<br/>
 
 | Dispositivo / Navegador | Pasos para instalar desde `thinkit-saas.vercel.app` |
 | :--- | :--- |
@@ -130,8 +137,12 @@ Puedes usar **Think it** directamente en el navegador o instalarla como aplicaci
 
 ## <a id="tech-stack"></a>🛠️ Tech Stack
 
+<br/>
+
 <details open>
 <summary><strong>🎨 Frontend — React 19 + TypeScript + Tailwind CSS v4 + PWA</strong></summary>
+
+<br/>
 
 | Tecnología | Uso en Think it |
 | :--- | :--- |
@@ -148,6 +159,8 @@ Puedes usar **Think it** directamente en el navegador o instalarla como aplicaci
 <details>
 <summary><strong>⚙️ Backend — FastAPI + SQLAlchemy Async + Multimodal</strong></summary>
 
+<br/>
+
 | Tecnología | Uso en Think it |
 | :--- | :--- |
 | **FastAPI + `uv`** | API REST asíncrona con validación Pydantic y Rate Limiting |
@@ -161,6 +174,8 @@ Puedes usar **Think it** directamente en el navegador o instalarla como aplicaci
 
 <details>
 <summary><strong>🧬 Base de Datos e IA — pgvector + QLoRA + Ollama</strong></summary>
+
+<br/>
 
 | Tecnología | Uso en Think it |
 | :--- | :--- |
@@ -176,6 +191,8 @@ Puedes usar **Think it** directamente en el navegador o instalarla como aplicaci
 <br/>
 
 ## <a id="arquitectura"></a>🏗️ Arquitectura
+
+<br/>
 
 ```text
 [📱 Cliente Web / PWA — https://thinkit-saas.vercel.app/]
@@ -198,13 +215,19 @@ Puedes usar **Think it** directamente en el navegador o instalarla como aplicaci
 
 ## <a id="funcionalidades"></a>⚡ Funcionalidades
 
-<details>
+<br/>
+
+<details open>
 <summary><strong>✨ Explorar módulos implementados en producción</strong></summary>
 
-* **🎙️ Compositor Multimodal & Cruces:** Dictado de audio, OCR de imágenes, recorte táctil con presets y cruce semántico con el **Banco Think it (48 chispas)**, **Fellow Thinker** *(pensamientos reales publicados + Modal de Enfoque)* o **Mi Yo Pasado**.
-* **🌊 Feed Social, Siguiendo & Cero Rollo:** Pestañas `Para Ti` y `Siguiendo` sincronizadas en vivo, buscador en escritorio/móvil/directorio y muro anónimo **Espacio Cero Rollo**.
-* **❤️ Interacciones & Perfiles:** *Sparks* con vista previa de *Sparkers*, *Bounces*, comentarios (*Neuronas*), red interactiva (`Siguiendo / Thinkers`), avatars de marca y Lightbox con zoom.
-* **📓 Daily Think & 💬 Inbox:** Diario privado con nivel de energía y estado de ánimo, promoción de notas privadas al feed y mensajería directa entre pensadores.
+<br/>
+
+| Módulo | Qué incluye en producción |
+| :--- | :--- |
+| **🎙️ Compositor Multimodal & Cruces** | Dictado de audio, OCR de imágenes, recorte táctil con presets y cruce con **Banco Think it (48 chispas)**, **Fellow Thinker** *(pensamientos reales + Modal de Enfoque)* o **Mi Yo Pasado**. |
+| **🌊 Feed Social, Siguiendo & Cero Rollo** | Pestañas `Para Ti` y `Siguiendo` sincronizadas en vivo, buscador en escritorio/móvil/directorio y muro anónimo **Espacio Cero Rollo**. |
+| **❤️ Interacciones & Perfiles** | *Sparks* con popover de *Sparkers*, *Bounces*, comentarios (*Neuronas*), red interactiva (`Siguiendo / Thinkers`), avatars de marca y Lightbox con zoom. |
+| **📓 Daily Think & 💬 Inbox** | Diario privado con nivel de energía y estado de ánimo, promoción de notas privadas al feed y mensajería directa entre pensadores. |
 
 </details>
 
@@ -214,9 +237,11 @@ Puedes usar **Think it** directamente en el navegador o instalarla como aplicaci
 
 ## <a id="estructura-del-repositorio"></a>📁 Estructura del Repositorio
 
+<br/>
+
 ```text
 thinkit-saas/
-├── .github/assets/   # 🎨 Separadores gradiente y avatars SVG para documentación
+├── .github/assets/   # 🎨 Logo, botones CTA, divisores gradiente y avatars SVG
 ├── ai_pipeline/      # 🧬 Notebook QLoRA (Unsloth) y Modelfile de Ollama
 ├── backend/          # ⚙️ API FastAPI (api, core, data, models, schemas, services)
 ├── database/         # 🗄️ 01_schema.sql y 02_seed_dataset.sql (48 chispas)
@@ -230,8 +255,12 @@ thinkit-saas/
 
 ## <a id="desarrollo-local"></a>💻 Desarrollo Local
 
+<br/>
+
 <details>
 <summary><strong>🚀 Comandos para levantar Backend y Frontend en local</strong></summary>
+
+<br/>
 
 ### ⚙️ Backend
 ```bash

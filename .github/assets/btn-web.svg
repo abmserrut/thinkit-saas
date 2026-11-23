@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="276" height="44" viewBox="0 0 276 44" fill="none">
+  <defs>
+    <linearGradient id="webGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4338CA"/>
+      <stop offset="55%" stop-color="#4F46E5"/>
+      <stop offset="100%" stop-color="#6366F1"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.5" y="0.5" width="275" height="43" rx="12" fill="url(#webGrad)" stroke="#818CF8" stroke-opacity="0.45"/>
+  <circle cx="26" cy="22" r="8" stroke="#E0E7FF" stroke-width="1.8"/>
+  <ellipse cx="26" cy="22" rx="3.5" ry="8" stroke="#E0E7FF" stroke-width="1.5"/>
+  <line x1="18" y1="22" x2="34" y2="22" stroke="#E0E7FF" stroke-width="1.5"/>
+  <text x="150" y="26.5" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="800" letter-spacing="0.4">ABRIR WEB OFICIAL</text>
+</svg>
