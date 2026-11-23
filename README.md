@@ -1,34 +1,24 @@
 <div align="center">
-  <img src=".github/assets/logo-thinkit.svg" alt="Think it Logo" width="96" height="96" />
+  <img src=".github/assets/logo-thinkit.svg" alt="Think it Logo" width="124" height="124" />
   <h1>Think it — <em>The way you think</em></h1>
   <p>
     <strong>Red social de pensamientos cotidianos con motor de síntesis IA propio, diario privado, muro anónimo y cruce semántico de ideas.</strong>
   </p>
 
-  <br/>
-
   <p>
-    <a href="https://thinkit-saas.vercel.app/"><img src=".github/assets/btn-web.svg" alt="Abrir Web Oficial — thinkit-saas.vercel.app" width="260" height="42" /></a>&nbsp;&nbsp;&nbsp;<a href="#instalar-app"><img src=".github/assets/btn-pwa.svg" alt="Instalar Versión App (PWA)" width="260" height="42" /></a>
+    <a href="https://thinkit-saas.vercel.app/"><img src=".github/assets/btn-web.svg" alt="Abrir Web Oficial — thinkit-saas.vercel.app" width="214" height="37" /></a>&nbsp;&nbsp;<a href="#instalar-app"><img src=".github/assets/btn-pwa.svg" alt="Instalar App (PWA)" width="230" height="37" /></a>
   </p>
 
   <br/>
 
   <p>
-    <img src="https://img.shields.io/badge/React_19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React 19" />
-    <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
-    <img src="https://img.shields.io/badge/Tailwind_CSS_v4-0F172A?style=for-the-badge&logo=tailwind-css&logoColor=38BDF8" alt="Tailwind CSS v4" />
-    <img src="https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite" />
-    <img src="https://img.shields.io/badge/PWA-5A0FC8?style=for-the-badge&logo=pwa&logoColor=white" alt="PWA" />
+    <img src=".github/assets/tech/react.svg" alt="React 19" width="148" height="32" />&nbsp;&nbsp;<img src=".github/assets/tech/typescript.svg" alt="TypeScript" width="148" height="32" />&nbsp;&nbsp;<img src=".github/assets/tech/tailwind.svg" alt="Tailwind CSS v4" width="148" height="32" />&nbsp;&nbsp;<img src=".github/assets/tech/vite.svg" alt="Vite y PWA" width="148" height="32" />
   </p>
   <p>
-    <img src="https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI" />
-    <img src="https://img.shields.io/badge/Python_3.12-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python" />
-    <img src="https://img.shields.io/badge/PostgreSQL_%2B_pgvector-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL + pgvector" />
-    <img src="https://img.shields.io/badge/Ollama_%7C_Qwen_2.5_7B-111827?style=for-the-badge&logo=ollama&logoColor=white" alt="Ollama Qwen 2.5 7B" />
-    <img src="https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white" alt="Supabase" />
-    <img src="https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white" alt="Vercel" />
-    <img src="https://img.shields.io/badge/Render-46E3B7?style=for-the-badge&logo=render&logoColor=black" alt="Render" />
-    <img src="https://img.shields.io/badge/License-MIT-6366F1?style=for-the-badge" alt="MIT License" />
+    <img src=".github/assets/tech/fastapi.svg" alt="FastAPI" width="148" height="32" />&nbsp;&nbsp;<img src=".github/assets/tech/python.svg" alt="Python 3.12" width="148" height="32" />&nbsp;&nbsp;<img src=".github/assets/tech/postgres.svg" alt="PostgreSQL" width="148" height="32" />&nbsp;&nbsp;<img src=".github/assets/tech/pgvector.svg" alt="pgvector RAG" width="148" height="32" />
+  </p>
+  <p>
+    <img src=".github/assets/tech/ollama.svg" alt="Ollama y Qwen 2.5" width="148" height="32" />&nbsp;&nbsp;<img src=".github/assets/tech/supabase.svg" alt="Supabase" width="148" height="32" />&nbsp;&nbsp;<img src=".github/assets/tech/cloud.svg" alt="Vercel y Render" width="148" height="32" />&nbsp;&nbsp;<a href="LICENSE"><img src=".github/assets/tech/mit.svg" alt="Licencia MIT" width="148" height="32" /></a>
   </p>
 
   <br/>
@@ -96,10 +86,10 @@ Cada Thinker puede subir su **propia foto de perfil y portada** *(con recorte in
 
 <div align="center">
 
-| Mr. Neurona | Lady Spark | Mr. Nodo | Mr. Brain | Lady Think | Angry Thought |
-| :---: | :---: | :---: | :---: | :---: | :---: |
-| <img src=".github/assets/avatars/mr-neurona.svg" width="76" height="76" alt="Mr. Neurona" /> | <img src=".github/assets/avatars/lady-spark.svg" width="76" height="76" alt="Lady Spark" /> | <img src=".github/assets/avatars/mr-nodo.svg" width="76" height="76" alt="Mr. Nodo" /> | <img src=".github/assets/avatars/mr-brain.svg" width="76" height="76" alt="Mr. Brain" /> | <img src=".github/assets/avatars/lady-think.svg" width="76" height="76" alt="Lady Think" /> | <img src=".github/assets/avatars/angry-thought.svg" width="76" height="76" alt="Angry Thought" /> |
-| `Sinapsis pura` | `Chispa creativa` | `Ideas conectadas` | `Mente analítica` | `Reflexión serena` | `Espacio Cero Rollo` |
+| Tu Foto | Mr. Neurona | Lady Spark | Mr. Nodo | Mr. Brain | Lady Think | Angry Thought |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| <img src=".github/assets/avatars/tu-foto.png" width="58" height="58" alt="Ejemplo foto de perfil" /> | <img src=".github/assets/avatars/mr-neurona.svg" width="58" height="58" alt="Mr. Neurona" /> | <img src=".github/assets/avatars/lady-spark.svg" width="58" height="58" alt="Lady Spark" /> | <img src=".github/assets/avatars/mr-nodo.svg" width="58" height="58" alt="Mr. Nodo" /> | <img src=".github/assets/avatars/mr-brain.svg" width="58" height="58" alt="Mr. Brain" /> | <img src=".github/assets/avatars/lady-think.svg" width="58" height="58" alt="Lady Think" /> | <img src=".github/assets/avatars/angry-thought.svg" width="58" height="58" alt="Angry Thought" /> |
+| `Foto real` | `Sinapsis` | `Creatividad` | `Conexión` | `Análisis` | `Serenidad` | `Cero Rollo` |
 
 </div>
 
@@ -241,7 +231,7 @@ Puedes usar **Think it** directamente en el navegador o instalarla como aplicaci
 
 ```text
 thinkit-saas/
-├── .github/assets/   # 🎨 Logo, botones CTA, divisores gradiente y avatars SVG
+├── .github/assets/   # 🎨 Logo, botones CTA, pills de stack, divisores y avatars
 ├── ai_pipeline/      # 🧬 Notebook QLoRA (Unsloth) y Modelfile de Ollama
 ├── backend/          # ⚙️ API FastAPI (api, core, data, models, schemas, services)
 ├── database/         # 🗄️ 01_schema.sql y 02_seed_dataset.sql (48 chispas)
@@ -290,5 +280,5 @@ npx tsc --noEmit && npm run build
 <br/>
 
 <div align="center">
-  <p>Hecho con 💡 y sinapsis para pensar mejor · Distribuido bajo licencia <a href="LICENSE">MIT</a></p>
+  <p>Hecho con 💡 para pensar con claridad y con ❤️ para liberar lo que sientes · <a href="LICENSE">Licencia MIT</a></p>
 </div>

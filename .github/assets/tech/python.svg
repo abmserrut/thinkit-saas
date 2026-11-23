@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="156" height="34" viewBox="0 0 156 34" fill="none">
+  <defs>
+    <linearGradient id="g-python" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#1E3A8A"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.5" y="0.5" width="155" height="33" rx="9" fill="url(#g-python)" stroke="#60A5FA" stroke-opacity="0.45"/>
+  <circle cx="17" cy="17" r="4" fill="#FBBF24"/>
+  <text x="86" y="21.2" text-anchor="middle" fill="#F8FAFC" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="11.5" font-weight="700" letter-spacing="0.25">Python 3.12</text>
+</svg>
