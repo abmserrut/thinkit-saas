@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="94" height="28" viewBox="0 0 94 28" fill="none">
+  <defs>
+    <linearGradient id="nav-pwa" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.5" y="0.5" width="93" height="27" rx="7.5" fill="url(#nav-pwa)" stroke="#34D399" stroke-opacity="0.45"/>
+  <circle cx="13" cy="14" r="3" fill="#34D399"/>
+  <text x="53.0" y="17.8" text-anchor="middle" fill="#E2E8F0" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="600">App PWA</text>
+</svg>

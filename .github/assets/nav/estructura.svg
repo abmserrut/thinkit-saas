@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="104" height="28" viewBox="0 0 104 28" fill="none">
+  <defs>
+    <linearGradient id="nav-estructura" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.5" y="0.5" width="103" height="27" rx="7.5" fill="url(#nav-estructura)" stroke="#A78BFA" stroke-opacity="0.45"/>
+  <circle cx="13" cy="14" r="3" fill="#A78BFA"/>
+  <text x="58.0" y="17.8" text-anchor="middle" fill="#E2E8F0" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="600">Estructura</text>
+</svg>

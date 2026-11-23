@@ -1,5 +1,5 @@
 <div align="center">
-  <img src=".github/assets/logo-thinkit.svg" alt="Think it Logo" width="124" height="124" />
+  <img src=".github/assets/logo-thinkit.svg" alt="Think it Logo" width="120" height="114" />
   <h1>Think it — <em>The way you think</em></h1>
   <p>
     <strong>Red social de pensamientos cotidianos con motor de síntesis IA propio, diario privado, muro anónimo y cruce semántico de ideas.</strong>
@@ -24,15 +24,10 @@
   <br/>
 
   <p>
-    <a href="#vision-general">🧠 Visión</a> &nbsp;•&nbsp;
-    <a href="#ciclo-cognitivo">✍️ Piénsalo · Anótalo · Suéltalo</a> &nbsp;•&nbsp;
-    <a href="#personaliza-perfil">🎭 Perfil &amp; Avatars</a> &nbsp;•&nbsp;
-    <a href="#instalar-app">📲 App PWA</a> &nbsp;•&nbsp;
-    <a href="#tech-stack">🛠️ Tech Stack</a> &nbsp;•&nbsp;
-    <a href="#arquitectura">🏗️ Arquitectura</a> &nbsp;•&nbsp;
-    <a href="#funcionalidades">⚡ Funcionalidades</a> &nbsp;•&nbsp;
-    <a href="#estructura-del-repositorio">📁 Estructura</a> &nbsp;•&nbsp;
-    <a href="#desarrollo-local">💻 Instalación</a>
+    <a href="#vision-general"><img src=".github/assets/nav/vision.svg" alt="Visión" width="88" height="28" /></a>&nbsp;&nbsp;<a href="#ciclo-cognitivo"><img src=".github/assets/nav/ciclo.svg" alt="Piénsalo · Anótalo · Suéltalo" width="184" height="28" /></a>&nbsp;&nbsp;<a href="#personaliza-perfil"><img src=".github/assets/nav/perfil.svg" alt="Perfil & Avatars" width="124" height="28" /></a>&nbsp;&nbsp;<a href="#instalar-app"><img src=".github/assets/nav/pwa.svg" alt="App PWA" width="94" height="28" /></a>&nbsp;&nbsp;<a href="#tech-stack"><img src=".github/assets/nav/stack.svg" alt="Tech Stack" width="104" height="28" /></a>
+  </p>
+  <p>
+    <a href="#arquitectura"><img src=".github/assets/nav/arquitectura.svg" alt="Arquitectura" width="112" height="28" /></a>&nbsp;&nbsp;<a href="#funcionalidades"><img src=".github/assets/nav/funcionalidades.svg" alt="Funcionalidades" width="130" height="28" /></a>&nbsp;&nbsp;<a href="#estructura-del-repositorio"><img src=".github/assets/nav/estructura.svg" alt="Estructura" width="104" height="28" /></a>&nbsp;&nbsp;<a href="#desarrollo-local"><img src=".github/assets/nav/instalacion.svg" alt="Instalación" width="106" height="28" /></a>
   </p>
 </div>
 
@@ -80,7 +75,8 @@ En el corazón de la app vive el ciclo de 5 pasos con los estados de ánimo, emo
 
 <br/>
 
-Cada Thinker puede subir su **propia foto de perfil y portada** *(con recorte interactivo, zoom y rotación `90°`)* o elegir al instante cualquiera de nuestros **6 avatars oficiales de Think it**:
+> [!TIP]
+> Sube tu **propia foto de perfil y portada** *(con recorte interactivo `Original / 4:3 / 1:1 / 16:9`, zoom y rotación `90°`)* o elige al instante cualquiera de los **6 avatars oficiales de Think it**:
 
 <br/>
 
@@ -101,9 +97,8 @@ Cada Thinker puede subir su **propia foto de perfil y portada** *(con recorte in
 
 <br/>
 
-Puedes usar **Think it** directamente en el navegador o instalarla como aplicación nativa (**PWA**) sin pasar por tiendas ni ocupar espacio extra:
-
-* 🌐 **Web Oficial:** **[https://thinkit-saas.vercel.app/](https://thinkit-saas.vercel.app/)**
+> [!NOTE]
+> Usa **Think it** desde **[thinkit-saas.vercel.app](https://thinkit-saas.vercel.app/)** o instálala como **App PWA nativa**: se actualiza automáticamente con cada despliegue sin volver a descargarla.
 
 <br/>
 
@@ -126,6 +121,11 @@ Puedes usar **Think it** directamente en el navegador o instalarla como aplicaci
 <br/>
 
 ## <a id="tech-stack"></a>🛠️ Tech Stack
+
+<br/>
+
+> [!IMPORTANT]
+> Stack desacoplado en 3 capas: **SPA React/PWA en Vercel** + **API asíncrona FastAPI en Render** + **PostgreSQL `pgvector` en Supabase** e inferencia **Qwen 2.5 7B** en Ollama.
 
 <br/>
 
@@ -184,6 +184,11 @@ Puedes usar **Think it** directamente en el navegador o instalarla como aplicaci
 
 <br/>
 
+> [!NOTE]
+> Privacidad por diseño: el backend omite emails en respuestas públicas, protege pensamientos privados/archivados ante interacciones de terceros y cifra credenciales con `bcrypt` + JWT.
+
+<br/>
+
 ```text
 [📱 Cliente Web / PWA — https://thinkit-saas.vercel.app/]
         │  HTTPS (JSON + JWT Bearer + FormData Audio/Imagen)
@@ -204,6 +209,11 @@ Puedes usar **Think it** directamente en el navegador o instalarla como aplicaci
 <br/>
 
 ## <a id="funcionalidades"></a>⚡ Funcionalidades
+
+<br/>
+
+> [!TIP]
+> Toda la experiencia soporta cambio instantáneo **Español / Inglés**, temas **Claro / Oscuro** y navegación optimizada para móvil, tablet y escritorio.
 
 <br/>
 
@@ -231,7 +241,7 @@ Puedes usar **Think it** directamente en el navegador o instalarla como aplicaci
 
 ```text
 thinkit-saas/
-├── .github/assets/   # 🎨 Logo, botones CTA, pills de stack, divisores y avatars
+├── .github/assets/   # 🎨 Logo, botones CTA, pills de stack/menú, divisores y avatars
 ├── ai_pipeline/      # 🧬 Notebook QLoRA (Unsloth) y Modelfile de Ollama
 ├── backend/          # ⚙️ API FastAPI (api, core, data, models, schemas, services)
 ├── database/         # 🗄️ 01_schema.sql y 02_seed_dataset.sql (48 chispas)
@@ -244,6 +254,11 @@ thinkit-saas/
 <br/>
 
 ## <a id="desarrollo-local"></a>💻 Desarrollo Local
+
+<br/>
+
+> [!NOTE]
+> Antes de arrancar, copia `.env.example` a `.env` en `backend/` y ejecuta `npx tsc --noEmit && npm run build` en `frontend/` para validar tipos y empaquetado.
 
 <br/>
 
