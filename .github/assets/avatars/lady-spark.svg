@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  <defs><clipPath id="clip-lady-spark"><rect width="120" height="120" rx="26"/></clipPath></defs>
+  <g clip-path="url(#clip-lady-spark)">
+    <rect width="120" height="120" fill="#059669"/>
+      <polygon points="60,12 67,30 86,30 71,41 77,58 60,47 43,58 49,41 34,30 53,30" fill="#fde047"/>
+      <circle cx="60" cy="70" r="26" fill="#ecfdf5" stroke="#064e3b" stroke-width="4"/>
+      <circle cx="51" cy="67" r="4" fill="#064e3b"/>
+      <circle cx="69" cy="67" r="4" fill="#064e3b"/>
+      <circle cx="44" cy="73" r="3" fill="#fb7185"/>
+      <circle cx="76" cy="73" r="3" fill="#fb7185"/>
+      <path d="M51 77c4 5 14 5 18 0" fill="none" stroke="#064e3b" stroke-width="3.5" stroke-linecap="round"/>
+  </g>
+</svg>

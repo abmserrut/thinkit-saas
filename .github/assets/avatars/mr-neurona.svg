@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  <defs><clipPath id="clip-mr-neurona"><rect width="120" height="120" rx="26"/></clipPath></defs>
+  <g clip-path="url(#clip-mr-neurona)">
+    <rect width="120" height="120" fill="#4f46e5"/>
+      <circle cx="60" cy="22" r="7" fill="#34d399"/>
+      <path d="M60 28v10M40 42l-10-10M80 42l10-10" stroke="#a5b4fc" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="60" cy="66" r="28" fill="#eef2ff" stroke="#312e81" stroke-width="4"/>
+      <circle cx="50" cy="62" r="4.5" fill="#1e1b4b"/>
+      <circle cx="70" cy="62" r="4.5" fill="#1e1b4b"/>
+      <path d="M49 74c4 6 18 6 22 0" fill="none" stroke="#1e1b4b" stroke-width="4" stroke-linecap="round"/>
+  </g>
+</svg>

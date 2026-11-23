@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  <defs><clipPath id="clip-angry-thought"><rect width="120" height="120" rx="26"/></clipPath></defs>
+  <g clip-path="url(#clip-angry-thought)">
+    <rect width="120" height="120" fill="#e11d48"/>
+      <path d="M32 68c-8-12 2-32 18-32 4-10 22-12 28-2 14-2 24 14 14 28 4 14-8 26-22 26H48c-12 0-20-8-16-20z" fill="#fff1f2" stroke="#4c0519" stroke-width="4"/>
+      <path d="M42 54l12 5M78 54l-12 5" stroke="#4c0519" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="49" cy="63" r="3.5" fill="#4c0519"/>
+      <circle cx="71" cy="63" r="3.5" fill="#4c0519"/>
+      <path d="M50 77c4-5 16-5 20 0" fill="none" stroke="#4c0519" stroke-width="3.5" stroke-linecap="round"/>
+  </g>
+</svg>

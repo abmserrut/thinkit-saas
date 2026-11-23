@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  <defs><clipPath id="clip-mr-nodo"><rect width="120" height="120" rx="26"/></clipPath></defs>
+  <g clip-path="url(#clip-mr-nodo)">
+    <rect width="120" height="120" fill="#0f172a"/>
+      <circle cx="26" cy="30" r="6" fill="#38bdf8"/><circle cx="94" cy="30" r="6" fill="#34d399"/>
+      <path d="M26 30L46 50M94 30L74 50" stroke="#6366f1" stroke-width="3.5"/>
+      <rect x="34" y="42" width="52" height="48" rx="18" fill="#e0e7ff" stroke="#4f46e5" stroke-width="4"/>
+      <rect x="41" y="57" width="15" height="11" rx="3" fill="#1e293b"/>
+      <rect x="64" y="57" width="15" height="11" rx="3" fill="#1e293b"/>
+      <line x1="56" y1="62" x2="64" y2="62" stroke="#1e293b" stroke-width="3"/>
+      <path d="M50 77h20" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+  </g>
+</svg>

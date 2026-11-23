@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  <defs><clipPath id="clip-lady-think"><rect width="120" height="120" rx="26"/></clipPath></defs>
+  <g clip-path="url(#clip-lady-think)">
+    <rect width="120" height="120" fill="#0d9488"/>
+      <circle cx="60" cy="62" r="28" fill="#fef3c7" stroke="#134e4a" stroke-width="4"/>
+      <path d="M32 54c4-20 52-20 56 0" fill="#4f46e5"/>
+      <path d="M46 60c2-3 6-3 8 0M66 60c2-3 6-3 8 0" fill="none" stroke="#134e4a" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M52 74c5 4 11 4 16 0" fill="none" stroke="#134e4a" stroke-width="3.5" stroke-linecap="round"/>
+      <circle cx="88" cy="28" r="7" fill="#fde047"/>
+  </g>
+</svg>
