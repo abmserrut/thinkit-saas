@@ -46,6 +46,7 @@ export interface ThoughtPost {
   outputFormat?: AIOutputFormat;
   imageUrl?: string;
   sparksCount: number;
+  sparkers?: ThinkerUser[];
   bouncesCount: number;
   hasSparked: boolean;
   hasBounced?: boolean;
@@ -104,4 +105,8 @@ export interface InboxThread {
   lastMessage: string;
   lastAt: string | null;
   unreadCount: number;
+}
+export interface UserNetwork {
+  followers: ThinkerUser[];
+  following: ThinkerUser[];
 }

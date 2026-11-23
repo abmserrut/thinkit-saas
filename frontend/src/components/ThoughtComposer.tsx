@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ThinkerUser, CrossType, AIOutputFormat, IdeaDatasetItem } from '../types';
+import { ThinkerUser, ThoughtPost, CrossType, AIOutputFormat, IdeaDatasetItem } from '../types';
 import { ThinkItService } from '../services/thinkItService';
 import { Avatar } from './Avatar';
 import { ImageCropModal } from './ImageCropModal';
@@ -18,6 +18,9 @@ import {
   FileText,
   AlertCircle,
   ChevronDown,
+  Maximize2,
+  Copy,
+  Check,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
@@ -25,6 +28,7 @@ interface Props {
   currentUser: ThinkerUser | null;
   thinkers: ThinkerUser[];
   datasetItems: IdeaDatasetItem[];
+  posts?: ThoughtPost[];
   defaultExpandAi?: boolean;
   onPublish: (payload: {
     original_thought: string;
@@ -53,6 +57,7 @@ export const ThoughtComposer: React.FC<Props> = ({
   currentUser,
   thinkers,
   datasetItems,
+  posts = [],
   defaultExpandAi = false,
   onPublish,
   onRequireAuth,
@@ -63,6 +68,12 @@ export const ThoughtComposer: React.FC<Props> = ({
   const [crossType, setCrossType] = useState<CrossType>('none');
   const [datasetIndex, setDatasetIndex] = useState(0);
   const [selectedThinkerId, setSelectedThinkerId] = useState<string>('');
+  const [thinkerPosts, setThinkerPosts] = useState<ThoughtPost[]>([]);
+  const [selectedThinkerPostIdx, setSelectedThinkerPostIdx] = useState(0);
+  const [customCrossQuote, setCustomCrossQuote] = useState('');
+  const [focusOpen, setFocusOpen] = useState(false);
+  const [focusDraft, setFocusDraft] = useState('');
+  const [copiedFocus, setCopiedFocus] = useState(false);
   const [aiFormat, setAiFormat] = useState<AIOutputFormat>('insight');
   const [synthesizedResult, setSynthesizedResult] = useState('');
   const [isPrivate, setIsPrivate] = useState(false);
@@ -121,8 +132,29 @@ export const ThoughtComposer: React.FC<Props> = ({
 
   const otherThinkers = thinkers.filter((th) => th.id !== currentUser?.id);
   const activeThinkerId = selectedThinkerId || otherThinkers[0]?.id || '';
+  const activeThinker = otherThinkers.find((th) => th.id === activeThinkerId) || null;
   const selectedDatasetItem = datasetItems.length > 0 ? datasetItems[datasetIndex % datasetItems.length] : null;
   const activeMoodObj = MOOD_KEYS.find((m) => m.key === moodKey) || MOOD_KEYS[1];
+
+  useEffect(() => {
+    if (crossType !== 'thinker' || !activeThinkerId) {
+      setThinkerPosts([]);
+      return;
+    }
+    const localPosts = posts.filter((pt) => !pt.isAnonymous && !pt.isPrivate && !pt.isArchived && pt.author.id === activeThinkerId);
+    setThinkerPosts(localPosts);
+    setSelectedThinkerPostIdx(0);
+    setCustomCrossQuote('');
+    let active = true;
+    ThinkItService.getUserThoughts(activeThinkerId)
+      .then((remote) => {
+        if (active && remote.length > 0) setThinkerPosts(remote);
+      })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, [crossType, activeThinkerId, posts]);
+
+  const activeThinkerPost = thinkerPosts.length > 0 ? thinkerPosts[selectedThinkerPostIdx % thinkerPosts.length] : null;
 
   const startRecording = async () => {
     setErrorMsg('');
@@ -211,13 +243,20 @@ export const ThoughtComposer: React.FC<Props> = ({
 
   const getCrossMetadata = (): { source?: string; quote?: string } => {
     if (crossType === 'dataset' && selectedDatasetItem) {
-      return { source: selectedDatasetItem.title, quote: selectedDatasetItem.concept };
+      return { source: selectedDatasetItem.title, quote: customCrossQuote.trim() || selectedDatasetItem.concept };
     }
-    if (crossType === 'thinker') {
-      const target = otherThinkers.find((th) => th.id === activeThinkerId);
-      if (target) return { source: `${target.name} (${target.handle})`, quote: target.bio };
+    if (crossType === 'thinker' && activeThinker) {
+      const baseQuote = activeThinkerPost?.originalThought || activeThinker.bio;
+      return { source: `${activeThinker.name} (${activeThinker.handle})`, quote: customCrossQuote.trim() || baseQuote };
     }
     return { source: undefined, quote: undefined };
+  };
+
+  const openCrossFocus = () => {
+    const meta = getCrossMetadata();
+    setFocusDraft(meta.quote || '');
+    setCopiedFocus(false);
+    setFocusOpen(true);
   };
 
   const handleStopSynthesize = () => {
@@ -420,19 +459,38 @@ export const ThoughtComposer: React.FC<Props> = ({
             {crossType === 'none' && <p className="text-[11px] text-slate-500 dark:text-slate-400">{t.composer.crossAutoDesc}</p>}
 
             {crossType === 'dataset' && selectedDatasetItem && (
-              <div className="bg-white/90 dark:bg-slate-800/80 rounded-xl p-2.5 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
-                <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-extrabold text-indigo-700 dark:text-indigo-300 truncate">{selectedDatasetItem.title}</p>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-2 italic">"{selectedDatasetItem.concept}"</p>
+              <div className="bg-white/90 dark:bg-slate-800/80 rounded-xl p-3 border border-slate-200 dark:border-slate-700 space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <p className="text-[11px] font-extrabold text-indigo-700 dark:text-indigo-300">{selectedDatasetItem.title}</p>
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 font-semibold">
+                        {selectedDatasetItem.category}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-700 dark:text-slate-200 italic leading-relaxed">
+                      "{customCrossQuote.trim() || selectedDatasetItem.concept}"
+                    </p>
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setDatasetIndex((i) => i + 1)}
-                  className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 flex items-center gap-1 shrink-0 cursor-pointer"
-                >
-                  <RefreshCw className="w-3 h-3" />
-                  <span>{t.composer.otherIdea}</span>
-                </button>
+                <div className="flex flex-wrap items-center justify-end gap-1.5">
+                  <button
+                    type="button"
+                    onClick={openCrossFocus}
+                    className="px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-[11px] font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 flex items-center gap-1 cursor-pointer"
+                  >
+                    <Maximize2 className="w-3 h-3" />
+                    <span>{t.composer.openFocusBtn}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setDatasetIndex((i) => i + 1); setCustomCrossQuote(''); }}
+                    className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 flex items-center gap-1 cursor-pointer"
+                  >
+                    <RefreshCw className="w-3 h-3" />
+                    <span>{t.composer.otherIdea}</span>
+                  </button>
+                </div>
               </div>
             )}
 
@@ -440,15 +498,48 @@ export const ThoughtComposer: React.FC<Props> = ({
               otherThinkers.length === 0 ? (
                 <p className="text-xs text-slate-500">{t.composer.noThinkers}</p>
               ) : (
-                <select
-                  value={activeThinkerId}
-                  onChange={(e) => setSelectedThinkerId(e.target.value)}
-                  className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none"
-                >
-                  {otherThinkers.map((th) => (
-                    <option key={th.id} value={th.id}>{th.name} ({th.handle}) — {th.bio}</option>
-                  ))}
-                </select>
+                <div className="space-y-2">
+                  <select
+                    value={activeThinkerId}
+                    onChange={(e) => { setSelectedThinkerId(e.target.value); setCustomCrossQuote(''); }}
+                    className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none"
+                  >
+                    {otherThinkers.map((th) => (
+                      <option key={th.id} value={th.id}>{th.name} ({th.handle})</option>
+                    ))}
+                  </select>
+
+                  {activeThinker && (
+                    <div className="bg-white/90 dark:bg-slate-800/80 rounded-xl p-3 border border-slate-200 dark:border-slate-700 space-y-2">
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold">
+                        {activeThinkerPost ? t.composer.focusTitleThinker : t.composer.focusBioFallback}
+                      </p>
+                      <p className="text-xs text-slate-700 dark:text-slate-200 italic leading-relaxed">
+                        "{customCrossQuote.trim() || activeThinkerPost?.originalThought || activeThinker.bio}"
+                      </p>
+                      <div className="flex flex-wrap items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={openCrossFocus}
+                          className="px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-[11px] font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 flex items-center gap-1 cursor-pointer"
+                        >
+                          <Maximize2 className="w-3 h-3" />
+                          <span>{t.composer.openFocusBtn}</span>
+                        </button>
+                        {thinkerPosts.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => { setSelectedThinkerPostIdx((i) => i + 1); setCustomCrossQuote(''); }}
+                            className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-indigo-50 flex items-center gap-1 cursor-pointer"
+                          >
+                            <RefreshCw className="w-3 h-3" />
+                            <span>{t.composer.otherIdea}</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
               )
             )}
 
@@ -502,6 +593,93 @@ export const ThoughtComposer: React.FC<Props> = ({
               onChange={(e) => setSynthesizedResult(e.target.value)}
               className="w-full bg-slate-800/80 border border-slate-700 rounded-xl p-3 text-xs text-slate-100 leading-relaxed focus:outline-none focus:ring-1 focus:ring-emerald-400 resize-none"
             />
+          </div>
+        )}
+
+        {focusOpen && (
+          <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/75 backdrop-blur-sm" onClick={() => setFocusOpen(false)}>
+            <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full max-h-[88dvh] overflow-y-auto border border-slate-200 dark:border-slate-800 shadow-2xl p-5 sm:p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="font-heading font-black text-sm text-slate-900 dark:text-white">
+                    {crossType === 'dataset' ? t.composer.focusTitleBank : t.composer.focusTitleThinker}
+                  </h3>
+                  <p className="text-xs font-bold text-indigo-600 dark:text-indigo-400 mt-0.5">
+                    {crossType === 'dataset' ? selectedDatasetItem?.title : activeThinker ? `${activeThinker.name} (${activeThinker.handle})` : ''}
+                  </p>
+                </div>
+                <button type="button" onClick={() => setFocusOpen(false)} className="p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {crossType === 'thinker' && thinkerPosts.length > 0 && (
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
+                    {t.composer.focusPostSelect}
+                  </label>
+                  <select
+                    value={selectedThinkerPostIdx % thinkerPosts.length}
+                    onChange={(e) => {
+                      const idx = Number(e.target.value);
+                      setSelectedThinkerPostIdx(idx);
+                      setFocusDraft(thinkerPosts[idx]?.originalThought || '');
+                    }}
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
+                  >
+                    {thinkerPosts.map((tp, idx) => (
+                      <option key={tp.id} value={idx}>
+                        {tp.originalThought.slice(0, 72)}{tp.originalThought.length > 72 ? '...' : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                    {t.composer.focusEditLabel}
+                  </label>
+                  <EmojiPickerButton
+                    direction="down"
+                    align="right"
+                    onSelect={(em) => setFocusDraft((prev) => `${prev}${em}`)}
+                  />
+                </div>
+                <textarea
+                  rows={5}
+                  value={focusDraft}
+                  onChange={(e) => setFocusDraft(e.target.value)}
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-3 text-xs sm:text-sm text-slate-800 dark:text-slate-100 leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText(focusDraft);
+                    setCopiedFocus(true);
+                    setTimeout(() => setCopiedFocus(false), 1800);
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 cursor-pointer"
+                >
+                  {copiedFocus ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copiedFocus ? t.composer.focusCopied : t.composer.focusCopyBtn}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCustomCrossQuote(focusDraft);
+                    setFocusOpen(false);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-600/20 cursor-pointer"
+                >
+                  {t.composer.focusUseBtn}
+                </button>
+              </div>
+            </div>
           </div>
         )}
 

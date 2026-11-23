@@ -7,6 +7,7 @@ import {
   ThinkerUser,
   ThoughtPost,
   TrendItem,
+  UserNetwork,
 } from '../types';
 
 const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/$/, '');
@@ -52,6 +53,7 @@ function normalizePosts(rows: ThoughtPost[]): ThoughtPost[] {
   return rows.map((p) => ({
     ...p,
     author: normalizeUser(p.author),
+    sparkers: (p.sparkers || []).map(normalizeUser),
     comments: (p.comments || []).map((c) => ({ ...c, author: normalizeUser(c.author) })),
   }));
 }
@@ -134,14 +136,45 @@ export const ThinkItService = {
     return parseResponse<TrendItem[]>(res);
   },
 
-  async getThinkers(): Promise<ThinkerUser[]> {
-    const res = await fetch(`${API_URL}/api/thinkers`, { headers: getAuthHeaders(false) });
+  async getThinkers(q?: string, limit = 50): Promise<ThinkerUser[]> {
+    const params = new URLSearchParams({ limit: String(limit) });
+    if (q?.trim()) params.set('q', q.trim());
+    const res = await fetch(`${API_URL}/api/thinkers?${params.toString()}`, { headers: getAuthHeaders(false) });
     const rows = await parseResponse<ThinkerUser[]>(res);
     return rows.map(normalizeUser);
   },
 
-  async getThoughts(zeroRollo = false): Promise<ThoughtPost[]> {
-    const res = await fetch(`${API_URL}/api/thoughts?zero_rollo=${zeroRollo}`, {
+  async getUserProfile(userId: string): Promise<ThinkerUser> {
+    const res = await fetch(`${API_URL}/api/users/${userId}`, { headers: getAuthHeaders(false) });
+    return normalizeUser(await parseResponse<ThinkerUser>(res));
+  },
+
+  async getUserNetwork(userId: string): Promise<UserNetwork> {
+    const res = await fetch(`${API_URL}/api/users/${userId}/network`, { headers: getAuthHeaders(false) });
+    const data = await parseResponse<UserNetwork>(res);
+    return {
+      followers: (data.followers || []).map(normalizeUser),
+      following: (data.following || []).map(normalizeUser),
+    };
+  },
+
+  async getUserThoughts(userId: string): Promise<ThoughtPost[]> {
+    const res = await fetch(`${API_URL}/api/users/${userId}/thoughts`, { headers: getAuthHeaders(false) });
+    return normalizePosts(await parseResponse<ThoughtPost[]>(res));
+  },
+
+  async getThoughts(
+    zeroRollo = false,
+    opts?: { followingOnly?: boolean; q?: string; limit?: number; offset?: number },
+  ): Promise<ThoughtPost[]> {
+    const params = new URLSearchParams({
+      zero_rollo: String(zeroRollo),
+      limit: String(opts?.limit ?? 60),
+      offset: String(opts?.offset ?? 0),
+    });
+    if (opts?.followingOnly) params.set('following_only', 'true');
+    if (opts?.q?.trim()) params.set('q', opts.q.trim());
+    const res = await fetch(`${API_URL}/api/thoughts?${params.toString()}`, {
       headers: getAuthHeaders(false),
     });
     return normalizePosts(await parseResponse<ThoughtPost[]>(res));
@@ -279,7 +312,7 @@ export const ThinkItService = {
     return parseResponse(res);
   },
 
-  async toggleFollow(targetId: string): Promise<{ following: boolean }> {
+  async toggleFollow(targetId: string): Promise<{ following: boolean; followersCount?: number }> {
     const res = await fetch(`${API_URL}/api/users/${targetId}/follow`, {
       method: 'POST',
       headers: getAuthHeaders(false),

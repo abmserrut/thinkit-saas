@@ -17,7 +17,7 @@ import { MobileNav } from './components/MobileNav';
 import { OnboardingTourModal } from './components/OnboardingTourModal';
 import { ThinkItService } from './services/thinkItService';
 import { useI18n } from './i18n/I18nContext';
-import { Sparkles, UserCheck, UserPlus, RefreshCw, LogIn, MessageSquare, HelpCircle, Menu, X, Sun, Moon, Globe, LogOut, Download, Users, User } from 'lucide-react';
+import { Sparkles, UserCheck, UserPlus, RefreshCw, LogIn, MessageSquare, HelpCircle, Menu, X, Sun, Moon, Globe, LogOut, Download, Users, User, Search } from 'lucide-react';
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState<ThinkerUser | null>(null);
@@ -26,6 +26,7 @@ export default function App() {
   const [trends, setTrends] = useState<TrendItem[]>([]);
   const [posts, setPosts] = useState<ThoughtPost[]>([]);
   const [myThoughts, setMyThoughts] = useState<ThoughtPost[]>([]);
+  const [followingPosts, setFollowingPosts] = useState<ThoughtPost[]>([]);
   const [zeroRolloPosts, setZeroRolloPosts] = useState<ThoughtPost[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isLoadingThoughts, setIsLoadingThoughts] = useState(false);
@@ -34,6 +35,7 @@ export default function App() {
   const [feedSubTab, setFeedSubTab] = useState<'para-ti' | 'siguiendo'>('para-ti');
   const [viewingProfile, setViewingProfile] = useState<ThinkerUser | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [thinkersSearch, setThinkersSearch] = useState('');
 
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
   const { lang, toggleLang, t } = useI18n();
@@ -146,11 +148,16 @@ export default function App() {
       setZeroRolloPosts(zeroFeed);
 
       if (me) {
-        const mine = await ThinkItService.getMyThoughts().catch(() => []);
+        const [mine, followingFeed] = await Promise.all([
+          ThinkItService.getMyThoughts().catch(() => []),
+          ThinkItService.getThoughts(false, { followingOnly: true }).catch(() => []),
+        ]);
         setMyThoughts(mine);
+        setFollowingPosts(followingFeed);
         await refreshUnread();
       } else {
         setMyThoughts([]);
+        setFollowingPosts([]);
         setUnreadCount(0);
       }
     } finally {
@@ -166,6 +173,7 @@ export default function App() {
     ThinkItService.logout();
     setCurrentUser(null);
     setMyThoughts([]);
+    setFollowingPosts([]);
     setUnreadCount(0);
     if (activeTab === 'profile') setActiveTab('feed');
     loadAllData();
@@ -174,6 +182,7 @@ export default function App() {
   const updateAllLists = (updater: (list: ThoughtPost[]) => ThoughtPost[]) => {
     setPosts(updater);
     setZeroRolloPosts(updater);
+    setFollowingPosts(updater);
     setMyThoughts(updater);
   };
 
@@ -292,21 +301,49 @@ export default function App() {
       setIsAuthModalOpen(true);
       return;
     }
+    const prevWasFollowing =
+      thinkers.find((th) => th.id === userId)?.isFollowing ??
+      (viewingProfile?.id === userId ? viewingProfile.isFollowing : undefined);
     const res = await ThinkItService.toggleFollow(userId);
+    const nextFollowers = (prevCount: number) =>
+      typeof res.followersCount === 'number'
+        ? res.followersCount
+        : res.following
+          ? prevCount + 1
+          : Math.max(0, prevCount - 1);
+
     setThinkers((prev) =>
-      prev.map((t) =>
-        t.id === userId
-          ? {
-              ...t,
-              isFollowing: res.following,
-              followersCount: res.following ? t.followersCount + 1 : Math.max(0, t.followersCount - 1),
-            }
-          : t,
+      prev.map((th) =>
+        th.id === userId ? { ...th, isFollowing: res.following, followersCount: nextFollowers(th.followersCount) } : th,
       ),
     );
-    if (viewingProfile?.id === userId) {
-      setViewingProfile((prev) => (prev ? { ...prev, isFollowing: res.following } : null));
+    if (prevWasFollowing !== res.following) {
+      setCurrentUser((prev) =>
+        prev
+          ? { ...prev, followingCount: Math.max(0, prev.followingCount + (res.following ? 1 : -1)) }
+          : null,
+      );
     }
+    if (viewingProfile?.id === userId) {
+      setViewingProfile((prev) =>
+        prev ? { ...prev, isFollowing: res.following, followersCount: nextFollowers(prev.followersCount) } : null,
+      );
+    }
+    updateAllLists((list) =>
+      list.map((post) =>
+        post.author.id === userId
+          ? {
+              ...post,
+              author: {
+                ...post.author,
+                isFollowing: res.following,
+                followersCount: nextFollowers(post.author.followersCount),
+              },
+            }
+          : post,
+      ),
+    );
+    ThinkItService.getThoughts(false, { followingOnly: true }).then(setFollowingPosts).catch(() => {});
   };
 
   const handlePublishThought = async (payload: {
@@ -342,7 +379,8 @@ export default function App() {
     await loadAllData();
   };
 
-  const displayedPosts = posts.filter((post) => {
+  const feedSource = activeTab === 'feed' && feedSubTab === 'siguiendo' ? followingPosts : posts;
+  const displayedPosts = feedSource.filter((post) => {
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       const matchThought = post.originalThought.toLowerCase().includes(q);
@@ -352,10 +390,6 @@ export default function App() {
       if (!matchThought && !matchAuthor && !matchSynthesis && !matchSource) return false;
     }
     if (activeTab === 'cruce-ia') return !!post.crossedWith;
-    if (activeTab === 'feed' && feedSubTab === 'siguiendo') {
-      const followedIds = thinkers.filter((t) => t.isFollowing).map((t) => t.id);
-      return !post.isAnonymous && followedIds.includes(post.author.id);
-    }
     return true;
   });
 
@@ -558,10 +592,53 @@ export default function App() {
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {thinkers
-                  .filter((th) => th.id !== currentUser?.id)
-                  .map((th) => (
+              <div className="relative">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={thinkersSearch}
+                  onChange={(e) => setThinkersSearch(e.target.value)}
+                  placeholder={t.thinkersSection.searchPlaceholder}
+                  className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200/90 dark:border-slate-700 rounded-2xl pl-10 pr-9 py-2.5 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
+                />
+                {thinkersSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setThinkersSearch('')}
+                    aria-label={t.feed.clearSearch}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              {(() => {
+                const q = thinkersSearch.trim().toLowerCase();
+                const visibleDirThinkers = thinkers.filter((th) => {
+                  if (th.id === currentUser?.id) return false;
+                  const cname = (th.name || '').trim().toLowerCase();
+                  const chandle = (th.handle || '').trim().toLowerCase();
+                  if (!cname || cname === 'string' || chandle === '@string' || chandle === 'string') return false;
+                  if (!q) return true;
+                  return (
+                    cname.includes(q) ||
+                    chandle.includes(q) ||
+                    (th.bio || '').toLowerCase().includes(q) ||
+                    (th.roleTag || '').toLowerCase().includes(q)
+                  );
+                });
+                if (visibleDirThinkers.length === 0) {
+                  return (
+                    <div className="text-center py-12 bg-slate-50/70 dark:bg-slate-800/40 rounded-3xl border border-slate-200/70 dark:border-slate-800 p-6 space-y-2">
+                      <Users className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
+                      <p className="text-xs text-slate-500 dark:text-slate-400">{t.thinkersSection.noSearchResults}</p>
+                    </div>
+                  );
+                }
+                return (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {visibleDirThinkers.map((th) => (
                     <div
                       key={th.id}
                       className="p-5 rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700 shadow-xs hover:shadow-md transition space-y-3"
@@ -607,7 +684,9 @@ export default function App() {
                       </div>
                     </div>
                   ))}
-              </div>
+                  </div>
+                );
+              })()}
             </div>
           ) : (
             <div>
@@ -624,7 +703,13 @@ export default function App() {
                     {t.feed.forYou}
                   </button>
                   <button
-                    onClick={() => { setFeedSubTab('siguiendo'); setSearchQuery(''); }}
+                    onClick={() => {
+                      setFeedSubTab('siguiendo');
+                      setSearchQuery('');
+                      if (currentUser) {
+                        ThinkItService.getThoughts(false, { followingOnly: true }).then(setFollowingPosts).catch(() => {});
+                      }
+                    }}
                     className={`pb-1 transition font-heading cursor-pointer ${
                       feedSubTab === 'siguiendo'
                         ? 'text-indigo-600 dark:text-indigo-400 border-b-2 border-indigo-600 dark:border-indigo-400 font-extrabold'
@@ -656,11 +741,35 @@ export default function App() {
                 </div>
               </div>
 
+              <div className="lg:hidden px-4 pt-3 pb-1">
+                <div className="relative">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder={t.feed.mobileSearchPlaceholder}
+                    className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200/90 dark:border-slate-700 rounded-2xl pl-10 pr-9 py-2 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      aria-label={t.feed.clearSearch}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
               <div className="p-4 md:p-6 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40">
                 <ThoughtComposer
                   currentUser={currentUser}
                   thinkers={thinkers}
                   datasetItems={datasetItems}
+                  posts={posts}
                   onPublish={handlePublishThought}
                   onRequireAuth={() => setIsAuthModalOpen(true)}
                 />

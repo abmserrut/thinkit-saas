@@ -26,7 +26,23 @@ export const RightSidebar: React.FC<Props> = ({
   searchQuery,
 }) => {
   const { t } = useI18n();
-  const visibleThinkers = suggestedThinkers.filter((th) => th.id !== currentUserId).slice(0, 6);
+  const visibleThinkers = suggestedThinkers
+    .filter((th) => {
+      if (th.id === currentUserId) return false;
+      const cleanName = (th.name || '').trim().toLowerCase();
+      const cleanHandle = (th.handle || '').trim().toLowerCase();
+      if (!cleanName || cleanName === 'string' || cleanHandle === '@string' || cleanHandle === 'string') {
+        return false;
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      const aHasAvatar = a.avatar && a.avatar.trim() !== '' ? 1 : 0;
+      const bHasAvatar = b.avatar && b.avatar.trim() !== '' ? 1 : 0;
+      if (bHasAvatar !== aHasAvatar) return bHasAvatar - aHasAvatar;
+      return (b.followersCount || 0) - (a.followersCount || 0);
+    })
+    .slice(0, 6);
 
   return (
     <aside className="hidden lg:block lg:col-span-3 p-5 xl:p-6 space-y-6 sticky top-0 self-start">

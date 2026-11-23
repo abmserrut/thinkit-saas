@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { ThinkerUser, ThoughtPost } from '../types';
+import { ThinkerUser, ThoughtPost, UserNetwork } from '../types';
 import { ThinkItService } from '../services/thinkItService';
 import { BRAND_CARTOON_AVATARS } from '../data/brandAvatars';
 import { Avatar } from './Avatar';
@@ -16,6 +16,8 @@ import {
   Lightbulb,
   Trash2,
   RotateCcw,
+  Users,
+  X,
 } from 'lucide-react';
 import { ThoughtCard } from './ThoughtCard';
 import { useI18n } from '../i18n/I18nContext';
@@ -33,7 +35,7 @@ interface Props {
   onAddNeuron: (postId: string, text: string) => void;
   onOpenProfile: (user: ThinkerUser) => void;
   onShareThought?: (post: ThoughtPost) => void;
-  onEditThought?: (postId: string, text: string) => Promise<void>;
+  onEditThought?: (postId: string, text: string, imageUrl?: string) => Promise<void>;
   onArchiveThought?: (postId: string, archive: boolean) => Promise<void>;
   onDeleteThought?: (postId: string) => Promise<void>;
   onSparkNeuron?: (thoughtId: string, neuronId: string) => Promise<void>;
@@ -63,21 +65,49 @@ export const ProfileView: React.FC<Props> = ({
 }) => {
   const { t } = useI18n();
   const isMe = !!currentUser && user.id === currentUser.id;
-  const displayUser = isMe ? currentUser : user;
+  const [freshProfile, setFreshProfile] = useState<ThinkerUser>(user);
+  const [remoteUserPosts, setRemoteUserPosts] = useState<ThoughtPost[] | null>(null);
 
   const [isEditing, setIsEditing] = useState(false);
-  const [editedName, setEditedName] = useState(displayUser.name);
-  const [editedBio, setEditedBio] = useState(displayUser.bio);
+  const [editedName, setEditedName] = useState(user.name);
+  const [editedBio, setEditedBio] = useState(user.bio);
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [filter, setFilter] = useState<'all' | 'crossed' | 'pure' | 'bounced' | 'archived'>('all');
   const [bouncedPosts, setBouncedPosts] = useState<ThoughtPost[]>([]);
   const [loadingBounced, setLoadingBounced] = useState(false);
 
+  const [networkTab, setNetworkTab] = useState<'followers' | 'following' | null>(null);
+  const [networkData, setNetworkData] = useState<UserNetwork | null>(null);
+  const [loadingNetwork, setLoadingNetwork] = useState(false);
+
   const [cropFile, setCropFile] = useState<File | null>(null);
   const [cropTarget, setCropTarget] = useState<'avatar' | 'cover'>('avatar');
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setFreshProfile(user);
+  }, [user]);
+
+  useEffect(() => {
+    let active = true;
+    setNetworkTab(null);
+    setNetworkData(null);
+    ThinkItService.getUserProfile(user.id)
+      .then((p) => { if (active) setFreshProfile(p); })
+      .catch(() => undefined);
+    if (!isMe) {
+      ThinkItService.getUserThoughts(user.id)
+        .then((list) => { if (active) setRemoteUserPosts(list); })
+        .catch(() => { if (active) setRemoteUserPosts(null); });
+    } else {
+      setRemoteUserPosts(null);
+    }
+    return () => { active = false; };
+  }, [user.id, isMe]);
+
+  const displayUser = isMe ? currentUser : freshProfile;
 
   useEffect(() => {
     if (isMe && filter === 'bounced') {
@@ -88,6 +118,23 @@ export const ProfileView: React.FC<Props> = ({
         .finally(() => setLoadingBounced(false));
     }
   }, [isMe, filter, posts]);
+
+  const openNetworkTab = async (tab: 'followers' | 'following') => {
+    if (networkTab === tab) {
+      setNetworkTab(null);
+      return;
+    }
+    setNetworkTab(tab);
+    setLoadingNetwork(true);
+    try {
+      const res = await ThinkItService.getUserNetwork(displayUser.id);
+      setNetworkData(res);
+    } catch {
+      setNetworkData({ followers: [], following: [] });
+    } finally {
+      setLoadingNetwork(false);
+    }
+  };
 
   const handleCropConfirm = async (croppedFile: File) => {
     setCropFile(null);
@@ -139,17 +186,24 @@ export const ProfileView: React.FC<Props> = ({
     }
   };
 
-  const userPosts = posts.filter((p) => p.author.id === user.id);
+  const baseSourcePosts = !isMe && remoteUserPosts !== null ? remoteUserPosts : posts.filter((p) => p.author.id === user.id);
   const filteredPosts =
     filter === 'bounced'
       ? bouncedPosts
-      : userPosts.filter((p) => {
+      : baseSourcePosts.filter((p) => {
           if (filter === 'archived') return !!p.isArchived;
           if (p.isArchived) return false;
           if (filter === 'crossed') return !!p.crossedWith;
           if (filter === 'pure') return !p.crossedWith;
           return true;
         });
+
+  const activeNetworkList =
+    networkTab === 'followers'
+      ? networkData?.followers || []
+      : networkTab === 'following'
+        ? networkData?.following || []
+        : [];
 
   return (
     <div className="min-h-screen">
@@ -164,9 +218,9 @@ export const ProfileView: React.FC<Props> = ({
         <span className="text-xs font-bold text-slate-400 dark:text-slate-500">{t.profile.headerTitle}</span>
       </div>
 
-      <div className="p-6 md:p-8 max-w-2xl mx-auto space-y-6">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 md:p-8 shadow-sm relative overflow-hidden">
-          <div className="h-32 sm:h-36 bg-gradient-to-r from-indigo-500 via-indigo-600 to-emerald-400 -m-6 md:-m-8 mb-6 relative overflow-hidden group">
+      <div className="p-4 sm:p-6 md:p-8 max-w-2xl mx-auto space-y-6">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 md:p-8 shadow-sm relative overflow-hidden">
+          <div className="h-32 sm:h-36 bg-gradient-to-r from-indigo-500 via-indigo-600 to-emerald-400 -m-5 sm:-m-6 md:-m-8 mb-6 relative overflow-hidden group">
             {displayUser.coverUrl && (
               <img src={displayUser.coverUrl} alt={t.profile.coverAlt} className="w-full h-full object-cover" />
             )}
@@ -215,11 +269,7 @@ export const ProfileView: React.FC<Props> = ({
           <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 -mt-14 mb-4 relative z-10">
             <div className="relative group">
               <div className="w-24 h-24 rounded-2xl overflow-hidden ring-4 ring-white dark:ring-slate-900 shadow-xl bg-slate-100 dark:bg-slate-800">
-                <Avatar
-                  src={displayUser.avatar}
-                  name={displayUser.name}
-                  className="w-full h-full text-2xl"
-                />
+                <Avatar src={displayUser.avatar} name={displayUser.name} className="w-full h-full text-2xl" />
               </div>
               {isMe && (
                 <button
@@ -262,14 +312,14 @@ export const ProfileView: React.FC<Props> = ({
                 </button>
               ) : (
                 <button
-                  onClick={() => onToggleFollow(user.id)}
+                  onClick={() => onToggleFollow(displayUser.id)}
                   className={`px-5 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer ${
-                    user.isFollowing
+                    displayUser.isFollowing
                       ? 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
                       : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-indigo-600/20'
                   }`}
                 >
-                  {user.isFollowing ? (
+                  {displayUser.isFollowing ? (
                     <>
                       <UserCheck className="w-4 h-4" />
                       <span>{t.profile.followingBtn}</span>
@@ -411,21 +461,79 @@ export const ProfileView: React.FC<Props> = ({
                 </span>
               </div>
 
-              <div className="mt-5 flex items-center gap-6 text-xs font-semibold text-slate-600 dark:text-slate-300 border-t border-slate-100 dark:border-slate-800 pt-4">
-                <div>
+              <div className="mt-5 flex flex-wrap items-center gap-4 sm:gap-6 text-xs font-semibold text-slate-600 dark:text-slate-300 border-t border-slate-100 dark:border-slate-800 pt-4">
+                <button
+                  type="button"
+                  onClick={() => openNetworkTab('following')}
+                  className={`px-2.5 py-1.5 rounded-xl transition cursor-pointer ${
+                    networkTab === 'following'
+                      ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300'
+                      : 'hover:bg-slate-100 dark:hover:bg-slate-800'
+                  }`}
+                >
                   <strong className="text-slate-900 dark:text-white font-bold">{displayUser.followingCount}</strong>{' '}
                   <span className="text-slate-500 dark:text-slate-400">{t.profile.statFollowing}</span>
-                </div>
-                <div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openNetworkTab('followers')}
+                  className={`px-2.5 py-1.5 rounded-xl transition cursor-pointer ${
+                    networkTab === 'followers'
+                      ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300'
+                      : 'hover:bg-slate-100 dark:hover:bg-slate-800'
+                  }`}
+                >
                   <strong className="text-slate-900 dark:text-white font-bold">{displayUser.followersCount}</strong>{' '}
                   <span className="text-slate-500 dark:text-slate-400">{t.profile.statThinkers}</span>
-                </div>
-                <div className="flex items-center gap-1">
+                </button>
+                <div className="flex items-center gap-1 px-2 py-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-amber-500" />
                   <strong className="text-slate-900 dark:text-white font-bold">{displayUser.sparksReceived}</strong>{' '}
                   <span className="text-slate-500 dark:text-slate-400">{t.profile.statSparks}</span>
                 </div>
               </div>
+
+              {networkTab && (
+                <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
+                      <Users className="w-3.5 h-3.5 text-indigo-500" />
+                      <span>
+                        {networkTab === 'followers' ? t.profile.networkFollowersTitle : t.profile.networkFollowingTitle}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setNetworkTab(null)}
+                      aria-label={t.profile.closeNetwork}
+                      className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  {loadingNetwork ? (
+                    <p className="text-xs text-slate-400 py-2">{t.profile.networkLoading}</p>
+                  ) : activeNetworkList.length === 0 ? (
+                    <p className="text-xs text-slate-400 py-2">{t.profile.networkEmpty}</p>
+                  ) : (
+                    <div className="flex gap-2.5 overflow-x-auto pb-2 snap-x">
+                      {activeNetworkList.map((member) => (
+                        <button
+                          key={member.id}
+                          type="button"
+                          onClick={() => { setNetworkTab(null); onOpenProfile(member); }}
+                          className="shrink-0 w-28 p-2.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 hover:border-indigo-400 transition flex flex-col items-center text-center gap-1.5 snap-start cursor-pointer"
+                        >
+                          <Avatar src={member.avatar} name={member.name} className="w-10 h-10 rounded-xl" />
+                          <p className="text-[11px] font-bold text-slate-800 dark:text-slate-100 truncate w-full">{member.name}</p>
+                          <p className="text-[10px] text-indigo-600 dark:text-indigo-400 font-semibold truncate w-full">{member.handle}</p>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>

@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { ThoughtPost, ThinkerUser } from '../types';
 import { Avatar } from './Avatar';
 import { EmojiPickerButton } from './EmojiPickerButton';
+import { ImageCropModal } from './ImageCropModal';
+import { ImageLightboxModal } from './ImageLightboxModal';
 import {
   Sparkles,
   MessageCircle,
@@ -18,6 +20,7 @@ import {
   X,
   Image as ImageIcon,
   Loader2,
+  Maximize2,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { ThinkItService } from '../services/thinkItService';
@@ -86,6 +89,9 @@ export const ThoughtCard: React.FC<Props> = ({
   const [editImageUrl, setEditImageUrl] = useState(post.imageUrl || '');
   const [uploadingEditImg, setUploadingEditImg] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
+  const [editCropFile, setEditCropFile] = useState<File | null>(null);
+  const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
+  const [showSparkersPopover, setShowSparkersPopover] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const [editingNeuronId, setEditingNeuronId] = useState<string | null>(null);
@@ -121,19 +127,25 @@ export const ThoughtCard: React.FC<Props> = ({
     setShowComments(true);
   };
 
-  const handleEditImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleEditImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
+    setEditError(null);
+    setEditCropFile(file);
+  };
+
+  const handleConfirmEditCrop = async (croppedFile: File) => {
+    setEditCropFile(null);
     setUploadingEditImg(true);
     setEditError(null);
     try {
-      const uploaded = await ThinkItService.uploadImage(file, false);
+      const uploaded = await ThinkItService.uploadImage(croppedFile, false);
       setEditImageUrl(uploaded.image_url);
     } catch (err) {
       setEditError(err instanceof Error ? err.message : t.card.errUploadImg);
     } finally {
       setUploadingEditImg(false);
-      e.target.value = '';
     }
   };
 
@@ -351,12 +363,29 @@ export const ThoughtCard: React.FC<Props> = ({
           </p>
 
           {post.imageUrl && (
-            <img
-              src={post.imageUrl}
-              alt={t.card.attachedAlt}
-              className="w-full max-h-[520px] object-contain bg-slate-100 dark:bg-slate-950 rounded-2xl border border-slate-200/80 dark:border-slate-800"
-              loading="lazy"
-            />
+            <div
+              onClick={() => setLightboxSrc(post.imageUrl!)}
+              className="relative group cursor-zoom-in rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-800 bg-slate-100 dark:bg-slate-950"
+            >
+              <img
+                src={post.imageUrl}
+                alt={t.card.attachedAlt}
+                className="w-full h-auto max-h-[65dvh] object-contain block mx-auto"
+                loading="lazy"
+              />
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setLightboxSrc(post.imageUrl!);
+                }}
+                title={t.card.viewFullImg}
+                aria-label={t.card.viewFullImg}
+                className="absolute top-2.5 right-2.5 p-2 rounded-xl bg-slate-950/65 hover:bg-slate-950/85 text-white backdrop-blur-xs opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition cursor-pointer"
+              >
+                <Maximize2 className="w-4 h-4" />
+              </button>
+            </div>
           )}
         </div>
       )}
@@ -415,18 +444,85 @@ export const ThoughtCard: React.FC<Props> = ({
       )}
 
       <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-slate-500 dark:text-slate-400 text-xs">
-        <button
-          onClick={handleSparkClick}
-          className={`flex items-center gap-1.5 py-1.5 px-2.5 rounded-xl transition font-bold cursor-pointer ${
-            post.hasSparked
-              ? 'text-rose-500 bg-rose-50 dark:bg-rose-950/50'
-              : 'hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-          }`}
-          title={t.card.sparkTitle}
+        <div
+          className="relative flex items-center gap-1.5"
+          onMouseLeave={() => setShowSparkersPopover(false)}
         >
-          <Heart className={`w-4 h-4 transition-transform active:scale-125 ${post.hasSparked ? 'fill-rose-500 text-rose-500' : ''}`} />
-          <span>{post.sparksCount} {t.card.sparksWord}</span>
-        </button>
+          <button
+            onClick={handleSparkClick}
+            className={`flex items-center gap-1.5 py-1.5 px-2.5 rounded-xl transition font-bold cursor-pointer ${
+              post.hasSparked
+                ? 'text-rose-500 bg-rose-50 dark:bg-rose-950/50'
+                : 'hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+            }`}
+            title={t.card.sparkTitle}
+          >
+            <Heart className={`w-4 h-4 transition-transform active:scale-125 ${post.hasSparked ? 'fill-rose-500 text-rose-500' : ''}`} />
+            <span>{post.sparksCount} {t.card.sparksWord}</span>
+          </button>
+
+          {post.sparkers && post.sparkers.length > 0 && (
+            <button
+              type="button"
+              onMouseEnter={() => setShowSparkersPopover(true)}
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowSparkersPopover((v) => !v);
+              }}
+              title={t.card.sparkersHint}
+              aria-label={t.card.sparkersHint}
+              className="flex items-center -space-x-1.5 py-1 px-1 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+            >
+              {post.sparkers.slice(0, 4).map((sp) => (
+                <Avatar
+                  key={sp.id}
+                  src={sp.avatar}
+                  name={sp.name}
+                  className="w-5 h-5 rounded-full ring-2 ring-white dark:ring-slate-900 shrink-0"
+                />
+              ))}
+            </button>
+          )}
+
+          {showSparkersPopover && post.sparkers && post.sparkers.length > 0 && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="absolute left-0 bottom-full mb-2 w-60 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl p-2.5 z-30 space-y-2"
+            >
+              <div className="flex items-center justify-between px-1">
+                <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                  {t.card.sparkersTitle} ({post.sparksCount})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowSparkersPopover(false)}
+                  className="p-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <div className="max-h-44 overflow-y-auto space-y-1">
+                {post.sparkers.map((sp) => (
+                  <button
+                    key={sp.id}
+                    type="button"
+                    onClick={() => {
+                      setShowSparkersPopover(false);
+                      onOpenProfile(sp);
+                    }}
+                    className="w-full flex items-center gap-2 p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-left transition cursor-pointer"
+                  >
+                    <Avatar src={sp.avatar} name={sp.name} className="w-6 h-6 rounded-lg shrink-0" />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">{sp.name}</p>
+                      <p className="text-[10px] text-slate-400 truncate">{sp.handle}</p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
 
         <button
           onClick={() => setShowComments(!showComments)}
@@ -463,6 +559,20 @@ export const ThoughtCard: React.FC<Props> = ({
           <Share2 className="w-4 h-4" />
         </button>
       </div>
+
+      <ImageCropModal
+        file={editCropFile}
+        aspect="post"
+        title={t.card.editImageCrop}
+        onCancel={() => setEditCropFile(null)}
+        onConfirm={handleConfirmEditCrop}
+      />
+
+      <ImageLightboxModal
+        src={lightboxSrc}
+        alt={t.card.attachedAlt}
+        onClose={() => setLightboxSrc(null)}
+      />
 
       {showComments && (
         <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3 bg-slate-50/80 dark:bg-slate-950/60 -mx-5 -mb-5 p-5 rounded-b-3xl">
