@@ -50,73 +50,55 @@
 
 <br/>
 
-> [!TIP]
-> Vista a **ancho completo** sin tablas: expande cualquiera de las 6 pantallas o haz clic directo sobre una imagen para abrir el visor de GitHub en pantalla completa.
+<p align="center">
+  <img src=".github/assets/screenshots/thinkit-showcase.webp" alt="Think it — Showcase animado de las 6 pantallas principales" width="900" />
+</p>
+
+<p align="center"><sub><strong>Tour automático (1 → 6):</strong> Feed Social · Multimedia &amp; Cruces · PWA Móvil Modo Claro · Espacio Cero Rollo · Daily Think Privado · Mis Thinkers</sub></p>
 
 <br/>
 
-<details open>
+<details>
+<summary><strong>🔍 Inspeccionar capturas individuales en resolución original (clic para expandir)</strong></summary>
+
+<br/>
+
+<details>
 <summary><strong>1 / 6 · 🌊 Feed Social Principal (Desktop · Modo Oscuro)</strong></summary>
 <br/>
-<p align="center">
-  <img src=".github/assets/screenshots/01-feed-desktop-es.png" alt="Feed principal en español — Para Ti y Siguiendo" width="880" />
-</p>
-<p align="center"><sub>Pestañas <strong>Para Ti / Siguiendo</strong> en vivo, buscador y tarjetas con síntesis IA.</sub></p>
+<p align="center"><img src=".github/assets/screenshots/01-feed-desktop-es.png" alt="Feed principal en español — Para Ti y Siguiendo" width="880" /></p>
 </details>
-
-<br/>
 
 <details>
 <summary><strong>2 / 6 · 🖼️ Publicaciones Multimedia &amp; Cruces (Desktop · Modo Oscuro)</strong></summary>
 <br/>
-<p align="center">
-  <img src=".github/assets/screenshots/02-feed-imagen-y-cruce.png" alt="Publicación con imagen adjunta y cruces" width="880" />
-</p>
-<p align="center"><sub>Imágenes optimizadas en WebP sin EXIF y Lightbox interactivo con zoom.</sub></p>
+<p align="center"><img src=".github/assets/screenshots/02-feed-imagen-y-cruce.png" alt="Publicación con imagen adjunta y cruces" width="880" /></p>
 </details>
-
-<br/>
 
 <details>
 <summary><strong>3 / 6 · 📱 App Móvil / PWA — Critical Contrast (Modo Claro)</strong></summary>
 <br/>
-<p align="center">
-  <img src=".github/assets/screenshots/03-cruce-ia-mobile-light.png" alt="Versión Móvil PWA en Modo Claro con Cruce IA Critical Contrast" width="880" />
-</p>
-<p align="center"><sub>App móvil bilingüe con barra inferior y formato <strong>Contraste Crítico</strong>.</sub></p>
+<p align="center"><img src=".github/assets/screenshots/03-cruce-ia-mobile-light.png" alt="Versión Móvil PWA en Modo Claro con Cruce IA Critical Contrast" width="880" /></p>
 </details>
-
-<br/>
 
 <details>
 <summary><strong>4 / 6 · 🛡️ Espacio Cero Rollo — Muro Anónimo (Desktop · Modo Oscuro)</strong></summary>
 <br/>
-<p align="center">
-  <img src=".github/assets/screenshots/04-espacio-cero-rollo.png" alt="Espacio Cero Rollo — Muro anónimo directo" width="880" />
-</p>
-<p align="center"><sub>Desahogo anónimo sin métricas de vanidad y <strong>Paso Realista</strong> IA.</sub></p>
+<p align="center"><img src=".github/assets/screenshots/04-espacio-cero-rollo.png" alt="Espacio Cero Rollo — Muro anónimo directo" width="880" /></p>
 </details>
-
-<br/>
 
 <details>
 <summary><strong>5 / 6 · 📓 Daily Think — Diario 100% Privado (Desktop · Modo Oscuro)</strong></summary>
 <br/>
-<p align="center">
-  <img src=".github/assets/screenshots/05-daily-think-privado.png" alt="Daily Think — Diario privado con energía y estado de ánimo" width="880" />
-</p>
-<p align="center"><sub>Registro diario privado con nivel de energía (1–10) y frase de cierre.</sub></p>
+<p align="center"><img src=".github/assets/screenshots/05-daily-think-privado.png" alt="Daily Think — Diario privado con energía y estado de ánimo" width="880" /></p>
 </details>
-
-<br/>
 
 <details>
 <summary><strong>6 / 6 · 🧠 Mis Thinkers &amp; Mentes Aliadas (Desktop · Modo Oscuro)</strong></summary>
 <br/>
-<p align="center">
-  <img src=".github/assets/screenshots/06-thinkers-directorio.png" alt="Directorio de Thinkers y Mentes Aliadas" width="880" />
-</p>
-<p align="center"><sub>Directorio vivo de pensadores con búsqueda e invitaciones directas.</sub></p>
+<p align="center"><img src=".github/assets/screenshots/06-thinkers-directorio.png" alt="Directorio de Thinkers y Mentes Aliadas" width="880" /></p>
+</details>
+
 </details>
 
 <br/>
