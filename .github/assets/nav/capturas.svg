@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="98" height="28" viewBox="0 0 98 28" fill="none">
+  <defs>
+    <linearGradient id="g-cap" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.5" y="0.5" width="97" height="27" rx="13.5" fill="url(#g-cap)" stroke="#38BDF8" stroke-opacity="0.45"/>
+  <text x="49" y="18" text-anchor="middle" fill="#E2E8F0" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="700">Capturas</text>
+</svg>
