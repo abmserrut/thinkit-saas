@@ -1,11 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="156" height="34" viewBox="0 0 156 34" fill="none">
   <defs>
     <linearGradient id="g-tailwind" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0F172A"/>
-      <stop offset="100%" stop-color="#1E293B"/>
+      <stop offset="0%" stop-color="#082F49"/>
+      <stop offset="100%" stop-color="#0369A1"/>
     </linearGradient>
   </defs>
-  <rect x="0.5" y="0.5" width="155" height="33" rx="9" fill="url(#g-tailwind)" stroke="#6366F1" stroke-opacity="0.45"/>
-  <circle cx="17" cy="17" r="4" fill="#38BDF8"/>
-  <text x="86" y="21.2" text-anchor="middle" fill="#F8FAFC" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="11.5" font-weight="700" letter-spacing="0.25">Tailwind v4</text>
+  <rect x="0.5" y="0.5" width="155" height="33" rx="9" fill="url(#g-tailwind)" stroke="#38BDF8" stroke-opacity="0.5"/>
+  <g transform="translate(11 10.5)">
+      <path d="M8 0C5.3 0 3.7 1.3 3 4c1-1.3 2.2-1.8 3.5-1.5.8.2 1.3.7 1.9 1.3C9.4 4.8 10.5 6 12.7 6c2.7 0 4.3-1.3 5-4-1 1.3-2.2 1.8-3.5 1.5-.8-.2-1.3-.7-1.9-1.3C11.3 1.2 10.2 0 8 0ZM3.3 6C.7 6-1 7.3-1.7 10c1-1.3 2.2-1.8 3.5-1.5.8.2 1.3.7 1.9 1.3C4.7 10.8 5.8 12 8 12c2.7 0 4.3-1.3 5-4-1 1.3-2.2 1.8-3.5 1.5-.8-.2-1.3-.7-1.9-1.3C6.6 7.2 5.5 6 3.3 6Z" transform="translate(2 0) scale(0.85)" fill="#38BDF8"/>
+    </g>
+  <text x="90" y="21.2" text-anchor="middle" fill="#F8FAFC" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="11.3" font-weight="700" letter-spacing="0.2">Tailwind CSS</text>
 </svg>

@@ -12,13 +12,13 @@
   <br/>
 
   <p>
-    <img src=".github/assets/tech/react.svg" alt="React 19" width="148" height="32" />&nbsp;&nbsp;<img src=".github/assets/tech/typescript.svg" alt="TypeScript" width="148" height="32" />&nbsp;&nbsp;<img src=".github/assets/tech/tailwind.svg" alt="Tailwind CSS v4" width="148" height="32" />&nbsp;&nbsp;<img src=".github/assets/tech/vite.svg" alt="Vite y PWA" width="148" height="32" />
+    <img src=".github/assets/tech/react.svg" alt="React 19" width="156" height="34" />&nbsp;&nbsp;<img src=".github/assets/tech/typescript.svg" alt="TypeScript" width="156" height="34" />&nbsp;&nbsp;<img src=".github/assets/tech/tailwind.svg" alt="Tailwind CSS v4" width="156" height="34" />&nbsp;&nbsp;<img src=".github/assets/tech/vite.svg" alt="Vite y PWA" width="156" height="34" />
   </p>
   <p>
-    <img src=".github/assets/tech/fastapi.svg" alt="FastAPI" width="148" height="32" />&nbsp;&nbsp;<img src=".github/assets/tech/python.svg" alt="Python 3.12" width="148" height="32" />&nbsp;&nbsp;<img src=".github/assets/tech/postgres.svg" alt="PostgreSQL" width="148" height="32" />&nbsp;&nbsp;<img src=".github/assets/tech/pgvector.svg" alt="pgvector RAG" width="148" height="32" />
+    <img src=".github/assets/tech/fastapi.svg" alt="FastAPI" width="156" height="34" />&nbsp;&nbsp;<img src=".github/assets/tech/python.svg" alt="Python 3.12" width="156" height="34" />&nbsp;&nbsp;<img src=".github/assets/tech/postgres.svg" alt="PostgreSQL" width="156" height="34" />&nbsp;&nbsp;<img src=".github/assets/tech/pgvector.svg" alt="pgvector RAG" width="156" height="34" />
   </p>
   <p>
-    <img src=".github/assets/tech/ollama.svg" alt="Ollama y Qwen 2.5" width="148" height="32" />&nbsp;&nbsp;<img src=".github/assets/tech/supabase.svg" alt="Supabase" width="148" height="32" />&nbsp;&nbsp;<img src=".github/assets/tech/cloud.svg" alt="Vercel y Render" width="148" height="32" />&nbsp;&nbsp;<a href="LICENSE"><img src=".github/assets/tech/mit.svg" alt="Licencia MIT" width="148" height="32" /></a>
+    <img src=".github/assets/tech/ollama.svg" alt="Ollama y Qwen 2.5" width="156" height="34" />&nbsp;&nbsp;<img src=".github/assets/tech/supabase.svg" alt="Supabase" width="156" height="34" />&nbsp;&nbsp;<img src=".github/assets/tech/cloud.svg" alt="Vercel y Render" width="156" height="34" />&nbsp;&nbsp;<a href="LICENSE"><img src=".github/assets/tech/mit.svg" alt="Licencia MIT" width="156" height="34" /></a>
   </p>
 
   <br/>
@@ -46,6 +46,57 @@
 <p align="center"><img src=".github/assets/divider-thinkit.svg" width="100%" height="6" alt="Think it gradient divider" /></p>
 <br/>
 
+## <a id="capturas"></a>📸 Capturas de Pantalla
+
+<br/>
+
+> [!TIP]
+> Vistas reales en producción (**Desktop Modo Oscuro** y **PWA Móvil Modo Claro**): feed principal, carga de imágenes, cruces con IA, **Espacio Cero Rollo**, **Daily Think** privado y red de **Thinkers**.
+
+<br/>
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src=".github/assets/screenshots/01-feed-desktop-es.png" alt="Feed principal en español — Para Ti y Siguiendo" width="100%" />
+      <br/>
+      <sub><strong>Feed Social (Desktop)</strong> · Pestañas <em>Para Ti / Siguiendo</em> y compositor</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src=".github/assets/screenshots/02-feed-imagen-y-cruce.png" alt="Publicación con imagen adjunta y cruces" width="100%" />
+      <br/>
+      <sub><strong>Multimedia &amp; Cruces</strong> · Carga optimizada de imágenes y síntesis</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src=".github/assets/screenshots/03-cruce-ia-mobile-light.png" alt="Versión Móvil PWA en Modo Claro con Cruce IA Critical Contrast" width="100%" />
+      <br/>
+      <sub><strong>PWA Móvil (Modo Claro)</strong> · Cruce IA con <em>Critical Contrast</em></sub>
+    </td>
+    <td align="center" width="50%">
+      <img src=".github/assets/screenshots/04-espacio-cero-rollo.png" alt="Espacio Cero Rollo — Muro anónimo directo" width="100%" />
+      <br/>
+      <sub><strong>Espacio Cero Rollo</strong> · Desahogo anónimo y <em>Paso Realista</em></sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src=".github/assets/screenshots/05-daily-think-privado.png" alt="Daily Think — Diario privado con energía y estado de ánimo" width="100%" />
+      <br/>
+      <sub><strong>Daily Think (100% Privado)</strong> · Registro diario de energía y claridad</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src=".github/assets/screenshots/06-thinkers-directorio.png" alt="Directorio de Thinkers y Mentes Aliadas" width="100%" />
+      <br/>
+      <sub><strong>Mis Thinkers</strong> · Directorio para conectar e invitar mentes afines</sub>
+    </td>
+  </tr>
+</table>
+
+<br/>
+<p align="center"><img src=".github/assets/divider-thinkit.svg" width="100%" height="6" alt="Think it gradient divider" /></p>
+<br/>
 ## <a id="ciclo-cognitivo"></a>✍️ El Box Principal: Piénsalo · Anótalo · ¡Suéltalo!
 
 <br/>
@@ -82,9 +133,9 @@ En el corazón de la app vive el ciclo de 5 pasos con los estados de ánimo, emo
 
 <div align="center">
 
-| Tu Foto | Mr. Neurona | Lady Spark | Mr. Nodo | Mr. Brain | Lady Think | Angry Thought |
+| David Ortiz | Mr. Neurona | Lady Spark | Mr. Nodo | Mr. Brain | Lady Think | Angry Thought |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| <img src=".github/assets/avatars/tu-foto.png" width="58" height="58" alt="Ejemplo foto de perfil" /> | <img src=".github/assets/avatars/mr-neurona.svg" width="58" height="58" alt="Mr. Neurona" /> | <img src=".github/assets/avatars/lady-spark.svg" width="58" height="58" alt="Lady Spark" /> | <img src=".github/assets/avatars/mr-nodo.svg" width="58" height="58" alt="Mr. Nodo" /> | <img src=".github/assets/avatars/mr-brain.svg" width="58" height="58" alt="Mr. Brain" /> | <img src=".github/assets/avatars/lady-think.svg" width="58" height="58" alt="Lady Think" /> | <img src=".github/assets/avatars/angry-thought.svg" width="58" height="58" alt="Angry Thought" /> |
+| <img src=".github/assets/avatars/tu-foto.png" width="58" height="58" alt="David Ortiz (@dave_think)" /> | <img src=".github/assets/avatars/mr-neurona.svg" width="58" height="58" alt="Mr. Neurona" /> | <img src=".github/assets/avatars/lady-spark.svg" width="58" height="58" alt="Lady Spark" /> | <img src=".github/assets/avatars/mr-nodo.svg" width="58" height="58" alt="Mr. Nodo" /> | <img src=".github/assets/avatars/mr-brain.svg" width="58" height="58" alt="Mr. Brain" /> | <img src=".github/assets/avatars/lady-think.svg" width="58" height="58" alt="Lady Think" /> | <img src=".github/assets/avatars/angry-thought.svg" width="58" height="58" alt="Angry Thought" /> |
 | `Foto real` | `Sinapsis` | `Creatividad` | `Conexión` | `Análisis` | `Serenidad` | `Cero Rollo` |
 
 </div>
