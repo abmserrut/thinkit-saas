@@ -39,10 +39,14 @@ function getAuthHeaders(includeJson = true): HeadersInit {
   return headers;
 }
 
-async function parseResponse<T>(res: Response): Promise<T> {
+async function parseResponse<T>(res: Response, notifyUnauthorized = true): Promise<T> {
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
+    if (res.status === 401 && notifyUnauthorized && localStorage.getItem(TOKEN_KEY)) {
+      localStorage.removeItem(TOKEN_KEY);
+      window.dispatchEvent(new Event('thinkit:unauthorized'));
+    }
     const msg = typeof data?.detail === 'string' ? data.detail : 'Error al conectar con el servidor.';
     throw new Error(msg);
   }
@@ -73,7 +77,7 @@ export const ThinkItService = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
-    const data = await parseResponse<{ access_token: string; user: ThinkerUser }>(res);
+    const data = await parseResponse<{ access_token: string; user: ThinkerUser }>(res, false);
     localStorage.setItem(TOKEN_KEY, data.access_token);
     return normalizeUser(data.user);
   },
@@ -84,7 +88,7 @@ export const ThinkItService = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
-    const data = await parseResponse<{ access_token: string; user: ThinkerUser }>(res);
+    const data = await parseResponse<{ access_token: string; user: ThinkerUser }>(res, false);
     localStorage.setItem(TOKEN_KEY, data.access_token);
     return normalizeUser(data.user);
   },

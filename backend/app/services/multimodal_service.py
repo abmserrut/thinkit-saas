@@ -4,10 +4,15 @@ import subprocess
 import tempfile
 import uuid
 import wave
+from urllib.parse import urlparse
 import httpx
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 import pytesseract
 from app.core.config import settings
+
+Image.MAX_IMAGE_PIXELS = 25_000_000
+MAX_AUDIO_BYTES = 15 * 1024 * 1024
+MAX_IMAGE_BYTES = 8 * 1024 * 1024
 
 UPLOAD_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "uploads"))
 os.makedirs(UPLOAD_DIR, exist_ok=True)
@@ -36,6 +41,8 @@ def _run_ocr(img: Image.Image) -> str:
 def transcribir_audio(audio_bytes: bytes) -> str:
     if not audio_bytes or len(audio_bytes) < 100:
         raise ValueError("El audio grabado está vacío. Intenta hablar un par de segundos.")
+    if len(audio_bytes) > MAX_AUDIO_BYTES:
+        raise ValueError("El audio supera el límite permitido de 15 MB.")
 
     if settings.STT_PROVIDER.lower() == "groq":
         if not settings.GROQ_API_KEY:
@@ -65,6 +72,7 @@ def transcribir_audio(audio_bytes: bytes) -> str:
             ["ffmpeg", "-y", "-i", in_path, "-vn", "-acodec", "pcm_s16le", "-ar", "16000", "-ac", "1", wav_path],
             capture_output=True,
             text=True,
+            timeout=45,
         )
         if proc.returncode != 0:
             raise RuntimeError("No se pudo decodificar el formato de audio del navegador.")
@@ -108,15 +116,23 @@ def _upload_to_supabase(filename: str, webp_bytes: bytes) -> str | None:
     return f"{base}/storage/v1/object/public/{bucket}/{filename}"
 
 
-def procesar_y_guardar_imagen(image_bytes: bytes, max_bytes: int = 8 * 1024 * 1024, run_ocr: bool = False) -> dict:
-    if len(image_bytes) > max_bytes:
-        raise ValueError("La imagen supera el límite permitido de 8 MB.")
+def _decode_safe_image(image_bytes: bytes) -> Image.Image:
     try:
         img = Image.open(io.BytesIO(image_bytes))
+        if img.format not in {"PNG", "JPEG", "WEBP"}:
+            raise ValueError("Formato no soportado.")
         img.verify()
-        img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
-    except (UnidentifiedImageError, Exception):
+        img = Image.open(io.BytesIO(image_bytes))
+        img = ImageOps.exif_transpose(img).convert("RGB")
+        return img
+    except (UnidentifiedImageError, Image.DecompressionBombError, ValueError, Exception):
         raise ValueError("Archivo inválido: solo se aceptan imágenes PNG, JPG, JPEG o WEBP válidas.")
+
+
+def procesar_y_guardar_imagen(image_bytes: bytes, max_bytes: int = MAX_IMAGE_BYTES, run_ocr: bool = False) -> dict:
+    if not image_bytes or len(image_bytes) > max_bytes:
+        raise ValueError("La imagen supera el límite permitido de 8 MB o está vacía.")
+    img = _decode_safe_image(image_bytes)
 
     if img.width > 1600:
         ratio = 1600 / float(img.width)
@@ -137,18 +153,43 @@ def procesar_y_guardar_imagen(image_bytes: bytes, max_bytes: int = 8 * 1024 * 10
     return {"filename": filename, "public_url": public_url, "extracted_text": extracted_text}
 
 
+def _is_allowed_remote_image_url(image_url: str) -> bool:
+    parsed = urlparse(image_url.strip())
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+        return False
+    if parsed.username or parsed.password:
+        return False
+    allowed_origins: set[tuple[str, str]] = set()
+    for base in (settings.SUPABASE_URL, settings.PUBLIC_BASE_URL):
+        if base:
+            bp = urlparse(base.strip())
+            if bp.scheme in {"http", "https"} and bp.netloc:
+                allowed_origins.add((bp.scheme, bp.netloc.lower()))
+    return (parsed.scheme, parsed.netloc.lower()) in allowed_origins
+
+
 def extraer_texto_de_archivo(image_url: str) -> str:
-    safe_name = os.path.basename(image_url.split("?")[0])
-    filepath = os.path.join(UPLOAD_DIR, safe_name)
-    if os.path.isfile(filepath):
-        img = Image.open(filepath).convert("RGB")
-        return _run_ocr(img)
+    clean_url = (image_url or "").strip()
+    if clean_url.startswith("/uploads/") or not clean_url.startswith(("http://", "https://")):
+        safe_name = os.path.basename(clean_url.split("?")[0])
+        filepath = os.path.abspath(os.path.join(UPLOAD_DIR, safe_name))
+        if filepath.startswith(UPLOAD_DIR + os.sep) and os.path.isfile(filepath):
+            with open(filepath, "rb") as f:
+                raw_bytes = f.read(MAX_IMAGE_BYTES + 1)
+            if len(raw_bytes) > MAX_IMAGE_BYTES:
+                raise ValueError("La imagen supera el límite permitido.")
+            return _run_ocr(_decode_safe_image(raw_bytes))
 
-    allowed_prefixes = tuple(p.rstrip("/") for p in (settings.SUPABASE_URL, settings.PUBLIC_BASE_URL) if p)
-    if image_url.startswith("http") and allowed_prefixes and image_url.startswith(allowed_prefixes):
-        res = httpx.get(image_url, timeout=15.0)
-        res.raise_for_status()
-        img = Image.open(io.BytesIO(res.content)).convert("RGB")
-        return _run_ocr(img)
+    if _is_allowed_remote_image_url(clean_url):
+        with httpx.stream("GET", clean_url, timeout=15.0, follow_redirects=False) as res:
+            res.raise_for_status()
+            chunks: list[bytes] = []
+            total = 0
+            for chunk in res.iter_bytes():
+                total += len(chunk)
+                if total > MAX_IMAGE_BYTES:
+                    raise ValueError("La imagen remota supera el límite de 8 MB.")
+                chunks.append(chunk)
+            return _run_ocr(_decode_safe_image(b"".join(chunks)))
 
-    raise ValueError("Imagen no encontrada en el servidor.")
+    raise ValueError("Imagen no permitida o no encontrada en el servidor.")

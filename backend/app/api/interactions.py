@@ -1,6 +1,7 @@
 import uuid
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select, text, func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.security import get_current_user
@@ -29,7 +30,10 @@ async def toggle_spark(thought_id: uuid.UUID, current_user: Profile = Depends(ge
         await db.commit()
         return {"sparked": False}
     db.add(Spark(thought_id=thought_id, user_id=current_user.id))
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
     return {"sparked": True}
 
 
@@ -42,7 +46,10 @@ async def toggle_bounce(thought_id: uuid.UUID, current_user: Profile = Depends(g
         await db.commit()
         return {"bounced": False}
     db.add(Bounce(thought_id=thought_id, user_id=current_user.id))
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
     return {"bounced": True}
 
 
@@ -83,14 +90,23 @@ async def delete_neuron(neuron_id: uuid.UUID, current_user: Profile = Depends(ge
 
 @router.post("/neurons/{neuron_id}/spark")
 async def toggle_neuron_spark(neuron_id: uuid.UUID, current_user: Profile = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    neuron = (await db.execute(select(Neuron).where(Neuron.id == neuron_id))).scalar_one_or_none()
+    if not neuron:
+        raise HTTPException(status_code=404, detail="Neurona no encontrada.")
+    await _ensure_accessible_thought(neuron.thought_id, current_user, db)
+
     existing = (await db.execute(text("SELECT id FROM public.neuron_sparks WHERE neuron_id = CAST(:nid AS uuid) AND user_id = CAST(:uid AS uuid)"), {"nid": str(neuron_id), "uid": str(current_user.id)})).first()
     if existing:
         await db.execute(text("DELETE FROM public.neuron_sparks WHERE neuron_id = CAST(:nid AS uuid) AND user_id = CAST(:uid AS uuid)"), {"nid": str(neuron_id), "uid": str(current_user.id)})
+        await db.commit()
         sparked = False
     else:
-        await db.execute(text("INSERT INTO public.neuron_sparks (neuron_id, user_id) VALUES (CAST(:nid AS uuid), CAST(:uid AS uuid))"), {"nid": str(neuron_id), "uid": str(current_user.id)})
+        try:
+            await db.execute(text("INSERT INTO public.neuron_sparks (neuron_id, user_id) VALUES (CAST(:nid AS uuid), CAST(:uid AS uuid))"), {"nid": str(neuron_id), "uid": str(current_user.id)})
+            await db.commit()
+        except IntegrityError:
+            await db.rollback()
         sparked = True
-    await db.commit()
     count_res = (await db.execute(text("SELECT COUNT(*) FROM public.neuron_sparks WHERE neuron_id = CAST(:nid AS uuid)"), {"nid": str(neuron_id)})).scalar() or 0
     return {"sparked": sparked, "sparksCount": int(count_res)}
 
@@ -105,10 +121,14 @@ async def toggle_follow(target_id: uuid.UUID, current_user: Profile = Depends(ge
     existing = (await db.execute(select(Follow).where(Follow.follower_id == current_user.id, Follow.following_id == target_id))).scalar_one_or_none()
     if existing:
         await db.delete(existing)
+        await db.commit()
         following = False
     else:
         db.add(Follow(follower_id=current_user.id, following_id=target_id))
+        try:
+            await db.commit()
+        except IntegrityError:
+            await db.rollback()
         following = True
-    await db.commit()
     followers_count = (await db.execute(select(func.count()).select_from(Follow).where(Follow.following_id == target_id))).scalar() or 0
     return {"following": following, "followersCount": int(followers_count)}

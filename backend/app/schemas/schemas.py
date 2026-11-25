@@ -1,56 +1,101 @@
 import uuid
-from pydantic import BaseModel, EmailStr, Field
 from typing import Optional
+from pydantic import BaseModel, EmailStr, Field, field_validator
+
+
+def _validate_safe_media_url(v: Optional[str], allow_svg_data: bool = False) -> Optional[str]:
+    if v is None:
+        return None
+    clean = v.strip()
+    if not clean:
+        return ""
+    lower = clean.lower()
+    if lower.startswith(("javascript:", "vbscript:", "data:text/html")):
+        raise ValueError("URL de imagen no permitida.")
+    if clean.startswith("/uploads/") or lower.startswith(("https://", "http://")):
+        return clean
+    if allow_svg_data and lower.startswith("data:image/svg+xml;utf8,") and "<script" not in lower and "onload=" not in lower and "onerror=" not in lower:
+        return clean
+    if lower.startswith(("data:image/png;base64,", "data:image/jpeg;base64,", "data:image/webp;base64,")):
+        return clean
+    raise ValueError("Formato o esquema de URL de imagen no válido.")
 
 
 class RegisterRequest(BaseModel):
     email: EmailStr
-    password: str = Field(min_length=6)
+    password: str = Field(min_length=8, max_length=72)
     username: str = Field(min_length=3, max_length=30)
     full_name: str = Field(min_length=2, max_length=80)
+
+    @field_validator("password")
+    @classmethod
+    def check_password_bytes(cls, v: str) -> str:
+        if len(v.encode("utf-8")) > 72:
+            raise ValueError("La contraseña supera los 72 bytes permitidos.")
+        return v
 
 
 class LoginRequest(BaseModel):
     email: EmailStr
-    password: str
+    password: str = Field(min_length=1, max_length=72)
 
 
 class ProfileUpdate(BaseModel):
-    full_name: Optional[str] = None
-    bio: Optional[str] = None
-    avatar_url: Optional[str] = None
-    cover_url: Optional[str] = None
-    role_tag: Optional[str] = None
+    full_name: Optional[str] = Field(default=None, min_length=1, max_length=80)
+    bio: Optional[str] = Field(default=None, max_length=400)
+    avatar_url: Optional[str] = Field(default=None, max_length=4000)
+    cover_url: Optional[str] = Field(default=None, max_length=2000)
+    role_tag: Optional[str] = Field(default=None, max_length=40)
+
+    @field_validator("avatar_url")
+    @classmethod
+    def check_avatar(cls, v: Optional[str]) -> Optional[str]:
+        return _validate_safe_media_url(v, allow_svg_data=True)
+
+    @field_validator("cover_url")
+    @classmethod
+    def check_cover(cls, v: Optional[str]) -> Optional[str]:
+        return _validate_safe_media_url(v, allow_svg_data=False)
 
 
 class SynthesizeRequest(BaseModel):
-    thought: str
-    cross_source: Optional[str] = None
-    cross_quote: Optional[str] = None
-    format: str = "insight"
+    thought: str = Field(min_length=1, max_length=2500)
+    cross_source: Optional[str] = Field(default=None, max_length=200)
+    cross_quote: Optional[str] = Field(default=None, max_length=1500)
+    format: str = Field(default="insight", max_length=32)
 
 
 class ThoughtCreate(BaseModel):
-    original_thought: str
-    mood_tag: str = "💡 Eureka"
-    cross_type: str = "none"
-    cross_source: Optional[str] = None
-    cross_quote: Optional[str] = None
-    transformed_output: Optional[str] = None
-    output_format: str = "insight"
-    image_url: Optional[str] = None
+    original_thought: str = Field(min_length=1, max_length=2500)
+    mood_tag: str = Field(default="💡 Eureka", max_length=60)
+    cross_type: str = Field(default="none", max_length=32)
+    cross_source: Optional[str] = Field(default=None, max_length=200)
+    cross_quote: Optional[str] = Field(default=None, max_length=1500)
+    transformed_output: Optional[str] = Field(default=None, max_length=4000)
+    output_format: str = Field(default="insight", max_length=32)
+    image_url: Optional[str] = Field(default=None, max_length=2000)
     is_zero_rollo: bool = False
     is_anonymous: bool = False
     is_private: bool = False
 
+    @field_validator("image_url")
+    @classmethod
+    def check_image(cls, v: Optional[str]) -> Optional[str]:
+        return _validate_safe_media_url(v, allow_svg_data=False)
+
 
 class ThoughtUpdate(BaseModel):
-    original_thought: Optional[str] = None
-    mood_tag: Optional[str] = None
-    transformed_output: Optional[str] = None
+    original_thought: Optional[str] = Field(default=None, min_length=1, max_length=2500)
+    mood_tag: Optional[str] = Field(default=None, max_length=60)
+    transformed_output: Optional[str] = Field(default=None, max_length=4000)
     is_private: Optional[bool] = None
     is_archived: Optional[bool] = None
-    image_url: Optional[str] = None
+    image_url: Optional[str] = Field(default=None, max_length=2000)
+
+    @field_validator("image_url")
+    @classmethod
+    def check_image(cls, v: Optional[str]) -> Optional[str]:
+        return _validate_safe_media_url(v, allow_svg_data=False)
 
 
 class NeuronCreate(BaseModel):
@@ -62,10 +107,10 @@ class NeuronUpdate(BaseModel):
 
 
 class DailyReflectionCreate(BaseModel):
-    mood: str
+    mood: str = Field(min_length=1, max_length=60)
     energy_level: int = Field(ge=1, le=10)
-    thought_note: str
-    closing_reflection: Optional[str] = None
+    thought_note: str = Field(min_length=1, max_length=4000)
+    closing_reflection: Optional[str] = Field(default=None, max_length=1500)
 
 
 class MessageCreate(BaseModel):

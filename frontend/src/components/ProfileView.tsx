@@ -4,6 +4,7 @@ import { ThinkItService } from '../services/thinkItService';
 import { BRAND_CARTOON_AVATARS } from '../data/brandAvatars';
 import { Avatar } from './Avatar';
 import { ImageCropModal } from './ImageCropModal';
+import { ImageLightboxModal } from './ImageLightboxModal';
 import {
   ArrowLeft,
   UserPlus,
@@ -83,6 +84,9 @@ export const ProfileView: React.FC<Props> = ({
 
   const [cropFile, setCropFile] = useState<File | null>(null);
   const [cropTarget, setCropTarget] = useState<'avatar' | 'cover'>('avatar');
+  const [lightboxMedia, setLightboxMedia] = useState<{ src: string; alt: string } | null>(null);
+  const [isUpdatingMedia, setIsUpdatingMedia] = useState(false);
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
 
@@ -138,7 +142,8 @@ export const ProfileView: React.FC<Props> = ({
 
   const handleCropConfirm = async (croppedFile: File) => {
     setCropFile(null);
-    if (!onUpdateCurrentUser) return;
+    if (!onUpdateCurrentUser || isUpdatingMedia) return;
+    setIsUpdatingMedia(true);
     try {
       const { image_url } = await ThinkItService.uploadImage(croppedFile, false);
       const updated = await ThinkItService.updateMe(
@@ -147,19 +152,31 @@ export const ProfileView: React.FC<Props> = ({
       onUpdateCurrentUser(updated);
     } catch {
       // handled
+    } finally {
+      setIsUpdatingMedia(false);
     }
   };
 
   const handleRemoveCover = async () => {
-    if (!onUpdateCurrentUser) return;
-    const updated = await ThinkItService.updateMe({ cover_url: '' });
-    onUpdateCurrentUser(updated);
+    if (!onUpdateCurrentUser || isUpdatingMedia) return;
+    setIsUpdatingMedia(true);
+    try {
+      const updated = await ThinkItService.updateMe({ cover_url: '' });
+      onUpdateCurrentUser(updated);
+    } finally {
+      setIsUpdatingMedia(false);
+    }
   };
 
   const handlePresetAvatar = async (avUrl: string) => {
-    if (!onUpdateCurrentUser) return;
-    const updated = await ThinkItService.updateMe({ avatar_url: avUrl });
-    onUpdateCurrentUser(updated);
+    if (!onUpdateCurrentUser || isUpdatingMedia) return;
+    setIsUpdatingMedia(true);
+    try {
+      const updated = await ThinkItService.updateMe({ avatar_url: avUrl });
+      onUpdateCurrentUser(updated);
+    } finally {
+      setIsUpdatingMedia(false);
+    }
   };
 
   const handleSaveProfile = async () => {
@@ -178,11 +195,15 @@ export const ProfileView: React.FC<Props> = ({
   };
 
   const handleDeleteAccount = async () => {
+    if (isDeletingAccount) return;
+    setIsDeletingAccount(true);
     try {
       await ThinkItService.deleteAccount();
       onAccountDeleted?.();
     } catch {
       setConfirmDelete(false);
+    } finally {
+      setIsDeletingAccount(false);
     }
   };
 
@@ -207,31 +228,37 @@ export const ProfileView: React.FC<Props> = ({
 
   return (
     <div className="min-h-screen">
-      <div className="sticky top-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 px-6 py-4 z-10 flex items-center justify-between">
+      <div className="sticky top-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 px-4 md:px-6 py-3.5 md:py-4 z-10 flex items-center justify-between">
         <button
           onClick={onBack}
-          className="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition group cursor-pointer"
+          className="flex items-center gap-2 text-[13px] md:text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition group cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
           <span>{t.profile.backToFeed}</span>
         </button>
-        <span className="text-xs font-bold text-slate-400 dark:text-slate-500">{t.profile.headerTitle}</span>
+        <span className="text-[13px] md:text-xs font-bold text-slate-400 dark:text-slate-500">{t.profile.headerTitle}</span>
       </div>
 
-      <div className="p-4 sm:p-6 md:p-8 max-w-2xl mx-auto space-y-6">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 md:p-8 shadow-sm relative overflow-hidden">
-          <div className="h-32 sm:h-36 bg-gradient-to-r from-indigo-500 via-indigo-600 to-emerald-400 -m-5 sm:-m-6 md:-m-8 mb-6 relative overflow-hidden group">
+      <div className="px-2.5 py-3.5 sm:p-6 md:p-8 max-w-2xl mx-auto space-y-5 md:space-y-6">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-6 md:p-8 shadow-sm relative overflow-hidden">
+          <div className="h-32 sm:h-36 bg-gradient-to-r from-indigo-500 via-indigo-600 to-emerald-400 -m-4 sm:-m-6 md:-m-8 mb-6 relative overflow-hidden group">
             {displayUser.coverUrl && (
-              <img src={displayUser.coverUrl} alt={t.profile.coverAlt} className="w-full h-full object-cover" />
+              <img
+                src={displayUser.coverUrl}
+                alt={t.profile.coverAlt}
+                onClick={() => displayUser.coverUrl && setLightboxMedia({ src: displayUser.coverUrl, alt: t.profile.coverAlt })}
+                className="w-full h-full object-cover cursor-zoom-in"
+              />
             )}
             {isMe && (
               <div className="absolute top-3 right-3 flex items-center gap-1.5">
                 {displayUser.coverUrl && (
                   <button
                     type="button"
-                    onClick={handleRemoveCover}
+                    disabled={isUpdatingMedia}
+                    onClick={(e) => { e.stopPropagation(); handleRemoveCover(); }}
                     title={t.profile.removeCoverTitle}
-                    className="px-2.5 py-1.5 rounded-xl bg-black/50 hover:bg-rose-600/90 backdrop-blur-md text-white text-[11px] font-bold flex items-center gap-1 transition cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-xl bg-black/50 hover:bg-rose-600/90 backdrop-blur-md text-white text-[11px] font-bold flex items-center gap-1 transition cursor-pointer disabled:opacity-50"
                   >
                     <RotateCcw className="w-3 h-3" />
                     <span>{t.profile.removeCoverBtn}</span>
@@ -239,8 +266,9 @@ export const ProfileView: React.FC<Props> = ({
                 )}
                 <button
                   type="button"
-                  onClick={() => coverInputRef.current?.click()}
-                  className="px-3 py-1.5 rounded-xl bg-black/45 hover:bg-black/65 backdrop-blur-md text-white text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer"
+                  disabled={isUpdatingMedia}
+                  onClick={(e) => { e.stopPropagation(); coverInputRef.current?.click(); }}
+                  className="px-3 py-1.5 rounded-xl bg-black/45 hover:bg-black/65 backdrop-blur-md text-white text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
                 >
                   <Camera className="w-3.5 h-3.5" />
                   <span>{t.profile.changeCoverBtn}</span>
@@ -268,17 +296,28 @@ export const ProfileView: React.FC<Props> = ({
 
           <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 -mt-14 mb-4 relative z-10">
             <div className="relative group">
-              <div className="w-24 h-24 rounded-2xl overflow-hidden ring-4 ring-white dark:ring-slate-900 shadow-xl bg-slate-100 dark:bg-slate-800">
+              <div
+                onClick={() => displayUser.avatar && setLightboxMedia({ src: displayUser.avatar, alt: displayUser.name })}
+                title={displayUser.avatar ? t.card.viewFullImg : undefined}
+                className={`w-24 h-24 rounded-2xl overflow-hidden ring-4 ring-white dark:ring-slate-900 shadow-xl bg-slate-100 dark:bg-slate-800 ${
+                  displayUser.avatar ? 'cursor-zoom-in' : ''
+                }`}
+              >
                 <Avatar src={displayUser.avatar} name={displayUser.name} className="w-full h-full text-2xl" />
               </div>
               {isMe && (
                 <button
-                  onClick={() => avatarInputRef.current?.click()}
+                  type="button"
+                  disabled={isUpdatingMedia}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    avatarInputRef.current?.click();
+                  }}
                   title={t.profile.changeAvatarTitle}
-                  className="absolute inset-0 bg-black/45 rounded-2xl flex flex-col items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                  aria-label={t.profile.changeAvatarTitle}
+                  className="absolute -bottom-1.5 -right-1.5 w-8 h-8 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg ring-2 ring-white dark:ring-slate-900 flex items-center justify-center transition cursor-pointer disabled:opacity-50"
                 >
-                  <Camera className="w-6 h-6 mb-1" />
-                  <span className="text-[10px] font-bold">{t.profile.adjustAvatar}</span>
+                  <Camera className="w-4 h-4" />
                 </button>
               )}
               <input
@@ -345,7 +384,7 @@ export const ProfileView: React.FC<Props> = ({
                   type="text"
                   value={editedName}
                   onChange={(e) => setEditedName(e.target.value)}
-                  className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-base md:text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
                 />
               </div>
 
@@ -357,7 +396,7 @@ export const ProfileView: React.FC<Props> = ({
                   rows={3}
                   value={editedBio}
                   onChange={(e) => setEditedBio(e.target.value)}
-                  className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs leading-relaxed text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 resize-none"
+                  className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-base md:text-xs leading-relaxed text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 resize-none"
                 />
               </div>
 
@@ -423,7 +462,7 @@ export const ProfileView: React.FC<Props> = ({
                 ) : (
                   <div className="flex items-center gap-2 text-xs">
                     <span className="text-rose-600 font-bold">{t.profile.confirmDeleteQ}</span>
-                    <button type="button" onClick={handleDeleteAccount} className="px-2.5 py-1 bg-rose-600 text-white rounded-lg font-bold cursor-pointer">
+                    <button type="button" disabled={isDeletingAccount} onClick={handleDeleteAccount} className="px-2.5 py-1 bg-rose-600 text-white rounded-lg font-bold cursor-pointer disabled:opacity-50">
                       {t.profile.confirmYes}
                     </button>
                     <button type="button" onClick={() => setConfirmDelete(false)} className="px-2.5 py-1 bg-slate-200 dark:bg-slate-700 rounded-lg font-bold cursor-pointer">
@@ -445,23 +484,23 @@ export const ProfileView: React.FC<Props> = ({
           ) : (
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-xl font-black text-slate-900 dark:text-white font-heading">{displayUser.name}</h2>
-                <span className="text-xs text-indigo-600 dark:text-indigo-300 font-semibold bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 rounded-md">
+                <h2 className="text-[21px] md:text-xl font-black text-slate-900 dark:text-white font-heading">{displayUser.name}</h2>
+                <span className="text-[13px] md:text-xs text-indigo-600 dark:text-indigo-300 font-semibold bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 rounded-md">
                   {displayUser.handle}
                 </span>
               </div>
-              <p className="mt-2 text-xs md:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p className="mt-2 text-[14.5px] md:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                 {displayUser.bio || t.profile.defaultBio}
               </p>
 
-              <div className="flex items-center gap-4 mt-3 text-xs text-slate-400 dark:text-slate-500">
+              <div className="flex items-center gap-4 mt-3 text-[13px] md:text-xs text-slate-400 dark:text-slate-500">
                 <span className="flex items-center gap-1">
                   <Calendar className="w-3.5 h-3.5" />
                   <span>{t.profile.joinedPrefix} {displayUser.joinedAt || '2026'}</span>
                 </span>
               </div>
 
-              <div className="mt-5 flex flex-wrap items-center gap-4 sm:gap-6 text-xs font-semibold text-slate-600 dark:text-slate-300 border-t border-slate-100 dark:border-slate-800 pt-4">
+              <div className="mt-5 flex flex-wrap items-center gap-3 sm:gap-6 text-[13.5px] md:text-xs font-semibold text-slate-600 dark:text-slate-300 border-t border-slate-100 dark:border-slate-800 pt-4">
                 <button
                   type="button"
                   onClick={() => openNetworkTab('following')}
@@ -539,7 +578,7 @@ export const ProfileView: React.FC<Props> = ({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 dark:border-slate-800 pb-3">
-          <h3 className="font-heading font-black text-sm text-slate-800 dark:text-slate-200">
+          <h3 className="font-heading font-black text-[15px] md:text-sm text-slate-800 dark:text-slate-200">
             {t.profile.thoughtsTitle} ({filteredPosts.length})
           </h3>
           <div className="flex flex-wrap gap-1.5">
@@ -547,7 +586,7 @@ export const ProfileView: React.FC<Props> = ({
               <button
                 key={f}
                 onClick={() => setFilter(f)}
-                className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+                className={`px-3 py-1.5 md:py-1 rounded-lg text-[13px] md:text-xs font-bold transition cursor-pointer ${
                   filter === f
                     ? 'bg-indigo-600 text-white'
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
@@ -598,6 +637,11 @@ export const ProfileView: React.FC<Props> = ({
         title={cropTarget === 'avatar' ? t.profile.cropAvatarTitle : t.profile.cropCoverTitle}
         onCancel={() => setCropFile(null)}
         onConfirm={handleCropConfirm}
+      />
+      <ImageLightboxModal
+        src={lightboxMedia?.src || null}
+        alt={lightboxMedia?.alt}
+        onClose={() => setLightboxMedia(null)}
       />
     </div>
   );

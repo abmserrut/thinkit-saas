@@ -23,7 +23,7 @@ async def _serialize_message(db: AsyncSession, m: DirectMessage) -> dict:
         ).first()
         if row:
             th, author = row
-            if not th.is_private or th.user_id in (m.sender_id, m.receiver_id):
+            if not th.is_archived and (not th.is_private or th.user_id in (m.sender_id, m.receiver_id)):
                 shared_preview = {
                     "id": str(th.id),
                     "originalThought": th.original_thought,
@@ -149,8 +149,8 @@ async def send_message(
         shared_th = (await db.execute(select(Thought).where(Thought.id == payload.shared_thought_id))).scalar_one_or_none()
         if not shared_th:
             raise HTTPException(status_code=404, detail="Pensamiento compartido no encontrado.")
-        if shared_th.is_private and shared_th.user_id != current_user.id:
-            raise HTTPException(status_code=403, detail="No puedes compartir un pensamiento privado de otro usuario.")
+        if shared_th.is_archived or (shared_th.is_private and shared_th.user_id != current_user.id):
+            raise HTTPException(status_code=403, detail="No puedes compartir un pensamiento privado o archivado.")
 
     msg = DirectMessage(
         sender_id=current_user.id,

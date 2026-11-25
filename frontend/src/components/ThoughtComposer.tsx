@@ -334,7 +334,7 @@ export const ThoughtComposer: React.FC<Props> = ({
 
   return (
     <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm transition-colors">
-      <form onSubmit={handlePublish} className="p-4 sm:p-5 space-y-3.5">
+      <form onSubmit={handlePublish} className="p-3.5 sm:p-5 space-y-3.5">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2.5 min-w-0">
             <Avatar src={currentUser?.avatar} name={currentUser?.name || 'T'} className="w-9 h-9 rounded-xl shrink-0 ring-2 ring-indigo-50 dark:ring-indigo-900/50" />
@@ -343,7 +343,7 @@ export const ThoughtComposer: React.FC<Props> = ({
                 type="button"
                 onClick={() => setIsPrivate(!isPrivate)}
                 title={isPrivate ? t.composer.privateTitle : t.composer.publicTitle}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold border transition cursor-pointer ${
+                className={`inline-flex items-center gap-1 px-2.5 py-1.5 md:py-1 rounded-xl text-xs md:text-[11px] font-bold border transition cursor-pointer ${
                   isPrivate
                     ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800'
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-700 hover:bg-slate-200/70 dark:hover:bg-slate-700'
@@ -358,7 +358,7 @@ export const ThoughtComposer: React.FC<Props> = ({
                   type="button"
                   onClick={() => setShowMoodMenu((v) => !v)}
                   title={t.composer.moodTitle}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/70 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 md:py-1 rounded-xl text-xs md:text-[11px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/70 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition cursor-pointer"
                 >
                   <span>{t.composer.moods[moodKey]}</span>
                   <ChevronDown className={`w-3 h-3 transition-transform ${showMoodMenu ? 'rotate-180' : ''}`} />
@@ -393,7 +393,7 @@ export const ThoughtComposer: React.FC<Props> = ({
           value={thoughtText}
           onChange={(e) => setThoughtText(e.target.value)}
           placeholder={t.composer.placeholder}
-          className="w-full bg-slate-50/70 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl p-3.5 text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition leading-relaxed resize-none"
+          className="w-full bg-slate-50/70 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl p-3.5 text-base md:text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition leading-relaxed resize-none"
         />
 
         {imagePreview && (
@@ -591,7 +591,7 @@ export const ThoughtComposer: React.FC<Props> = ({
               rows={4}
               value={synthesizedResult}
               onChange={(e) => setSynthesizedResult(e.target.value)}
-              className="w-full bg-slate-800/80 border border-slate-700 rounded-xl p-3 text-xs text-slate-100 leading-relaxed focus:outline-none focus:ring-1 focus:ring-emerald-400 resize-none"
+              className="w-full bg-slate-800/80 border border-slate-700 rounded-xl p-3 text-base md:text-xs text-slate-100 leading-relaxed focus:outline-none focus:ring-1 focus:ring-emerald-400 resize-none"
             />
           </div>
         )}
@@ -651,7 +651,7 @@ export const ThoughtComposer: React.FC<Props> = ({
                   rows={5}
                   value={focusDraft}
                   onChange={(e) => setFocusDraft(e.target.value)}
-                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-3 text-xs sm:text-sm text-slate-800 dark:text-slate-100 leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-3 text-base sm:text-sm text-slate-800 dark:text-slate-100 leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
                 />
               </div>
 
@@ -738,7 +738,7 @@ export const ThoughtComposer: React.FC<Props> = ({
               type="button"
               onClick={() => setShowAiPanel((v) => !v)}
               title={t.composer.aiToggleTitle}
-              className={`px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 transition cursor-pointer ${
+              className={`px-2.5 py-1.5 rounded-xl text-[13px] md:text-xs font-bold flex items-center gap-1 transition cursor-pointer ${
                 showAiPanel ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
@@ -751,7 +751,7 @@ export const ThoughtComposer: React.FC<Props> = ({
           <button
             type="submit"
             disabled={!thoughtText.trim() || isPublishing}
-            className="px-4 sm:px-5 py-2 bg-gradient-to-r from-indigo-600 to-emerald-500 hover:opacity-95 text-white font-extrabold text-xs sm:text-sm rounded-2xl shadow-md shadow-indigo-600/20 transition flex items-center gap-1.5 disabled:opacity-40 cursor-pointer shrink-0"
+            className="px-4 sm:px-5 py-2 bg-gradient-to-r from-indigo-600 to-emerald-500 hover:opacity-95 text-white font-extrabold text-[13.5px] sm:text-sm rounded-2xl shadow-md shadow-indigo-600/20 transition flex items-center gap-1.5 disabled:opacity-40 cursor-pointer shrink-0"
           >
             <span>{isPublishing ? t.composer.publishingBtn : t.composer.publishBtn}</span>
             <ArrowRight className="w-4 h-4" />

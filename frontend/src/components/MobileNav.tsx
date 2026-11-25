@@ -13,27 +13,31 @@ export const MobileNav: React.FC<Props> = ({ activeTab, onSelectTab, onComposeCl
   const { t } = useI18n();
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200/90 dark:border-slate-800 px-2 py-1.5 grid grid-cols-5 items-center select-none">
+    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200/90 dark:border-slate-800 px-1.5 pt-1.5 pb-[calc(0.45rem+env(safe-area-inset-bottom))] grid grid-cols-5 items-center select-none">
       <button
         type="button"
         onClick={() => onSelectTab('feed')}
-        className={`flex flex-col items-center justify-center gap-0.5 py-1 transition cursor-pointer ${
-          activeTab === 'feed' ? 'text-indigo-600 dark:text-indigo-400 font-bold' : 'text-slate-400 dark:text-slate-500'
+        className={`flex flex-col items-center justify-center gap-0.5 py-0.5 transition cursor-pointer ${
+          activeTab === 'feed' ? 'text-indigo-600 dark:text-indigo-400 font-bold' : 'text-slate-500 dark:text-slate-400 font-semibold'
         }`}
       >
-        <Compass className="w-5 h-5" />
-        <span className="text-[10px] leading-tight">{t.mobileNav.feed}</span>
+        <span className={`px-3.5 py-1 rounded-full transition ${activeTab === 'feed' ? 'bg-indigo-50 dark:bg-indigo-950/70' : ''}`}>
+          <Compass className={`w-[22px] h-[22px] ${activeTab === 'feed' ? 'stroke-[2.4]' : 'stroke-[1.9]'}`} />
+        </span>
+        <span className="text-[11px] leading-tight tracking-tight">{t.mobileNav.feed}</span>
       </button>
 
       <button
         type="button"
         onClick={() => onSelectTab('cruce-ia')}
-        className={`flex flex-col items-center justify-center gap-0.5 py-1 transition cursor-pointer ${
-          activeTab === 'cruce-ia' ? 'text-indigo-600 dark:text-indigo-400 font-bold' : 'text-slate-400 dark:text-slate-500'
+        className={`flex flex-col items-center justify-center gap-0.5 py-0.5 transition cursor-pointer ${
+          activeTab === 'cruce-ia' ? 'text-indigo-600 dark:text-indigo-400 font-bold' : 'text-slate-500 dark:text-slate-400 font-semibold'
         }`}
       >
-        <Sparkles className="w-5 h-5" />
-        <span className="text-[10px] leading-tight">{t.mobileNav.crosses}</span>
+        <span className={`px-3.5 py-1 rounded-full transition ${activeTab === 'cruce-ia' ? 'bg-indigo-50 dark:bg-indigo-950/70' : ''}`}>
+          <Sparkles className={`w-[22px] h-[22px] ${activeTab === 'cruce-ia' ? 'stroke-[2.4]' : 'stroke-[1.9]'}`} />
+        </span>
+        <span className="text-[11px] leading-tight tracking-tight">{t.mobileNav.crosses}</span>
       </button>
 
       <div className="flex justify-center">
@@ -41,32 +45,36 @@ export const MobileNav: React.FC<Props> = ({ activeTab, onSelectTab, onComposeCl
           type="button"
           onClick={onComposeClick}
           aria-label={t.sidebar.compose}
-          className="w-12 h-12 -mt-5 rounded-2xl bg-gradient-to-tr from-indigo-600 to-emerald-400 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 active:scale-95 transition-transform cursor-pointer"
+          className="w-[50px] h-[50px] -mt-5 rounded-2xl bg-gradient-to-tr from-indigo-600 to-emerald-400 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 active:scale-95 transition-transform cursor-pointer"
         >
-          <Plus className="w-6 h-6 stroke-[2.5]" />
+          <Plus className="w-[26px] h-[26px] stroke-[2.5]" />
         </button>
       </div>
 
       <button
         type="button"
         onClick={() => onSelectTab('cero-rollo')}
-        className={`flex flex-col items-center justify-center gap-0.5 py-1 transition cursor-pointer ${
-          activeTab === 'cero-rollo' ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-slate-400 dark:text-slate-500'
+        className={`flex flex-col items-center justify-center gap-0.5 py-0.5 transition cursor-pointer ${
+          activeTab === 'cero-rollo' ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-slate-500 dark:text-slate-400 font-semibold'
         }`}
       >
-        <ShieldCheck className="w-5 h-5" />
-        <span className="text-[10px] leading-tight">{t.mobileNav.zeroFluff}</span>
+        <span className={`px-3.5 py-1 rounded-full transition ${activeTab === 'cero-rollo' ? 'bg-emerald-50 dark:bg-emerald-950/70' : ''}`}>
+          <ShieldCheck className={`w-[22px] h-[22px] ${activeTab === 'cero-rollo' ? 'stroke-[2.4]' : 'stroke-[1.9]'}`} />
+        </span>
+        <span className="text-[11px] leading-tight tracking-tight">{t.mobileNav.zeroFluff}</span>
       </button>
 
       <button
         type="button"
         onClick={() => onSelectTab('daily')}
-        className={`flex flex-col items-center justify-center gap-0.5 py-1 transition cursor-pointer ${
-          activeTab === 'daily' ? 'text-indigo-600 dark:text-indigo-400 font-bold' : 'text-slate-400 dark:text-slate-500'
+        className={`flex flex-col items-center justify-center gap-0.5 py-0.5 transition cursor-pointer ${
+          activeTab === 'daily' ? 'text-indigo-600 dark:text-indigo-400 font-bold' : 'text-slate-500 dark:text-slate-400 font-semibold'
         }`}
       >
-        <BookOpen className="w-5 h-5" />
-        <span className="text-[10px] leading-tight">{t.mobileNav.daily}</span>
+        <span className={`px-3.5 py-1 rounded-full transition ${activeTab === 'daily' ? 'bg-indigo-50 dark:bg-indigo-950/70' : ''}`}>
+          <BookOpen className={`w-[22px] h-[22px] ${activeTab === 'daily' ? 'stroke-[2.4]' : 'stroke-[1.9]'}`} />
+        </span>
+        <span className="text-[11px] leading-tight tracking-tight">{t.mobileNav.daily}</span>
       </button>
     </nav>
   );

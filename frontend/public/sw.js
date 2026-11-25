@@ -1,4 +1,4 @@
-const CACHE_NAME = 'thinkit-pwa-v1';
+const CACHE_NAME = 'thinkit-pwa-v2';
 const SHELL_ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -17,16 +17,31 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin || url.pathname.startsWith('/api')) return;
+  if (
+    url.origin !== self.location.origin ||
+    url.pathname.startsWith('/api') ||
+    url.pathname.startsWith('/uploads')
+  ) {
+    return;
+  }
+
   event.respondWith(
-    fetch(req)
-      .then((res) => {
+    (async () => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      try {
+        const res = await fetch(req, { signal: controller.signal });
+        clearTimeout(timer);
         if (res && res.status === 200) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
         }
         return res;
-      })
-      .catch(() => caches.match(req))
+      } catch {
+        clearTimeout(timer);
+        const cached = await caches.match(req);
+        return cached || Response.error();
+      }
+    })()
   );
 });

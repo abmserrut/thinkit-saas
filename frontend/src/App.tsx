@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { ThinkerUser, ThoughtPost, IdeaDatasetItem, TrendItem, CrossType, AIOutputFormat } from './types';
 import { Logo } from './components/Logo';
 import { Avatar } from './components/Avatar';
@@ -30,6 +30,10 @@ export default function App() {
   const [zeroRolloPosts, setZeroRolloPosts] = useState<ThoughtPost[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isLoadingThoughts, setIsLoadingThoughts] = useState(false);
+  const pendingSparksRef = useRef<Set<string>>(new Set());
+  const pendingBouncesRef = useRef<Set<string>>(new Set());
+  const pendingFollowsRef = useRef<Set<string>>(new Set());
+  const pendingNeuronSparksRef = useRef<Set<string>>(new Set());
 
   const [activeTab, setActiveTab] = useState<AppTab>('feed');
   const [feedSubTab, setFeedSubTab] = useState<'para-ti' | 'siguiendo'>('para-ti');
@@ -169,6 +173,20 @@ export default function App() {
     loadAllData();
   }, []);
 
+  useEffect(() => {
+    const onUnauthorized = () => {
+      setCurrentUser(null);
+      setMyThoughts([]);
+      setFollowingPosts([]);
+      setUnreadCount(0);
+      setViewingProfile(null);
+      setActiveTab((prev) => (prev === 'profile' ? 'feed' : prev));
+      setIsAuthModalOpen(true);
+    };
+    window.addEventListener('thinkit:unauthorized', onUnauthorized);
+    return () => window.removeEventListener('thinkit:unauthorized', onUnauthorized);
+  }, []);
+
   const handleLogout = () => {
     ThinkItService.logout();
     setCurrentUser(null);
@@ -191,6 +209,8 @@ export default function App() {
       setIsAuthModalOpen(true);
       return;
     }
+    if (pendingSparksRef.current.has(postId)) return;
+    pendingSparksRef.current.add(postId);
     updateAllLists((list) =>
       list.map((p) => {
         if (p.id !== postId) return p;
@@ -202,6 +222,8 @@ export default function App() {
       await ThinkItService.toggleSpark(postId);
     } catch {
       loadAllData();
+    } finally {
+      pendingSparksRef.current.delete(postId);
     }
   };
 
@@ -210,6 +232,8 @@ export default function App() {
       setIsAuthModalOpen(true);
       return;
     }
+    if (pendingBouncesRef.current.has(postId)) return;
+    pendingBouncesRef.current.add(postId);
     updateAllLists((list) =>
       list.map((p) => {
         if (p.id !== postId) return p;
@@ -221,6 +245,8 @@ export default function App() {
       await ThinkItService.toggleBounce(postId);
     } catch {
       loadAllData();
+    } finally {
+      pendingBouncesRef.current.delete(postId);
     }
   };
 
@@ -240,19 +266,25 @@ export default function App() {
       setIsAuthModalOpen(true);
       return;
     }
-    const res = await ThinkItService.toggleNeuronSpark(neuronId);
-    updateAllLists((list) =>
-      list.map((p) =>
-        p.id === thoughtId
-          ? {
-              ...p,
-              comments: p.comments.map((c) =>
-                c.id === neuronId ? { ...c, hasSparked: res.sparked, sparksCount: res.sparksCount } : c,
-              ),
-            }
-          : p,
-      ),
-    );
+    if (pendingNeuronSparksRef.current.has(neuronId)) return;
+    pendingNeuronSparksRef.current.add(neuronId);
+    try {
+      const res = await ThinkItService.toggleNeuronSpark(neuronId);
+      updateAllLists((list) =>
+        list.map((p) =>
+          p.id === thoughtId
+            ? {
+                ...p,
+                comments: p.comments.map((c) =>
+                  c.id === neuronId ? { ...c, hasSparked: res.sparked, sparksCount: res.sparksCount } : c,
+                ),
+              }
+            : p,
+        ),
+      );
+    } finally {
+      pendingNeuronSparksRef.current.delete(neuronId);
+    }
   };
 
   const handleEditNeuron = async (thoughtId: string, neuronId: string, text: string) => {
@@ -301,6 +333,9 @@ export default function App() {
       setIsAuthModalOpen(true);
       return;
     }
+    if (pendingFollowsRef.current.has(userId)) return;
+    pendingFollowsRef.current.add(userId);
+    try {
     const prevWasFollowing =
       thinkers.find((th) => th.id === userId)?.isFollowing ??
       (viewingProfile?.id === userId ? viewingProfile.isFollowing : undefined);
@@ -344,6 +379,9 @@ export default function App() {
       ),
     );
     ThinkItService.getThoughts(false, { followingOnly: true }).then(setFollowingPosts).catch(() => {});
+    } finally {
+      pendingFollowsRef.current.delete(userId);
+    }
   };
 
   const handlePublishThought = async (payload: {
@@ -463,7 +501,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setIsAuthModalOpen(true)}
-                    className="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-1.5 cursor-pointer"
+                    className="px-3.5 py-2 md:py-1.5 rounded-xl text-[13px] md:text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-1.5 cursor-pointer"
                   >
                     <LogIn className="w-3.5 h-3.5" />
                     <span>{t.header.login}</span>
@@ -573,7 +611,7 @@ export default function App() {
               onThreadsUpdated={refreshUnread}
             />
           ) : activeTab === 'thinkers' ? (
-            <div className="p-6 md:p-8 space-y-6">
+            <div className="px-3.5 py-4 sm:p-6 md:p-8 space-y-5 md:space-y-6">
               <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
                 <div>
                   <h2 className="text-xl font-black font-heading text-slate-900 dark:text-white">
@@ -599,7 +637,7 @@ export default function App() {
                   value={thinkersSearch}
                   onChange={(e) => setThinkersSearch(e.target.value)}
                   placeholder={t.thinkersSection.searchPlaceholder}
-                  className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200/90 dark:border-slate-700 rounded-2xl pl-10 pr-9 py-2.5 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
+                  className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200/90 dark:border-slate-700 rounded-2xl pl-10 pr-9 py-2.5 text-base md:text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
                 />
                 {thinkersSearch && (
                   <button
@@ -653,11 +691,11 @@ export default function App() {
                         <div className="truncate flex-1 min-w-0">
                           <p
                             onClick={() => setViewingProfile(th)}
-                            className="font-black text-sm text-slate-800 dark:text-slate-100 truncate hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer"
+                            className="font-black text-base md:text-sm text-slate-800 dark:text-slate-100 truncate hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer"
                           >
                             {th.name}
                           </p>
-                          <p className="text-xs text-slate-400 truncate">{th.handle}</p>
+                          <p className="text-[13px] md:text-xs text-slate-400 truncate">{th.handle}</p>
                           {th.roleTag && (
                             <span className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-full font-semibold inline-block mt-0.5">
                               {th.roleTag}
@@ -666,9 +704,9 @@ export default function App() {
                         </div>
                       </div>
 
-                      <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">{th.bio}</p>
+                      <p className="text-[13.5px] md:text-xs text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">{th.bio}</p>
 
-                      <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
+                      <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-[13px] md:text-xs">
                         <span className="text-slate-400 font-medium">{th.followersCount} Thinkers</span>
                         <button
                           onClick={() => handleToggleFollow(th.id)}
@@ -690,8 +728,8 @@ export default function App() {
             </div>
           ) : (
             <div>
-              <div className="sticky top-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 px-6 py-3.5 z-20 flex items-center justify-between">
-                <div className="flex items-center gap-6 text-sm font-bold">
+              <div className="sticky top-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 px-4 md:px-6 py-3 md:py-3.5 z-20 flex items-center justify-between">
+                <div className="flex items-center gap-6 text-[15.5px] md:text-sm font-bold">
                   <button
                     onClick={() => { setFeedSubTab('para-ti'); setSearchQuery(''); }}
                     className={`pb-1 transition font-heading cursor-pointer ${
@@ -741,7 +779,7 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="lg:hidden px-4 pt-3 pb-1">
+              <div className="lg:hidden px-3 sm:px-4 pt-3 pb-1">
                 <div className="relative">
                   <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
@@ -749,7 +787,7 @@ export default function App() {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={t.feed.mobileSearchPlaceholder}
-                    className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200/90 dark:border-slate-700 rounded-2xl pl-10 pr-9 py-2 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
+                    className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200/90 dark:border-slate-700 rounded-2xl pl-10 pr-9 py-2.5 text-base md:text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
                   />
                   {searchQuery && (
                     <button
@@ -764,7 +802,7 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="p-4 md:p-6 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40">
+              <div className="px-2.5 py-3 sm:p-4 md:p-6 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40">
                 <ThoughtComposer
                   currentUser={currentUser}
                   thinkers={thinkers}
@@ -775,7 +813,7 @@ export default function App() {
                 />
               </div>
 
-              <div className="p-4 md:p-6 space-y-4">
+              <div className="px-2.5 py-3 sm:p-4 md:p-6 space-y-3.5 md:space-y-4">
                 {displayedPosts.length === 0 ? (
                   <div className="text-center py-16 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-8 space-y-3">
                     <Sparkles className="w-10 h-10 text-slate-300 dark:text-slate-700 mx-auto" />
@@ -932,7 +970,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => { setIsMobileMenuOpen(false); setViewingProfile(null); setActiveTab('profile'); }}
-                    className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                    className="w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                   >
                     <User className="w-4 h-4 text-indigo-500" />
                     <span>{t.nav.profile}</span>
@@ -941,7 +979,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => { setIsMobileMenuOpen(false); setIsAuthModalOpen(true); }}
-                    className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-bold bg-indigo-600 text-white cursor-pointer"
+                    className="w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-sm font-bold bg-indigo-600 text-white cursor-pointer"
                   >
                     <LogIn className="w-4 h-4" />
                     <span>{t.sidebar.login}</span>
@@ -951,7 +989,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => { setIsMobileMenuOpen(false); setViewingProfile(null); setActiveTab('thinkers'); }}
-                  className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  className="w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   <Users className="w-4 h-4 text-indigo-500" />
                   <span>{t.nav.thinkers}</span>
@@ -960,7 +998,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => { setIsMobileMenuOpen(false); setIsInviteModalOpen(true); }}
-                  className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  className="w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   <UserPlus className="w-4 h-4 text-emerald-500" />
                   <span>{t.drawer.inviteBtn}</span>
@@ -969,7 +1007,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => { setIsMobileMenuOpen(false); setIsTourOpen(true); }}
-                  className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  className="w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   <HelpCircle className="w-4 h-4 text-indigo-500" />
                   <span>{t.sidebar.tour}</span>
@@ -987,7 +1025,7 @@ export default function App() {
                           setShowAppleInstallHint((v) => !v);
                         }
                       }}
-                      className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 cursor-pointer"
+                      className="w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-sm font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 cursor-pointer"
                     >
                       <Download className="w-4 h-4" />
                       <span>{t.drawer.installApp}</span>
@@ -1005,7 +1043,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={toggleLang}
-                  className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-2xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer"
+                  className="flex items-center justify-center gap-1.5 px-3 py-3 rounded-2xl text-sm font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer"
                 >
                   <Globe className="w-3.5 h-3.5 text-indigo-500" />
                   <span>{lang.toUpperCase()}</span>
@@ -1013,7 +1051,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={toggleTheme}
-                  className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-2xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer"
+                  className="flex items-center justify-center gap-1.5 px-3 py-3 rounded-2xl text-sm font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer"
                 >
                   {isDark ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-indigo-500" />}
                   <span>{isDark ? 'Light' : 'Dark'}</span>
@@ -1025,7 +1063,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => { setIsMobileMenuOpen(false); handleLogout(); }}
-                className="w-full mt-4 flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200/80 dark:border-rose-900/60 cursor-pointer"
+                className="w-full mt-4 flex items-center justify-center gap-2 px-4 py-3 rounded-2xl text-sm font-bold bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200/80 dark:border-rose-900/60 cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
                 <span>{t.sidebar.logout}</span>
