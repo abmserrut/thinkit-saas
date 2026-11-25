@@ -1,9 +1,5 @@
 <div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset=".github/assets/hero-light.svg" />
-    <img src=".github/assets/hero-dark.svg" alt="Think it — The way you think" width="100%" />
-  </picture>
+  <img src=".github/assets/hero-dark.svg" alt="Think it — The way you think" width="100%" />
 
   <br/><br/>
 
