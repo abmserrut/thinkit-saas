@@ -34,7 +34,7 @@
 </div>
 
 <br/>
-<p align="center"><img src=".github/assets/divider-thinkit.svg" width="100%" height="6" alt="Think it gradient divider" /></p>
+<p align="center"><img src=".github/assets/divider-thinkit.svg" width="100%" height="4" alt="Think it gradient divider" /></p>
 <br/>
 
 ## <a id="vision-general"></a>🧠 Visión General
@@ -45,7 +45,7 @@
 > **Think it** (*"The way you think"*) convierte reflexiones cotidianas en claridad mental: sin ruido, sin algoritmos adictivos y con una IA cercana entrenada específicamente para pensar contigo.
 
 <br/>
-<p align="center"><img src=".github/assets/divider-thinkit.svg" width="100%" height="6" alt="Think it gradient divider" /></p>
+<p align="center"><img src=".github/assets/divider-thinkit.svg" width="100%" height="4" alt="Think it gradient divider" /></p>
 <br/>
 
 ## <a id="capturas"></a>📸 Capturas de Pantalla
@@ -59,7 +59,7 @@
 <p align="center"><sub><strong>Tour automático (1 → 6):</strong> Feed Social · Multimedia &amp; Cruces · PWA Móvil Modo Claro · Espacio Cero Rollo · Daily Think Privado · Mis Thinkers</sub></p>
 
 <br/>
-<p align="center"><img src=".github/assets/divider-thinkit.svg" width="100%" height="6" alt="Think it gradient divider" /></p>
+<p align="center"><img src=".github/assets/divider-thinkit.svg" width="100%" height="4" alt="Think it gradient divider" /></p>
 
 <br/>
 
@@ -85,7 +85,7 @@ En el corazón de la app vive el ciclo de 5 pasos con los estados de ánimo, emo
 > **Emojis integrados en el compositor, comentarios e Inbox:** `😂` `❤️` `🤔` `🤯` `🔥` `✨` `💯` `🧠` `💡` `⚡` `🎯` `🛡️` `⚖️` `🌱` `🧘` `💭` `🚀` `👀` `🫶`
 
 <br/>
-<p align="center"><img src=".github/assets/divider-thinkit.svg" width="100%" height="6" alt="Think it gradient divider" /></p>
+<p align="center"><img src=".github/assets/divider-thinkit.svg" width="100%" height="4" alt="Think it gradient divider" /></p>
 <br/>
 
 ## <a id="personaliza-perfil"></a>🎭 Personaliza tu Perfil: Tu Foto o Avatars de Marca
@@ -107,7 +107,7 @@ En el corazón de la app vive el ciclo de 5 pasos con los estados de ánimo, emo
 </div>
 
 <br/>
-<p align="center"><img src=".github/assets/divider-thinkit.svg" width="100%" height="6" alt="Think it gradient divider" /></p>
+<p align="center"><img src=".github/assets/divider-thinkit.svg" width="100%" height="4" alt="Think it gradient divider" /></p>
 <br/>
 
 ## <a id="instalar-app"></a>📲 Sitio Web Oficial &amp; Versión App (PWA)
@@ -134,7 +134,7 @@ En el corazón de la app vive el ciclo de 5 pasos con los estados de ánimo, emo
 </details>
 
 <br/>
-<p align="center"><img src=".github/assets/divider-thinkit.svg" width="100%" height="6" alt="Think it gradient divider" /></p>
+<p align="center"><img src=".github/assets/divider-thinkit.svg" width="100%" height="4" alt="Think it gradient divider" /></p>
 <br/>
 
 ## <a id="tech-stack"></a>🛠️ Tech Stack
@@ -194,7 +194,7 @@ En el corazón de la app vive el ciclo de 5 pasos con los estados de ánimo, emo
 </details>
 
 <br/>
-<p align="center"><img src=".github/assets/divider-thinkit.svg" width="100%" height="6" alt="Think it gradient divider" /></p>
+<p align="center"><img src=".github/assets/divider-thinkit.svg" width="100%" height="4" alt="Think it gradient divider" /></p>
 <br/>
 
 ## <a id="arquitectura"></a>🏗️ Arquitectura
@@ -222,7 +222,7 @@ En el corazón de la app vive el ciclo de 5 pasos con los estados de ánimo, emo
 ```
 
 <br/>
-<p align="center"><img src=".github/assets/divider-thinkit.svg" width="100%" height="6" alt="Think it gradient divider" /></p>
+<p align="center"><img src=".github/assets/divider-thinkit.svg" width="100%" height="4" alt="Think it gradient divider" /></p>
 <br/>
 
 ## <a id="funcionalidades"></a>⚡ Funcionalidades
@@ -249,7 +249,7 @@ En el corazón de la app vive el ciclo de 5 pasos con los estados de ánimo, emo
 </details>
 
 <br/>
-<p align="center"><img src=".github/assets/divider-thinkit.svg" width="100%" height="6" alt="Think it gradient divider" /></p>
+<p align="center"><img src=".github/assets/divider-thinkit.svg" width="100%" height="4" alt="Think it gradient divider" /></p>
 <br/>
 
 ## <a id="estructura-del-repositorio"></a>📁 Estructura del Repositorio
@@ -267,7 +267,7 @@ thinkit-saas/
 ```
 
 <br/>
-<p align="center"><img src=".github/assets/divider-thinkit.svg" width="100%" height="6" alt="Think it gradient divider" /></p>
+<p align="center"><img src=".github/assets/divider-thinkit.svg" width="100%" height="4" alt="Think it gradient divider" /></p>
 <br/>
 
 ## <a id="desarrollo-local"></a>💻 Desarrollo Local
@@ -308,7 +308,7 @@ npx tsc --noEmit && npm run build
 </details>
 
 <br/>
-<p align="center"><img src=".github/assets/divider-thinkit.svg" width="100%" height="6" alt="Think it gradient divider" /></p>
+<p align="center"><img src=".github/assets/divider-thinkit.svg" width="100%" height="4" alt="Think it gradient divider" /></p>
 <br/>
 
 <div align="center">
