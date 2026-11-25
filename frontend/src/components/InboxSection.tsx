@@ -103,14 +103,14 @@ export const InboxSection: React.FC<Props> = ({ currentUser, onOpenAuthModal, on
   }
 
   return (
-    <div className="h-[calc(100dvh-116px)] md:h-screen flex flex-col md:flex-row bg-white dark:bg-slate-900">
+    <div className="h-[calc(100dvh-124px)] md:h-screen flex flex-col md:flex-row bg-white dark:bg-slate-900">
       <div
         className={`${
           mobileShowChat ? 'hidden md:block' : 'block'
         } w-full md:w-72 lg:w-80 md:border-r [scrollbar-width:thin] border-slate-200 dark:border-slate-800 p-4 space-y-3 overflow-y-auto flex-1 md:flex-none`}
       >
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-black font-heading text-slate-900 dark:text-white">{t.inbox.title}</h3>
+          <h3 className="text-lg md:text-sm font-black font-heading text-slate-900 dark:text-white">{t.inbox.title}</h3>
           <button
             onClick={handleRefresh}
             disabled={refreshing}
@@ -120,41 +120,49 @@ export const InboxSection: React.FC<Props> = ({ currentUser, onOpenAuthModal, on
             <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
           </button>
         </div>
-        {threads.length === 0 ? (
-          <p className="text-xs text-slate-400 py-4">{t.inbox.noThinkers}</p>
-        ) : (
+        {(() => {
+          const cleanThreads = threads.filter((th) => {
+            const cname = (th.user.name || '').trim().toLowerCase();
+            const chandle = (th.user.handle || '').trim().toLowerCase();
+            return cname !== '' && cname !== 'string' && chandle !== '@string' && chandle !== 'string';
+          });
+          if (cleanThreads.length === 0) {
+            return <p className="text-sm md:text-xs text-slate-400 py-4">{t.inbox.noThinkers}</p>;
+          }
+          return (
           <div className="space-y-1.5">
-            {threads.map((th) => (
+            {cleanThreads.map((th) => (
               <button
                 key={th.user.id}
                 onClick={() => {
                   setSelectedUser(th.user);
                   setMobileShowChat(true);
                 }}
-                className={`w-full flex items-center gap-3 p-2.5 rounded-2xl text-left transition cursor-pointer ${
+                className={`w-full flex items-center gap-3 p-3 md:p-2.5 rounded-2xl text-left transition cursor-pointer ${
                   selectedUser?.id === th.user.id
                     ? 'bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800'
                     : 'hover:bg-slate-50 dark:hover:bg-slate-800/60 border border-transparent'
                 }`}
               >
                 <div className="relative shrink-0">
-                  <Avatar src={th.user.avatar} name={th.user.name} className="w-10 h-10 rounded-xl" />
+                  <Avatar src={th.user.avatar} name={th.user.name} className="w-12 h-12 md:w-10 md:h-10 rounded-2xl md:rounded-xl" />
                   {th.unreadCount > 0 && (
-                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-indigo-600 text-white text-[9px] font-black flex items-center justify-center">
+                    <span className="absolute -top-1 -right-1 w-5 h-5 md:w-4 md:h-4 rounded-full bg-indigo-600 text-white text-[10px] md:text-[9px] font-black flex items-center justify-center">
                       {th.unreadCount}
                     </span>
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold text-slate-900 dark:text-white truncate">{th.user.name}</p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                  <p className="text-[15.5px] md:text-xs font-bold text-slate-900 dark:text-white truncate">{th.user.name}</p>
+                  <p className="text-[13.5px] md:text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5 md:mt-0">
                     {th.lastMessage || th.user.handle}
                   </p>
                 </div>
               </button>
             ))}
           </div>
-        )}
+          );
+        })()}
       </div>
 
       <div className={`${mobileShowChat ? 'flex' : 'hidden md:flex'} flex-1 flex-col bg-slate-50/50 dark:bg-slate-950/40 min-h-0`}>
@@ -169,10 +177,10 @@ export const InboxSection: React.FC<Props> = ({ currentUser, onOpenAuthModal, on
               >
                 <ArrowLeft className="w-4 h-4" />
               </button>
-              <Avatar src={selectedUser.avatar} name={selectedUser.name} className="w-9 h-9 rounded-xl" />
+              <Avatar src={selectedUser.avatar} name={selectedUser.name} className="w-10 h-10 md:w-9 md:h-9 rounded-xl" />
               <div className="min-w-0">
-                <p className="text-sm font-black text-slate-900 dark:text-white truncate">{selectedUser.name}</p>
-                <p className="text-[11px] text-slate-400 truncate">{selectedUser.handle}</p>
+                <p className="text-base md:text-sm font-black text-slate-900 dark:text-white truncate">{selectedUser.name}</p>
+                <p className="text-[13px] md:text-[11px] text-slate-400 truncate">{selectedUser.handle}</p>
               </div>
             </div>
 
@@ -188,7 +196,7 @@ export const InboxSection: React.FC<Props> = ({ currentUser, onOpenAuthModal, on
                   return (
                     <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
                       <div
-                        className={`max-w-[82%] sm:max-w-[75%] rounded-2xl px-4 py-2.5 text-xs space-y-2 ${
+                        className={`max-w-[84%] sm:max-w-[75%] rounded-2xl px-4 py-2.5 text-[15px] md:text-xs space-y-2 ${
                           mine
                             ? 'bg-indigo-600 text-white'
                             : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100'
@@ -196,7 +204,7 @@ export const InboxSection: React.FC<Props> = ({ currentUser, onOpenAuthModal, on
                       >
                         {m.sharedThought && (
                           <div
-                            className={`p-2.5 rounded-xl text-[11px] border ${
+                            className={`p-2.5 rounded-xl text-[13.5px] md:text-[11px] border ${
                               mine
                                 ? 'bg-indigo-500/40 border-indigo-400/50 text-white'
                                 : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
@@ -224,12 +232,12 @@ export const InboxSection: React.FC<Props> = ({ currentUser, onOpenAuthModal, on
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 placeholder={`${t.inbox.placeholderPrefix} ${selectedUser.name}...`}
-                className="flex-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                className="flex-1 min-w-0 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-base md:text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
               />
               <button
                 type="submit"
                 disabled={sending || !text.trim()}
-                className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 disabled:opacity-40 cursor-pointer shrink-0"
+                className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-[13.5px] md:text-xs font-bold flex items-center gap-1.5 disabled:opacity-40 cursor-pointer shrink-0"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">{t.daily.send}</span>

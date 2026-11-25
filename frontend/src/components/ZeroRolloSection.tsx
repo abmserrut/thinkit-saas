@@ -100,7 +100,7 @@ export const ZeroRolloSection: React.FC<Props> = ({
   };
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 max-w-2xl mx-auto space-y-6">
+    <div className="px-2.5 py-3.5 sm:p-6 md:p-8 max-w-2xl mx-auto space-y-5 md:space-y-6">
       <div className="bg-gradient-to-br from-emerald-950 via-slate-900 to-teal-950 text-white rounded-3xl p-6 md:p-8 shadow-xl relative overflow-hidden">
         <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none" />
         <div className="relative z-10 space-y-2.5">
@@ -109,13 +109,13 @@ export const ZeroRolloSection: React.FC<Props> = ({
             <span>{t.zeroRollo.badge}</span>
           </div>
           <h2 className="text-xl sm:text-2xl font-black font-heading tracking-tight">{t.zeroRollo.title}</h2>
-          <p className="text-xs md:text-sm text-slate-300 leading-relaxed max-w-lg">{t.zeroRollo.subtitle}</p>
+          <p className="text-[14px] md:text-sm text-slate-300 leading-relaxed max-w-lg">{t.zeroRollo.subtitle}</p>
         </div>
       </div>
 
       <form onSubmit={handleSubmit} className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-4 sm:p-5 shadow-sm space-y-3.5">
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <span className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+          <span className="text-[14px] md:text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
             <Sparkles className="w-4 h-4 text-emerald-500 shrink-0" />
             <span>{t.zeroRollo.promptLabel}</span>
           </span>
@@ -123,7 +123,7 @@ export const ZeroRolloSection: React.FC<Props> = ({
             type="button"
             onClick={() => setIsAnonymous(!isAnonymous)}
             title={t.zeroRollo.anonTitle}
-            className={`px-2.5 py-1 rounded-xl text-[11px] font-bold flex items-center gap-1.5 border transition cursor-pointer ${
+            className={`px-3 py-1.5 md:px-2.5 md:py-1 rounded-xl text-[13px] md:text-[11px] font-bold flex items-center gap-1.5 border transition cursor-pointer ${
               isAnonymous
                 ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
                 : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
@@ -140,7 +140,7 @@ export const ZeroRolloSection: React.FC<Props> = ({
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={t.zeroRollo.placeholder}
-          className="w-full bg-slate-50/70 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 rounded-2xl p-3.5 text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 resize-none"
+          className="w-full bg-slate-50/70 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 rounded-2xl p-3.5 text-base md:text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 resize-none"
         />
 
         <div className="flex items-center justify-between gap-2 pt-1">
@@ -148,7 +148,7 @@ export const ZeroRolloSection: React.FC<Props> = ({
           <button
             type="submit"
             disabled={!text.trim() || isPublishing}
-            className="px-4 sm:px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm rounded-2xl shadow-md shadow-emerald-600/20 transition flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
+            className="px-4 sm:px-5 py-2.5 sm:py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[14px] sm:text-sm rounded-2xl shadow-md shadow-emerald-600/20 transition flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
           >
             <span>{isPublishing ? t.zeroRollo.publishingBtn : t.zeroRollo.publishBtn}</span>
             <ArrowRight className="w-4 h-4" />
