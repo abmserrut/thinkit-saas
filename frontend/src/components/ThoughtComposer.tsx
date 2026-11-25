@@ -569,7 +569,7 @@ export const ThoughtComposer: React.FC<Props> = ({
                     <Sparkles className="w-3.5 h-3.5 text-emerald-300" />
                     <span>{synthesizedResult ? t.composer.aiReBtn : t.composer.aiBtn}</span>
                   </button>
-                  <div className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 bottom-full mb-2 w-64 sm:w-72 p-2.5 rounded-xl bg-slate-900 dark:bg-slate-950 text-slate-100 text-[11px] leading-snug shadow-xl border border-slate-700 z-30">
+                  <div className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 bottom-full mb-2 w-64 max-w-[calc(100vw-3rem)] sm:w-72 p-2.5 rounded-xl bg-slate-900 dark:bg-slate-950 text-slate-100 text-[11px] leading-snug shadow-xl border border-slate-700 z-30">
                     {t.composer.aiTooltip}
                   </div>
                 </div>

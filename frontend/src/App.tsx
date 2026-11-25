@@ -434,7 +434,7 @@ export default function App() {
   const privatePosts = myThoughts.filter((p) => p.isPrivate && !p.isArchived);
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 selection:bg-indigo-500 selection:text-white transition-colors duration-200">
+    <div className="min-h-screen w-full overflow-x-clip bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 selection:bg-indigo-500 selection:text-white transition-colors duration-200">
       <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-12 min-h-screen">
         <Sidebar
           currentUser={currentUser}

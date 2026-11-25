@@ -179,7 +179,7 @@ export const ThoughtCard: React.FC<Props> = ({
   };
 
   return (
-    <article className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-3xl p-4 sm:p-5 md:p-6 shadow-sm hover:shadow-md transition-all duration-200 space-y-3.5 md:space-y-4">
+    <article className="min-w-0 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-3xl p-4 sm:p-5 md:p-6 shadow-sm hover:shadow-md transition-all duration-200 space-y-3.5 md:space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div
           onClick={() => !post.isAnonymous && onOpenProfile(post.author)}
@@ -404,7 +404,7 @@ export const ThoughtCard: React.FC<Props> = ({
               <span>{t.card.crossedWith} {post.crossedWith.sourceName}</span>
             </span>
           </div>
-          <p className="text-[13.5px] md:text-xs text-slate-600 dark:text-slate-300 italic leading-relaxed pl-2 border-l-2 border-indigo-300 dark:border-indigo-500">
+          <p className="text-[13.5px] md:text-xs text-slate-600 dark:text-slate-300 italic leading-relaxed pl-2 border-l-2 border-indigo-300 dark:border-indigo-500 break-words">
             "{post.crossedWith.thoughtText}"
           </p>
         </div>
@@ -443,20 +443,20 @@ export const ThoughtCard: React.FC<Props> = ({
               {copiedAi ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
             </button>
           </div>
-          <p className="text-[14px] md:text-sm text-slate-200 whitespace-pre-line leading-relaxed font-normal">
+          <p className="text-[14px] md:text-sm text-slate-200 whitespace-pre-line leading-relaxed font-normal break-words">
             {post.aiSynthesizedOutput}
           </p>
         </div>
       )}
 
-      <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-slate-500 dark:text-slate-400 text-[13px] md:text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-x-1 gap-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800 text-slate-500 dark:text-slate-400 text-[12.5px] sm:text-[13px] md:text-xs">
         <div
           className="relative flex items-center gap-1.5"
           onMouseLeave={() => setShowSparkersPopover(false)}
         >
           <button
             onClick={handleSparkClick}
-            className={`flex items-center gap-1.5 py-1.5 px-2.5 rounded-xl transition font-bold cursor-pointer ${
+            className={`flex items-center gap-1 sm:gap-1.5 py-1.5 px-2 sm:px-2.5 rounded-xl transition font-bold cursor-pointer whitespace-nowrap ${
               post.hasSparked
                 ? 'text-rose-500 bg-rose-50 dark:bg-rose-950/50'
                 : 'hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -532,7 +532,7 @@ export const ThoughtCard: React.FC<Props> = ({
 
         <button
           onClick={() => setShowComments(!showComments)}
-          className={`flex items-center gap-1.5 py-1.5 px-2.5 rounded-xl transition font-bold cursor-pointer ${
+          className={`flex items-center gap-1 sm:gap-1.5 py-1.5 px-2 sm:px-2.5 rounded-xl transition font-bold cursor-pointer whitespace-nowrap ${
             showComments || post.comments.length > 0
               ? 'text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40'
               : 'hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -544,7 +544,7 @@ export const ThoughtCard: React.FC<Props> = ({
 
         <button
           onClick={() => onBounce(post.id)}
-          className={`flex items-center gap-1.5 py-1.5 px-2.5 rounded-xl transition font-bold cursor-pointer ${
+          className={`flex items-center gap-1 sm:gap-1.5 py-1.5 px-2 sm:px-2.5 rounded-xl transition font-bold cursor-pointer whitespace-nowrap ${
             post.hasBounced
               ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50'
               : 'hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-slate-800'
