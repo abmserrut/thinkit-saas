@@ -46,78 +46,57 @@
 <p align="center"><img src=".github/assets/divider-thinkit.svg" width="100%" height="6" alt="Think it gradient divider" /></p>
 <br/>
 
-## <a id="capturas"></a>📸 Capturas de Pantalla (Vista 1 a 1)
+## <a id="capturas"></a>📸 Capturas de Pantalla
 
 <br/>
 
 > [!TIP]
-> Selecciona cualquiera de las tarjetas para **desplegar cada pantalla a tamaño completo** (haz clic sobre cualquier captura para ampliarla aún más en GitHub).
+> Desliza horizontalmente hacia la derecha para recorrer las **6 pantallas reales** de Think it una a una *(haz clic en cualquier captura si deseas abrirla en pantalla completa)*.
 
 <br/>
 
-<details open>
-<summary><strong>1 / 6 · 🌊 Feed Social Principal (Desktop · Modo Oscuro)</strong></summary>
-<br/>
-<p align="center">
-  <img src=".github/assets/screenshots/01-feed-desktop-es.png" alt="Feed principal en español — Para Ti y Siguiendo" width="880" />
-</p>
-<p align="center"><sub>Pestañas <strong>Para Ti / Siguiendo</strong> sincronizadas en vivo, barra de búsqueda y tarjetas con etiquetas de ánimo y síntesis IA.</sub></p>
-</details>
-
-<br/>
-
-<details>
-<summary><strong>2 / 6 · 🖼️ Publicaciones Multimedia &amp; Cruces (Desktop · Modo Oscuro)</strong></summary>
-<br/>
-<p align="center">
-  <img src=".github/assets/screenshots/02-feed-imagen-y-cruce.png" alt="Publicación con imagen adjunta y cruces" width="880" />
-</p>
-<p align="center"><sub>Soporte para imágenes recortadas y optimizadas en WebP sin metadatos EXIF + Lightbox interactivo con zoom.</sub></p>
-</details>
-
-<br/>
-
-<details>
-<summary><strong>3 / 6 · 📱 App Móvil / PWA con Cruce IA — Critical Contrast (Modo Claro)</strong></summary>
-<br/>
-<p align="center">
-  <img src=".github/assets/screenshots/03-cruce-ia-mobile-light.png" alt="Versión Móvil PWA en Modo Claro con Cruce IA Critical Contrast" width="880" />
-</p>
-<p align="center"><sub>Experiencia móvil bilingüe (EN/ES) con menú inferior nativo y formato <strong>Contraste Crítico</strong> para desafiar puntos ciegos.</sub></p>
-</details>
-
-<br/>
-
-<details>
-<summary><strong>4 / 6 · 🛡️ Espacio Cero Rollo — Desahogo Anónimo (Desktop · Modo Oscuro)</strong></summary>
-<br/>
-<p align="center">
-  <img src=".github/assets/screenshots/04-espacio-cero-rollo.png" alt="Espacio Cero Rollo — Muro anónimo directo" width="880" />
-</p>
-<p align="center"><sub>Espacio directo sin filtros ni métricas de vanidad: publica con identidad oculta y recibe un <strong>Paso Realista</strong> al instante.</sub></p>
-</details>
-
-<br/>
-
-<details>
-<summary><strong>5 / 6 · 📓 Daily Think — Diario 100% Privado (Desktop · Modo Oscuro)</strong></summary>
-<br/>
-<p align="center">
-  <img src=".github/assets/screenshots/05-daily-think-privado.png" alt="Daily Think — Diario privado con energía y estado de ánimo" width="880" />
-</p>
-<p align="center"><sub>Registro personal con nivel de energía (1–10), estado de ánimo, frase de cierre y promoción opcional de notas al feed público.</sub></p>
-</details>
-
-<br/>
-
-<details>
-<summary><strong>6 / 6 · 🧠 Mis Thinkers &amp; Mentes Aliadas (Desktop · Modo Oscuro)</strong></summary>
-<br/>
-<p align="center">
-  <img src=".github/assets/screenshots/06-thinkers-directorio.png" alt="Directorio de Thinkers y Mentes Aliadas" width="880" />
-</p>
-<p align="center"><sub>Directorio vivo de pensadores con búsqueda instantánea, conexiones mutuas e invitaciones directas.</sub></p>
-</details>
+<table>
+  <tr>
+    <th align="center" width="720">1 / 6 · 🌊 Feed Social (Desktop · Modo Oscuro)</th>
+    <th align="center" width="720">2 / 6 · 🖼️ Multimedia &amp; Cruces</th>
+    <th align="center" width="720">3 / 6 · 📱 PWA Móvil · Critical Contrast (Modo Claro)</th>
+    <th align="center" width="720">4 / 6 · 🛡️ Espacio Cero Rollo (Anónimo)</th>
+    <th align="center" width="720">5 / 6 · 📓 Daily Think (100% Privado)</th>
+    <th align="center" width="720">6 / 6 · 🧠 Mis Thinkers &amp; Mentes Aliadas</th>
+  </tr>
+  <tr>
+    <td align="center" width="720" valign="top">
+      <img src=".github/assets/screenshots/01-feed-desktop-es.png" alt="Feed principal en español — Para Ti y Siguiendo" width="700" height="394" />
+      <br/>
+      <sub>Pestañas <strong>Para Ti / Siguiendo</strong> en vivo, buscador y síntesis IA.</sub>
+    </td>
+    <td align="center" width="720" valign="top">
+      <img src=".github/assets/screenshots/02-feed-imagen-y-cruce.png" alt="Publicación con imagen adjunta y cruces" width="700" height="394" />
+      <br/>
+      <sub>Imágenes optimizadas en WebP sin EXIF y Lightbox con zoom.</sub>
+    </td>
+    <td align="center" width="720" valign="top">
+      <img src=".github/assets/screenshots/03-cruce-ia-mobile-light.png" alt="Versión Móvil PWA en Modo Claro con Cruce IA Critical Contrast" width="700" height="419" />
+      <br/>
+      <sub>App móvil bilingüe con barra inferior y formato <strong>Contraste Crítico</strong>.</sub>
+    </td>
+    <td align="center" width="720" valign="top">
+      <img src=".github/assets/screenshots/04-espacio-cero-rollo.png" alt="Espacio Cero Rollo — Muro anónimo directo" width="700" height="394" />
+      <br/>
+      <sub>Desahogo anónimo sin métricas de vanidad y <strong>Paso Realista</strong> IA.</sub>
+    </td>
+    <td align="center" width="720" valign="top">
+      <img src=".github/assets/screenshots/05-daily-think-privado.png" alt="Daily Think — Diario privado con energía y estado de ánimo" width="700" height="394" />
+      <br/>
+      <sub>Registro diario privado con nivel de energía (1–10) y frase de cierre.</sub>
+    </td>
+    <td align="center" width="720" valign="top">
+      <img src=".github/assets/screenshots/06-thinkers-directorio.png" alt="Directorio de Thinkers y Mentes Aliadas" width="700" height="394" />
+      <br/>
+      <sub>Directorio vivo de pensadores con búsqueda e invitaciones directas.</sub>
+    </td>
+  </tr>
+</table>
 
 <br/>
 <p align="center"><img src=".github/assets/divider-thinkit.svg" width="100%" height="6" alt="Think it gradient divider" /></p>
