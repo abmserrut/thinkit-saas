@@ -22,26 +22,47 @@ export const InboxSection: React.FC<Props> = ({ currentUser, onOpenAuthModal, on
   const [sending, setSending] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const activeUserIdRef = useRef<string>(currentUser?.id ?? '');
+  const activeConvKeyRef = useRef<string>('');
+  activeUserIdRef.current = currentUser?.id ?? '';
 
   const loadThreads = async () => {
-    if (!currentUser) return;
+    const reqUserId = currentUser?.id;
+    if (!reqUserId) return;
     const rows = await ThinkItService.getInboxThreads().catch(() => []);
+    if (activeUserIdRef.current !== reqUserId) return;
     setThreads(rows);
     if (!selectedUser && rows.length > 0) setSelectedUser(rows[0].user);
   };
 
   const loadConversation = async (userId: string) => {
+    const reqUserId = currentUser?.id;
+    if (!reqUserId) return;
+    const convKey = `${reqUserId}:${userId}`;
+    activeConvKeyRef.current = convKey;
     const msgs = await ThinkItService.getConversation(userId).catch(() => []);
+    if (activeUserIdRef.current !== reqUserId || activeConvKeyRef.current !== convKey) return;
     setMessages(msgs);
     onThreadsUpdated();
   };
 
   useEffect(() => {
+    activeConvKeyRef.current = '';
+    setMessages([]);
+    setSelectedUser(null);
+    if (!currentUser) {
+      setThreads([]);
+      return;
+    }
     loadThreads();
   }, [currentUser?.id]);
 
   useEffect(() => {
-    if (!currentUser || !selectedUser) return;
+    if (!currentUser || !selectedUser) {
+      activeConvKeyRef.current = '';
+      setMessages([]);
+      return;
+    }
     loadConversation(selectedUser.id);
   }, [currentUser?.id, selectedUser?.id]);
 

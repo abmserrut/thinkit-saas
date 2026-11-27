@@ -133,7 +133,10 @@ export default function App() {
     setUnreadCount(threads.reduce((acc, t) => acc + t.unreadCount, 0));
   };
 
+  const loadEpochRef = useRef(0);
+
   const loadAllData = async () => {
+    const epoch = ++loadEpochRef.current;
     setIsLoadingThoughts(true);
     try {
       const [me, ds, trList, thList, regularFeed, zeroFeed] = await Promise.all([
@@ -144,6 +147,7 @@ export default function App() {
         ThinkItService.getThoughts(false).catch(() => []),
         ThinkItService.getThoughts(true).catch(() => []),
       ]);
+      if (epoch !== loadEpochRef.current) return;
       setCurrentUser(me);
       setDatasetItems(ds);
       setTrends(trList);
@@ -156,6 +160,7 @@ export default function App() {
           ThinkItService.getMyThoughts().catch(() => []),
           ThinkItService.getThoughts(false, { followingOnly: true }).catch(() => []),
         ]);
+        if (epoch !== loadEpochRef.current) return;
         setMyThoughts(mine);
         setFollowingPosts(followingFeed);
         await refreshUnread();
@@ -165,7 +170,7 @@ export default function App() {
         setUnreadCount(0);
       }
     } finally {
-      setIsLoadingThoughts(false);
+      if (epoch === loadEpochRef.current) setIsLoadingThoughts(false);
     }
   };
 
@@ -175,6 +180,7 @@ export default function App() {
 
   useEffect(() => {
     const onUnauthorized = () => {
+      loadEpochRef.current += 1;
       setCurrentUser(null);
       setMyThoughts([]);
       setFollowingPosts([]);
@@ -188,6 +194,7 @@ export default function App() {
   }, []);
 
   const handleLogout = () => {
+    loadEpochRef.current += 1;
     ThinkItService.logout();
     setCurrentUser(null);
     setMyThoughts([]);
@@ -605,7 +612,7 @@ export default function App() {
               onDeleteNeuron={handleDeleteNeuron}
             />
           ) : activeTab === 'inbox' ? (
-            <InboxSection
+            <InboxSection key={currentUser?.id ?? 'anon'}
               currentUser={currentUser}
               onOpenAuthModal={() => setIsAuthModalOpen(true)}
               onThreadsUpdated={refreshUnread}
