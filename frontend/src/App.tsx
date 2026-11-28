@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { ThinkerUser, ThoughtPost, IdeaDatasetItem, TrendItem, CrossType, AIOutputFormat } from './types';
 import { Logo } from './components/Logo';
 import { Avatar } from './components/Avatar';
-import { DemoBadge } from './components/DemoBadge';
+import { DemoBadge, DemoAvatarWrap } from './components/DemoBadge';
 import { Sidebar, AppTab } from './components/Sidebar';
 import { RightSidebar } from './components/RightSidebar';
 import { ThoughtComposer } from './components/ThoughtComposer';
@@ -699,12 +699,9 @@ export default function App() {
                       className="p-5 rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700 shadow-xs hover:shadow-md transition space-y-3"
                     >
                       <div className="flex items-center gap-3" title={th.isDemo ? t.demo.tooltip : undefined}>
-                        <Avatar
-                          src={th.avatar}
-                          name={th.name}
-                          onClick={() => setViewingProfile(th)}
-                          className="w-12 h-12 rounded-2xl shrink-0 cursor-pointer ring-2 ring-indigo-500/10 hover:ring-indigo-500 transition"
-                        />
+                        <DemoAvatarWrap isDemo={th.isDemo}>
+                          <Avatar src={th.avatar} name={th.name} onClick={() => setViewingProfile(th)} className="w-12 h-12 rounded-2xl shrink-0 cursor-pointer ring-2 ring-indigo-500/10 hover:ring-indigo-500 transition" />
+                        </DemoAvatarWrap>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5 min-w-0">
                             <p

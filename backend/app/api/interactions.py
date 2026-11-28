@@ -131,4 +131,6 @@ async def toggle_follow(target_id: uuid.UUID, current_user: Profile = Depends(ge
             await db.rollback()
         following = True
     followers_count = (await db.execute(select(func.count()).select_from(Follow).where(Follow.following_id == target_id))).scalar() or 0
+    if getattr(target, "is_demo", False):
+        followers_count += int(getattr(target, "demo_followers_count", 0) or 0)
     return {"following": following, "followersCount": int(followers_count)}

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ThoughtPost, ThinkerUser } from '../types';
 import { Avatar } from './Avatar';
-import { DemoBadge } from './DemoBadge';
+import { DemoBadge, DemoAvatarWrap } from './DemoBadge';
 import { EmojiPickerButton } from './EmojiPickerButton';
 import { ImageCropModal } from './ImageCropModal';
 import { ImageLightboxModal } from './ImageLightboxModal';
@@ -187,11 +187,9 @@ export const ThoughtCard: React.FC<Props> = ({
           title={!post.isAnonymous && post.author.isDemo ? t.demo.tooltip : undefined}
           className={`flex items-center gap-3 min-w-0 select-none group ${post.isAnonymous ? '' : 'cursor-pointer'}`}
         >
-          <Avatar
-            src={post.author.avatar}
-            name={post.author.name}
-            className="w-11 h-11 rounded-2xl shrink-0 ring-2 ring-indigo-500/10 group-hover:ring-indigo-500/40 transition"
-          />
+          <DemoAvatarWrap isDemo={!post.isAnonymous && post.author.isDemo}>
+            <Avatar src={post.author.avatar} name={post.author.name} className="w-11 h-11 rounded-2xl shrink-0 ring-2 ring-indigo-500/10 group-hover:ring-indigo-500/40 transition" />
+          </DemoAvatarWrap>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
               <span className="font-heading font-black text-[15.5px] md:text-sm text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition truncate">

@@ -68,9 +68,41 @@ async def main():
             uid, tid = pmap[un].id, tlist[idx].id
             if not (await db.execute(select(Neuron).where(Neuron.user_id == uid, Neuron.thought_id == tid, Neuron.content == txt))).scalar_one_or_none():
                 db.add(Neuron(user_id=uid, thought_id=tid, content=txt, created_at=now - timedelta(hours=hrs)))
+        await _polish(db, pmap, tlist, now)
         await db.commit()
         print(f"OK seed_demo: {len(pmap)} perfiles demo, {len(tlist)} pensamientos")
     await engine.dispose()
+
+
+MEDIA_METRICS = {
+    "elena_rios": ("https://images.unsplash.com/photo-1517841905240-472988babdf9?w=300&auto=format&fit=crop&q=80", "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1200&auto=format&fit=crop&q=80", 310, 1420),
+    "mateo_vega": ("https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&auto=format&fit=crop&q=80", "https://images.unsplash.com/photo-1519681393784-d120267933ba?w=1200&auto=format&fit=crop&q=80", 85, 640),
+    "sofia_navarro": ("https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=300&auto=format&fit=crop&q=80", "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=1200&auto=format&fit=crop&q=80", 195, 920),
+    "lucas_mendez": ("https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=300&auto=format&fit=crop&q=80", "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=1200&auto=format&fit=crop&q=80", 140, 512),
+    "valeria_cruz": ("https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&auto=format&fit=crop&q=80", "https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=1200&auto=format&fit=crop&q=80", 164, 785),
+}
+
+
+POST_METRICS = [(38,12),(52,19),(29,8),(44,14),(31,9),(41,15),(27,7),(63,22),(35,11),(48,16),(24,6),(57,18)]
+EXTRA_NEURONS = [
+    (0, "sofia_navarro", 62, "Yo desactivé todos los badges rojos del teléfono y mi foco cambió en 48 horas."),
+    (2, "elena_rios", 44, "Vaciar la cabeza antes de dormir es mano de santo para bajar revoluciones."),
+    (3, "mateo_vega", 36, "Lanzar pequeño y conversar con 5 usuarios reales siempre gana a adivinar."),
+    (5, "lucas_mendez", 24, "Ese aire visual hace que leer un texto largo dé gusto y no pereza."),
+    (6, "valeria_cruz", 19, "Un bloque fijo los viernes vale oro frente a mirar métricas cada hora."),
+    (8, "elena_rios", 10, "Cinco mentes atentas que regresan valen más que mil clics de paso."),
+    (10, "mateo_vega", 4, "Cruzar con el ángulo opuesto te ahorra semanas de trabajo innecesario."),
+    (11, "sofia_navarro", 2, "Probablemente ganaría dos horas limpias cada mañana sin interrupciones."),
+]
+async def _polish(db, pmap, tlist, now):
+    for un, (av, cov, fg, fw) in MEDIA_METRICS.items():
+        pr = pmap[un]; pr.avatar_url = av; pr.cover_url = cov; pr.demo_following_count = fg; pr.demo_followers_count = fw
+    for i, th in enumerate(tlist):
+        sp, bn = POST_METRICS[i % len(POST_METRICS)]; th.demo_sparks_count = sp; th.demo_bounces_count = bn
+    for idx, un, hrs, txt in EXTRA_NEURONS:
+        uid, tid = pmap[un].id, tlist[idx].id
+        if not (await db.execute(select(Neuron).where(Neuron.user_id == uid, Neuron.thought_id == tid, Neuron.content == txt))).scalar_one_or_none():
+            db.add(Neuron(user_id=uid, thought_id=tid, content=txt, created_at=now - timedelta(hours=hrs)))
 
 if __name__ == "__main__":
     asyncio.run(main())

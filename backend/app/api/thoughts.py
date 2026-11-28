@@ -62,6 +62,9 @@ async def _serialize_thought(
     sparks_count = (await db.execute(select(func.count()).select_from(Spark).where(Spark.thought_id == t.id))).scalar() or 0
     bounces_count = (await db.execute(select(func.count()).select_from(Bounce).where(Bounce.thought_id == t.id))).scalar() or 0
 
+    if not t.is_anonymous and getattr(author, "is_demo", False):
+        sparks_count += int(getattr(t, "demo_sparks_count", 0) or 0)
+        bounces_count += int(getattr(t, "demo_bounces_count", 0) or 0)
     sparkers_rows = (
         await db.execute(
             select(Profile)

@@ -53,6 +53,10 @@ async def build_profile_with_stats(p: Profile, db: AsyncSession, viewer_id=None,
             .where(Thought.user_id == p.id, Thought.is_private == False)
         )
     ).scalar() or 0
+    if getattr(p, "is_demo", False):
+        following_count += int(getattr(p, "demo_following_count", 0) or 0)
+        followers_count += int(getattr(p, "demo_followers_count", 0) or 0)
+        sparks_received += int((await db.execute(select(func.coalesce(func.sum(Thought.demo_sparks_count), 0)).where(Thought.user_id == p.id))).scalar() or 0)
     is_following = False
     if viewer_id and viewer_id != p.id:
         is_following = bool(

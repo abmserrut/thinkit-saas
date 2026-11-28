@@ -23,6 +23,8 @@ class Profile(Base):
     bio: Mapped[str] = mapped_column(Text, default="Un thinker curioso explorando ideas.")
     role_tag: Mapped[str] = mapped_column(String, default="Thinker")
     is_demo: Mapped[bool] = mapped_column(Boolean, default=False)
+    demo_followers_count: Mapped[int] = mapped_column(Integer, default=0)
+    demo_following_count: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
@@ -42,6 +44,8 @@ class Thought(Base):
     is_anonymous: Mapped[bool] = mapped_column(Boolean, default=False)
     is_private: Mapped[bool] = mapped_column(Boolean, default=False)
     is_archived: Mapped[bool] = mapped_column(Boolean, default=False)
+    demo_sparks_count: Mapped[int] = mapped_column(Integer, default=0)
+    demo_bounces_count: Mapped[int] = mapped_column(Integer, default=0)
     embedding: Mapped[list[float] | None] = mapped_column(Vector(384), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 

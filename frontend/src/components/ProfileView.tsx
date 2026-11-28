@@ -3,7 +3,7 @@ import { ThinkerUser, ThoughtPost, UserNetwork } from '../types';
 import { ThinkItService } from '../services/thinkItService';
 import { BRAND_CARTOON_AVATARS } from '../data/brandAvatars';
 import { Avatar } from './Avatar';
-import { DemoBadge } from './DemoBadge';
+import { DemoBadge, DemoAvatarWrap } from './DemoBadge';
 import { ImageCropModal } from './ImageCropModal';
 import { ImageLightboxModal } from './ImageLightboxModal';
 import {
@@ -300,7 +300,7 @@ export const ProfileView: React.FC<Props> = ({
 
           <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 -mt-14 mb-4 relative z-10">
             <div className="relative group">
-              <div
+              <DemoAvatarWrap isDemo={displayUser.isDemo}><div
                 onClick={() => displayUser.avatar && setLightboxMedia({ src: displayUser.avatar, alt: displayUser.name })}
                 title={displayUser.isDemo ? t.demo.tooltip : displayUser.avatar ? t.card.viewFullImg : undefined}
                 className={`w-24 h-24 rounded-2xl overflow-hidden ring-4 ring-white dark:ring-slate-900 shadow-xl bg-slate-100 dark:bg-slate-800 ${
@@ -308,7 +308,7 @@ export const ProfileView: React.FC<Props> = ({
                 }`}
               >
                 <Avatar src={displayUser.avatar} name={displayUser.name} className="w-full h-full text-2xl" />
-              </div>
+              </div></DemoAvatarWrap>
               {isMe && (
                 <button
                   type="button"
