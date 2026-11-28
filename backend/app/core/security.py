@@ -45,7 +45,7 @@ async def get_current_user(
 
     result = await db.execute(select(Profile).where(Profile.id == user_uuid))
     user = result.scalar_one_or_none()
-    if not user:
+    if not user or getattr(user, "is_demo", False):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Usuario no encontrado")
     return user
 

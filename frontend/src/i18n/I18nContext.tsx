@@ -344,6 +344,10 @@ const TRANSLATIONS = {
       registerBtn: 'Registrarme y Entrar',
       errGeneric: 'Ocurrió un error al autenticar.',
     },
+    demo: {
+      badge: 'Ejemplo',
+      tooltip: 'Perfil de ejemplo didáctico para mostrar ideas, cruces con IA y sparks. No es un usuario real.',
+    },
     profile: {
       networkFollowersTitle: 'Thinkers que siguen este perfil',
       networkFollowingTitle: 'Thinkers seguidos',
@@ -362,6 +366,7 @@ const TRANSLATIONS = {
       editProfile: 'Editar perfil',
       followingBtn: 'Siguiendo',
       connectBtn: 'Conectar Thinker',
+      messageBtn: 'Mensaje',
       nameLabel: 'Tu Nombre',
       bioLabel: 'Bio / Qué ronda en tu mente',
       avatarsLabel: 'Avatares Cartoon Think it',
@@ -793,6 +798,10 @@ const TRANSLATIONS = {
       registerBtn: 'Register & Enter',
       errGeneric: 'Authentication failed.',
     },
+    demo: {
+      badge: 'Demo',
+      tooltip: 'Illustrative example profile showing ideas, AI crosses, and sparks. Not a real user account.',
+    },
     profile: {
       networkFollowersTitle: 'Thinkers following this profile',
       networkFollowingTitle: 'Following Thinkers',
@@ -811,6 +820,7 @@ const TRANSLATIONS = {
       editProfile: 'Edit profile',
       followingBtn: 'Following',
       connectBtn: 'Connect Thinker',
+      messageBtn: 'Message',
       nameLabel: 'Your Name',
       bioLabel: 'Bio / What is on your mind',
       avatarsLabel: 'Think it Cartoon Avatars',

@@ -10,9 +10,11 @@ interface Props {
   currentUser: ThinkerUser | null;
   onOpenAuthModal: () => void;
   onThreadsUpdated: () => void;
+  initialUser?: ThinkerUser | null;
+  onInitialUserConsumed?: () => void;
 }
 
-export const InboxSection: React.FC<Props> = ({ currentUser, onOpenAuthModal, onThreadsUpdated }) => {
+export const InboxSection: React.FC<Props> = ({ currentUser, onOpenAuthModal, onThreadsUpdated, initialUser, onInitialUserConsumed }) => {
   const { t } = useI18n();
   const [threads, setThreads] = useState<InboxThread[]>([]);
   const [selectedUser, setSelectedUser] = useState<ThinkerUser | null>(null);
@@ -24,7 +26,9 @@ export const InboxSection: React.FC<Props> = ({ currentUser, onOpenAuthModal, on
   const inputRef = useRef<HTMLInputElement>(null);
   const activeUserIdRef = useRef<string>(currentUser?.id ?? '');
   const activeConvKeyRef = useRef<string>('');
+  const selectedUserIdRef = useRef<string>('');
   activeUserIdRef.current = currentUser?.id ?? '';
+  selectedUserIdRef.current = selectedUser?.id ?? '';
 
   const loadThreads = async () => {
     const reqUserId = currentUser?.id;
@@ -32,7 +36,7 @@ export const InboxSection: React.FC<Props> = ({ currentUser, onOpenAuthModal, on
     const rows = await ThinkItService.getInboxThreads().catch(() => []);
     if (activeUserIdRef.current !== reqUserId) return;
     setThreads(rows);
-    if (!selectedUser && rows.length > 0) setSelectedUser(rows[0].user);
+    if (!selectedUserIdRef.current && !initialUser && rows.length > 0) setSelectedUser(rows[0].user);
   };
 
   const loadConversation = async (userId: string) => {
@@ -49,13 +53,23 @@ export const InboxSection: React.FC<Props> = ({ currentUser, onOpenAuthModal, on
   useEffect(() => {
     activeConvKeyRef.current = '';
     setMessages([]);
-    setSelectedUser(null);
+    const target = initialUser && !initialUser.isDemo ? initialUser : null;
+    setSelectedUser(target);
+    setMobileShowChat(Boolean(target));
+    if (target) onInitialUserConsumed?.();
     if (!currentUser) {
       setThreads([]);
       return;
     }
     loadThreads();
   }, [currentUser?.id]);
+
+  useEffect(() => {
+    if (!initialUser || initialUser.isDemo) return;
+    setSelectedUser(initialUser);
+    setMobileShowChat(true);
+    onInitialUserConsumed?.();
+  }, [initialUser?.id]);
 
   useEffect(() => {
     if (!currentUser || !selectedUser) {

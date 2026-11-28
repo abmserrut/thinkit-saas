@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { ThinkerUser, ThoughtPost, IdeaDatasetItem, TrendItem, CrossType, AIOutputFormat } from './types';
 import { Logo } from './components/Logo';
 import { Avatar } from './components/Avatar';
+import { DemoBadge } from './components/DemoBadge';
 import { Sidebar, AppTab } from './components/Sidebar';
 import { RightSidebar } from './components/RightSidebar';
 import { ThoughtComposer } from './components/ThoughtComposer';
@@ -38,6 +39,12 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<AppTab>('feed');
   const [feedSubTab, setFeedSubTab] = useState<'para-ti' | 'siguiendo'>('para-ti');
   const [viewingProfile, setViewingProfile] = useState<ThinkerUser | null>(null);
+  const [inboxTargetUser, setInboxTargetUser] = useState<ThinkerUser | null>(null);
+  const handleMessageUser = (u: ThinkerUser) => {
+    if (u.isDemo) return;
+    if (!currentUser) { setIsAuthModalOpen(true); return; }
+    setViewingProfile(null); setInboxTargetUser(u); setActiveTab('inbox');
+  };
   const [searchQuery, setSearchQuery] = useState('');
   const [thinkersSearch, setThinkersSearch] = useState('');
 
@@ -533,6 +540,7 @@ export default function App() {
               posts={currentUser && viewingProfile.id === currentUser.id ? myThoughts : posts}
               onBack={() => setViewingProfile(null)}
               onToggleFollow={handleToggleFollow}
+              onMessageUser={handleMessageUser}
               onUpdateCurrentUser={(updated) => setCurrentUser(updated)}
               onAccountDeleted={handleLogout}
               onSpark={handleSpark}
@@ -616,6 +624,8 @@ export default function App() {
               currentUser={currentUser}
               onOpenAuthModal={() => setIsAuthModalOpen(true)}
               onThreadsUpdated={refreshUnread}
+              initialUser={inboxTargetUser}
+              onInitialUserConsumed={() => setInboxTargetUser(null)}
             />
           ) : activeTab === 'thinkers' ? (
             <div className="px-3.5 py-4 sm:p-6 md:p-8 space-y-5 md:space-y-6">
@@ -688,20 +698,23 @@ export default function App() {
                       key={th.id}
                       className="p-5 rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700 shadow-xs hover:shadow-md transition space-y-3"
                     >
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-3" title={th.isDemo ? t.demo.tooltip : undefined}>
                         <Avatar
                           src={th.avatar}
                           name={th.name}
                           onClick={() => setViewingProfile(th)}
                           className="w-12 h-12 rounded-2xl shrink-0 cursor-pointer ring-2 ring-indigo-500/10 hover:ring-indigo-500 transition"
                         />
-                        <div className="truncate flex-1 min-w-0">
-                          <p
-                            onClick={() => setViewingProfile(th)}
-                            className="font-black text-base md:text-sm text-slate-800 dark:text-slate-100 truncate hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer"
-                          >
-                            {th.name}
-                          </p>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <p
+                              onClick={() => setViewingProfile(th)}
+                              className="font-black text-base md:text-sm text-slate-800 dark:text-slate-100 truncate hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer"
+                            >
+                              {th.name}
+                            </p>
+                            <DemoBadge isDemo={th.isDemo} compact />
+                          </div>
                           <p className="text-[13px] md:text-xs text-slate-400 truncate">{th.handle}</p>
                           {th.roleTag && (
                             <span className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-full font-semibold inline-block mt-0.5">

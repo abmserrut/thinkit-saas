@@ -11,6 +11,7 @@ export interface ThinkerUser {
   followersCount: number;
   sparksReceived: number;
   isFollowing?: boolean;
+  isDemo?: boolean;
   joinedAt?: string;
 }
 

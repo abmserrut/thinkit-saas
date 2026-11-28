@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ThoughtPost, ThinkerUser } from '../types';
 import { Avatar } from './Avatar';
+import { DemoBadge } from './DemoBadge';
 import { EmojiPickerButton } from './EmojiPickerButton';
 import { ImageCropModal } from './ImageCropModal';
 import { ImageLightboxModal } from './ImageLightboxModal';
@@ -183,6 +184,7 @@ export const ThoughtCard: React.FC<Props> = ({
       <div className="flex items-start justify-between gap-3">
         <div
           onClick={() => !post.isAnonymous && onOpenProfile(post.author)}
+          title={!post.isAnonymous && post.author.isDemo ? t.demo.tooltip : undefined}
           className={`flex items-center gap-3 min-w-0 select-none group ${post.isAnonymous ? '' : 'cursor-pointer'}`}
         >
           <Avatar
@@ -195,6 +197,7 @@ export const ThoughtCard: React.FC<Props> = ({
               <span className="font-heading font-black text-[15.5px] md:text-sm text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition truncate">
                 {post.author.name}
               </span>
+              <DemoBadge isDemo={!post.isAnonymous && post.author.isDemo} compact />
               <span className="text-[13px] md:text-xs text-slate-400 dark:text-slate-500 font-medium truncate">
                 {post.author.handle}
               </span>
@@ -614,6 +617,7 @@ export const ThoughtCard: React.FC<Props> = ({
                           >
                             {neuron.author.name}
                           </span>
+                          <DemoBadge isDemo={neuron.author.isDemo} compact />
                           <span className="text-[10px] text-slate-400 dark:text-slate-500 shrink-0">
                             {formatThoughtDate(neuron.createdAt, lang, t)}
                           </span>

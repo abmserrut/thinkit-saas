@@ -30,6 +30,7 @@ def serialize_profile(
         "followersCount": followers_count,
         "sparksReceived": sparks_received,
         "isFollowing": is_following,
+        "isDemo": bool(getattr(p, "is_demo", False)),
         "joinedAt": p.created_at.strftime("%B %Y"),
     }
     if include_email:
@@ -89,7 +90,7 @@ async def register(payload: RegisterRequest, db: AsyncSession = Depends(get_db))
 async def login(payload: LoginRequest, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(Profile).where(Profile.email == payload.email.strip().lower()))
     user = result.scalar_one_or_none()
-    if not user or not verify_password(payload.password, user.password_hash):
+    if not user or getattr(user, "is_demo", False) or not verify_password(payload.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Credenciales incorrectas.")
     return {
         "access_token": create_access_token(str(user.id)),

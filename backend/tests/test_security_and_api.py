@@ -211,3 +211,24 @@ async def test_audio_oversize_413_and_safe_500_error(monkeypatch):
             assert "SECRET_INTERNAL_PATH" not in res_500.text
     finally:
         app.dependency_overrides.clear()
+
+
+@pytest.mark.asyncio
+async def test_demo_profile_blocks_login_jwt_and_dm():
+    demo = _make_profile()
+    demo.is_demo = True
+    demo.password_hash = hash_password("DemoPass123!")
+    real_user = _make_profile()
+    tok = jwt.encode({"sub": str(demo.id), "exp": datetime.now(timezone.utc) + timedelta(minutes=5)}, settings.JWT_SECRET, algorithm=settings.JWT_ALGORITHM)
+    try:
+        app.dependency_overrides[get_db] = lambda: _FakeDB([_FakeResult(scalar=demo), _FakeResult(scalar=demo), _FakeResult(scalar=demo)])
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            r1 = await client.post("/api/auth/login", json={"email": demo.email, "password": "DemoPass123!"})
+            assert r1.status_code == 401
+            r2 = await client.get("/api/auth/me", headers={"Authorization": f"Bearer {tok}"})
+            assert r2.status_code == 401
+            app.dependency_overrides[get_current_user] = lambda: real_user
+            r3 = await client.post("/api/messages", json={"receiver_id": str(demo.id), "content": "hola"})
+            assert r3.status_code == 403
+    finally:
+        app.dependency_overrides.clear()

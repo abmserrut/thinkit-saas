@@ -3,6 +3,7 @@ import { ThinkerUser, ThoughtPost, UserNetwork } from '../types';
 import { ThinkItService } from '../services/thinkItService';
 import { BRAND_CARTOON_AVATARS } from '../data/brandAvatars';
 import { Avatar } from './Avatar';
+import { DemoBadge } from './DemoBadge';
 import { ImageCropModal } from './ImageCropModal';
 import { ImageLightboxModal } from './ImageLightboxModal';
 import {
@@ -19,6 +20,7 @@ import {
   RotateCcw,
   Users,
   X,
+  MessageSquare,
 } from 'lucide-react';
 import { ThoughtCard } from './ThoughtCard';
 import { useI18n } from '../i18n/I18nContext';
@@ -31,6 +33,7 @@ interface Props {
   onToggleFollow: (userId: string) => void;
   onUpdateCurrentUser?: (updated: ThinkerUser) => void;
   onAccountDeleted?: () => void;
+  onMessageUser?: (user: ThinkerUser) => void;
   onSpark: (postId: string) => void;
   onBounce: (postId: string) => void;
   onAddNeuron: (postId: string, text: string) => void;
@@ -52,6 +55,7 @@ export const ProfileView: React.FC<Props> = ({
   onToggleFollow,
   onUpdateCurrentUser,
   onAccountDeleted,
+  onMessageUser,
   onSpark,
   onBounce,
   onAddNeuron,
@@ -298,7 +302,7 @@ export const ProfileView: React.FC<Props> = ({
             <div className="relative group">
               <div
                 onClick={() => displayUser.avatar && setLightboxMedia({ src: displayUser.avatar, alt: displayUser.name })}
-                title={displayUser.avatar ? t.card.viewFullImg : undefined}
+                title={displayUser.isDemo ? t.demo.tooltip : displayUser.avatar ? t.card.viewFullImg : undefined}
                 className={`w-24 h-24 rounded-2xl overflow-hidden ring-4 ring-white dark:ring-slate-900 shadow-xl bg-slate-100 dark:bg-slate-800 ${
                   displayUser.avatar ? 'cursor-zoom-in' : ''
                 }`}
@@ -336,7 +340,7 @@ export const ProfileView: React.FC<Props> = ({
               />
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
               {isMe ? (
                 <button
                   onClick={() => {
@@ -369,6 +373,11 @@ export const ProfileView: React.FC<Props> = ({
                       <span>{t.profile.connectBtn}</span>
                     </>
                   )}
+                </button>
+              )}
+              {!isMe && !displayUser.isDemo && onMessageUser && (
+                <button type="button" onClick={() => onMessageUser(displayUser)} className="px-4 py-2.5 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition flex items-center gap-1.5 shadow-xs cursor-pointer">
+                  <MessageSquare className="w-4 h-4 text-indigo-500" /><span>{t.profile.messageBtn}</span>
                 </button>
               )}
             </div>
@@ -485,6 +494,7 @@ export const ProfileView: React.FC<Props> = ({
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-[21px] md:text-xl font-black text-slate-900 dark:text-white font-heading">{displayUser.name}</h2>
+                <DemoBadge isDemo={displayUser.isDemo} />
                 <span className="text-[13px] md:text-xs text-indigo-600 dark:text-indigo-300 font-semibold bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 rounded-md">
                   {displayUser.handle}
                 </span>

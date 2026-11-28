@@ -49,6 +49,7 @@ async def _serialize_thought(
             "followersCount": 0,
             "sparksReceived": 0,
             "isFollowing": False,
+            "isDemo": False,
         }
     else:
         if author_cache is not None and author.id in author_cache:

@@ -48,7 +48,7 @@ async def _serialize_message(db: AsyncSession, m: DirectMessage) -> dict:
 async def list_threads(current_user: Profile = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     others = (
         await db.execute(
-            select(Profile).where(Profile.id != current_user.id).order_by(desc(Profile.created_at)).limit(30)
+            select(Profile).where(Profile.id != current_user.id, Profile.is_demo == False).order_by(desc(Profile.created_at)).limit(30)
         )
     ).scalars().all()
 
@@ -145,6 +145,8 @@ async def send_message(
     receiver = (await db.execute(select(Profile).where(Profile.id == payload.receiver_id))).scalar_one_or_none()
     if not receiver:
         raise HTTPException(status_code=404, detail="Destinatario no encontrado.")
+    if getattr(receiver, "is_demo", False):
+        raise HTTPException(status_code=403, detail="No puedes enviar mensajes a un perfil de ejemplo.")
     if payload.shared_thought_id:
         shared_th = (await db.execute(select(Thought).where(Thought.id == payload.shared_thought_id))).scalar_one_or_none()
         if not shared_th:

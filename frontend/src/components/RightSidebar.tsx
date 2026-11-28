@@ -1,6 +1,7 @@
 import React from 'react';
 import { ThinkerUser, TrendItem } from '../types';
 import { Avatar } from './Avatar';
+import { DemoBadge } from './DemoBadge';
 import { useI18n } from '../i18n/I18nContext';
 import { Search, UserPlus, UserCheck, TrendingUp, Share2 } from 'lucide-react';
 
@@ -88,17 +89,21 @@ export const RightSidebar: React.FC<Props> = ({
               <div key={thinker.id} className="flex items-center justify-between gap-2">
                 <div
                   onClick={() => onOpenProfile(thinker)}
-                  className="flex items-center gap-2.5 cursor-pointer overflow-hidden flex-1 min-w-0 group"
+                  title={thinker.isDemo ? t.demo.tooltip : undefined}
+                  className="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0 group"
                 >
                   <Avatar
                     src={thinker.avatar}
                     name={thinker.name}
                     className="w-9 h-9 rounded-xl shrink-0 ring-1 ring-slate-200 dark:ring-slate-700 group-hover:ring-indigo-500 transition"
                   />
-                  <div className="truncate min-w-0">
-                    <p className="font-bold text-xs text-slate-800 dark:text-slate-200 truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">
-                      {thinker.name}
-                    </p>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1 min-w-0">
+                      <p className="font-bold text-xs text-slate-800 dark:text-slate-200 truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">
+                        {thinker.name}
+                      </p>
+                      <DemoBadge isDemo={thinker.isDemo} compact />
+                    </div>
                     <p className="text-[10px] text-slate-400 truncate">{thinker.handle}</p>
                   </div>
                 </div>
