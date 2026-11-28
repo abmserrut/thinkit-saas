@@ -27,6 +27,7 @@ function normalizeUser(raw: Partial<ThinkerUser> & { id: string; name: string; h
     followersCount: raw.followersCount ?? 0,
     sparksReceived: raw.sparksReceived ?? 0,
     isFollowing: raw.isFollowing ?? false,
+    isDemo: Boolean(raw.isDemo),
     joinedAt: raw.joinedAt || '2026',
   };
 }
