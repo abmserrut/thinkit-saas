@@ -18,6 +18,7 @@ import { MobileNav } from './components/MobileNav';
 import { OnboardingTourModal } from './components/OnboardingTourModal';
 import { ThinkItService } from './services/thinkItService';
 import { useI18n } from './i18n/I18nContext';
+import { getRoleTagLabel } from './data/roleTags';
 import { Sparkles, UserCheck, UserPlus, RefreshCw, LogIn, MessageSquare, HelpCircle, Menu, X, Sun, Moon, Globe, LogOut, Download, Users, User, Search } from 'lucide-react';
 
 export default function App() {
@@ -715,7 +716,7 @@ export default function App() {
                           <p className="text-[13px] md:text-xs text-slate-400 truncate">{th.handle}</p>
                           {th.roleTag && (
                             <span className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-full font-semibold inline-block mt-0.5">
-                              {th.roleTag}
+                              {getRoleTagLabel(th.roleTag, lang)}
                             </span>
                           )}
                         </div>

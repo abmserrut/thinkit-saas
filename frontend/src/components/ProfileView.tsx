@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { ThinkerUser, ThoughtPost, UserNetwork } from '../types';
 import { ThinkItService } from '../services/thinkItService';
 import { BRAND_CARTOON_AVATARS } from '../data/brandAvatars';
+import { ROLE_TAG_PRESETS, getRoleTagLabel } from '../data/roleTags';
 import { Avatar } from './Avatar';
 import { DemoBadge, DemoAvatarWrap } from './DemoBadge';
 import { ImageCropModal } from './ImageCropModal';
@@ -68,7 +69,7 @@ export const ProfileView: React.FC<Props> = ({
   onEditNeuron,
   onDeleteNeuron,
 }) => {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const isMe = !!currentUser && user.id === currentUser.id;
   const [freshProfile, setFreshProfile] = useState<ThinkerUser>(user);
   const [remoteUserPosts, setRemoteUserPosts] = useState<ThoughtPost[] | null>(null);
@@ -76,6 +77,7 @@ export const ProfileView: React.FC<Props> = ({
   const [isEditing, setIsEditing] = useState(false);
   const [editedName, setEditedName] = useState(user.name);
   const [editedBio, setEditedBio] = useState(user.bio);
+  const [editedRoleTag, setEditedRoleTag] = useState(user.roleTag || 'Thinker');
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [filter, setFilter] = useState<'all' | 'crossed' | 'pure' | 'bounced' | 'archived'>('all');
@@ -190,6 +192,7 @@ export const ProfileView: React.FC<Props> = ({
       const updated = await ThinkItService.updateMe({
         full_name: editedName.trim() || displayUser.name,
         bio: editedBio.trim(),
+        role_tag: editedRoleTag,
       });
       onUpdateCurrentUser(updated);
       setIsEditing(false);
@@ -280,7 +283,7 @@ export const ProfileView: React.FC<Props> = ({
               </div>
             )}
             <span className="absolute bottom-3 right-4 bg-black/35 backdrop-blur-md text-white/90 text-[11px] font-semibold px-3 py-1 rounded-full">
-              {displayUser.roleTag || 'Thinker'}
+              {getRoleTagLabel(displayUser.roleTag, lang)}
             </span>
             <input
               ref={coverInputRef}
@@ -346,6 +349,7 @@ export const ProfileView: React.FC<Props> = ({
                   onClick={() => {
                     setEditedName(displayUser.name);
                     setEditedBio(displayUser.bio);
+                    setEditedRoleTag(displayUser.roleTag || 'Thinker');
                     setIsEditing(!isEditing);
                   }}
                   className="px-4 py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition flex items-center gap-2 text-slate-700 dark:text-slate-200 cursor-pointer"
@@ -395,6 +399,15 @@ export const ProfileView: React.FC<Props> = ({
                   onChange={(e) => setEditedName(e.target.value)}
                   className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-base md:text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
                 />
+              </div>
+
+              <div>
+                <label className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
+                  {t.profile.roleTagLabel}
+                </label>
+                <select value={editedRoleTag} onChange={(e) => setEditedRoleTag(e.target.value)} className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-base md:text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 cursor-pointer">
+                  {ROLE_TAG_PRESETS.map((r) => (<option key={r.value} value={r.value}>{lang === 'en' ? r.en : r.es}</option>))}
+                </select>
               </div>
 
               <div>

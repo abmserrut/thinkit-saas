@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ThoughtPost, ThinkerUser } from '../types';
 import { Avatar } from './Avatar';
 import { DemoBadge, DemoAvatarWrap } from './DemoBadge';
+import { getRoleTagLabel } from '../data/roleTags';
 import { EmojiPickerButton } from './EmojiPickerButton';
 import { ImageCropModal } from './ImageCropModal';
 import { ImageLightboxModal } from './ImageLightboxModal';
@@ -201,7 +202,7 @@ export const ThoughtCard: React.FC<Props> = ({
               </span>
               {post.author.roleTag && !post.isAnonymous && (
                 <span className="text-[11px] md:text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-full font-semibold">
-                  {post.author.roleTag}
+                  {getRoleTagLabel(post.author.roleTag, lang)}
                 </span>
               )}
             </div>
