@@ -1,7 +1,7 @@
 <div align="center">
   <img src=".github/assets/hero-dark.svg" alt="Think it — The way you think" width="100%" />
   <br/><br/>
-  <p><strong>A calm bilingual AI social platform to share everyday thoughts, cross ideas with thinkers like neurons, and synthesize perspectives without outrage algorithms.</strong></p>
+  <p><strong>A calm bilingual AI social platform to share everyday thoughts, cross ideas with other thinkers like neurons, and synthesize perspectives with Think it AI—without outrage algorithms.</strong></p>
   <p>
     <a href="https://thinkit-saas.vercel.app/"><strong>Launch Live App</strong></a> ·
     <a href="#install-pwa"><strong>Install PWA</strong></a> ·
@@ -26,7 +26,9 @@
 
 > **Think it** (*"The way you think"*) turns everyday reflections into clarity—without noise, outrage algorithms, or superficial metrics.
 
-<!-- PASTE_DEMO_VIDEO_HERE -->
+https://github.com/user-attachments/assets/322e2bf9-560f-41e7-8329-1232dd988b93
+
+
 
 <p align="center">
   <img src=".github/assets/screenshots/thinkit-showcase.webp" alt="Think it interactive walkthrough" width="900" />
