@@ -26,13 +26,23 @@
 
 > **Think it** (*"The way you think"*) turns everyday reflections into clarity—without noise, outrage algorithms, or superficial metrics.
 
+### Narrated Product Walkthrough (EN)
+
+
+https://github.com/user-attachments/assets/c58a614f-e51c-45c3-a8f2-85d72c5dddd1
+
+<p align="center"><img src=".github/assets/divider-thinkit.svg" width="100%" height="4" alt="Divider" /></p>
+
+### Full Product & AI Crosses Walkthrough
+
 https://github.com/user-attachments/assets/322e2bf9-560f-41e7-8329-1232dd988b93
 
-
+<p align="center"><img src=".github/assets/divider-thinkit.svg" width="100%" height="4" alt="Divider" /></p>
 
 <p align="center">
   <img src=".github/assets/screenshots/thinkit-showcase.webp" alt="Think it interactive walkthrough" width="900" />
 </p>
+
 <p align="center"><img src=".github/assets/divider-thinkit.svg" width="100%" height="4" alt="Divider" /></p>
 
 ## Core Experience & Think it AI
