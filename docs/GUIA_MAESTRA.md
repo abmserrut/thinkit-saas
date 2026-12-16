@@ -1,0 +1,75 @@
+# Guía Maestra — Think it
+
+Documento operativo del plan aprobado de estabilización, endurecimiento y lanzamiento de Think it. Las rutas, identificadores y nombres de variables se mantienen en inglés.
+
+## 1. Propósito y principio de No Regresión
+
+Convertir Think it en un SaaS listo para testers reales sin perder lo que ya funciona. Toda fase se evalúa contra este contrato de no regresión:
+
+- Identidad visual calmada (indigo/slate/emerald) con modo claro y oscuro.
+- JWT con algoritmo explícito y claims `exp`/`sub`; verificación de 72 bytes en bcrypt.
+- Re-codificación WebP sin EXIF y límite `MAX_IMAGE_PIXELS`.
+- Comprobación de origen SSRF en OCR sin seguir redirecciones.
+- `run_in_threadpool` + `_read_limited` (413) en `multimodal.py`.
+- `statement_cache_size=0` para PgBouncer en Supabase.
+- Aislamiento `is_demo` aplicado en servidor (`401` en login/JWT, `403` en DMs).
+- `include_email=False` por defecto y `ON DELETE CASCADE` en filas propias.
+- Suite de tests de seguridad del backend en verde.
+
+## 2. Entorno real y flujo de trabajo
+
+- **Hardware/SO:** Pop!_OS 24.04 LTS, Intel i7-9750H (6c/12t), 23.11 GiB RAM, Intel UHD 630. La GTX 1650 está defectuosa: no se usa CUDA ni drivers NVIDIA. Sin Docker ni Bun locales: Node 22 + `npm`, Python 3.12 + `uv`, `git`.
+- **Flujo:** OpenCode ejecuta cada PR → revisión del `git diff` completo → validaciones reales (`pytest`, `tsc`, `build`, `git diff --check`) → GitHub Flow con ramas cortas y Conventional Commits → PR revisado y mergeado.
+- **Permisos mínimos:** nunca leer ni imprimir `.env`; no tocar archivos fuera del allowlist de la tarea; sin `git add .`, `git commit` ni `git push` sin autorización explícita.
+- **Read Log obligatorio:** cada PR reporta archivos leídos, comandos ejecutados y archivos modificados; lo no verificado se marca como `No verificado`.
+
+## 3. Plan por fases y PRs aprobados
+
+### Fase 0 — Gobernanza y baseline
+
+- **PR #1 `chore/phase-0-governance-baseline`:** `AGENT.md`, `backend/.env.example`, `SECURITY.md`, `CONTRIBUTING.md`, `docs/GUIA_MAESTRA.md`, referencia en `.github/copilot-instructions.md` y baseline medido. Sin cambios en código de aplicación.
+
+### Fase 1 — P0, listo para testers
+
+- **PR #2:** corregir de-anonimización vía `q=` en `thoughts.py`; exigir auth y cuota en `POST /api/thoughts/synthesize`; rate limits en escrituras; `DISABLE_DOCS=true` en Render.
+- **PR #3:** `database/07_rls_and_indexes.sql` (RLS + índices) y `03_upgrades.sql` idempotente.
+- **PR #4:** resiliencia de cliente — `getMe()` solo degrada ante `401`, parseo de `422`, timeout con `AbortController`, skeleton y `ErrorBoundary`.
+- **PR #5:** reportar/bloquear/silenciar; aviso "no es terapia"; Términos y Privacidad (Ley 81 de Panamá y RGPD); módulo de Feedback y Contacto.
+- **PR #6:** recuperación de contraseña y verificación de email sin filtrar existencia de cuenta vía `409`.
+
+### Fase 2 — P1A, rendimiento y CI/CD
+
+- **PR #7:** eliminar N+1 en `_serialize_thought`; arreglar DMs (límite de 30 usuarios y los 100 mensajes más antiguos); paginación "cargar más" en el feed; `calcular_embedding` async; `reasoning_format` y `try/except` de Ollama en `llm_service`; SSL configurable para PostgreSQL local.
+- **PR #8:** `.github/workflows/ci.yml` con presupuesto `dist < 5 MB` y PostgreSQL en CI; `oxlint` + `ruff` reales; `vitest`; `Dockerfile` non-root con `uv.lock`; headers de seguridad en `vercel.json`; allowlist en lugar de `data:image/svg+xml` libre; alinear `README.md`.
+
+### Fase 3 — P1B, UX mobile-first, demo, i18n, routing y a11y
+
+- **PR #9:** usuarios demo en su propia sección del menú, fuera de sugeridos y del feed real.
+- **PR #10:** i18n — pluralización, fechas ISO a hora local, `trends`/anónimo/`Light-Dark`, stopwords, idioma explícito a la IA, quitar título duplicado de IA.
+- **PR #11:** routing real `/app`, `/t/:id`, `/u/:handle`, `/demos`, `/feedback`, `/privacy`, `/terms`; descomposición incremental de `App.tsx` y `ThoughtComposer.tsx` hacia `src/hooks/*` + `LazyBoundary`.
+- **PR #12:** a11y — `useDialog`, `minLength={8}`, contraste, targets táctiles `>= 44px`, quitar `animate-pulse` continuos en `ThoughtCard.tsx`/`Logo.tsx`, `MotionConfig reducedMotion`; PWA con `viewport-fit=cover`, iconos `maskable`, `sw.js`, `html.dark` y scrollbar oscuro.
+
+### Fase 4 — P1C, videos, landing y E2E
+
+- **PR #13:** subida y publicación de videos cortos nativos detrás de un adaptador `storage_service`; decisión pendiente entre Cloudflare R2 (10 GB, `$0 egress`, requiere tarjeta) y Supabase Storage (1 GB, 2 GB egress, sin tarjeta) con tope estricto.
+- **PR #14:** landing dedicada en `/` dentro de `frontend/` con `React.lazy`, `robots.txt`, `sitemap.xml`, `og-image.png` nuevo de `1200x630` y `@fontsource`.
+- **PR #15:** Playwright E2E + `axe-core` en `1280x800` y `360x800`, `locale: 'es-PA'`, integrado en CI.
+
+### Fase 5 — Lanzamiento
+
+- Limpieza de `@string` en base de datos y de huérfanos en Storage, `CHANGELOG`, revisión legal externa y release `v2.0.0`.
+
+## 4. Baseline real (`6c4b9d5`)
+
+Medido en la rama `chore/phase-0-governance-baseline` el 2026-12-16, antes de cualquier cambio de Fase 1:
+
+| Check | Comando | Resultado |
+| --- | --- | --- |
+| Backend tests | `cd backend && uv run pytest -q` | `8 passed, 1 warning in 3.44s` |
+| Frontend lint | `cd frontend && npm run lint` (`tsc --noEmit`) | Sin errores ni salida |
+| Frontend build | `cd frontend && npm run build` | 2109 módulos; `index.html` 1.97 kB (gzip 0.76 kB), CSS 89.99 kB (gzip 13.10 kB), JS 457.43 kB (gzip 125.70 kB); 565 ms |
+| Tamaño de build | `du -sk dist` | `840 KB` |
+| Dependencias | `npm audit --omit=dev` | `found 0 vulnerabilities`, exit code 0 |
+| RLS en SQL | `grep -inE "row level security|create policy" database/*.sql` | `NO_RLS_FOUND` (no existe RLS todavía; se aborda en PR #3) |
+
+**No verificado** en este baseline: ejecución real de `oxlint`, `ruff`, Vitest, Playwright o CI (aún no existen); build de la imagen `backend/Dockerfile`; estado en vivo de Supabase, Render, Vercel y UptimeRobot; cobertura de tests (no se midió).
