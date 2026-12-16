@@ -8,6 +8,7 @@ from app.core.rate_limit import user_rate_limit
 from app.models.models import DirectMessage, Profile, Thought
 from app.schemas.schemas import MessageCreate
 from app.api.auth import serialize_profile
+from app.api.safety import is_blocked_between
 
 router = APIRouter(prefix="/api/messages", tags=["Inbox"])
 
@@ -154,6 +155,9 @@ async def send_message(
             raise HTTPException(status_code=404, detail="Pensamiento compartido no encontrado.")
         if shared_th.is_archived or shared_th.is_private:
             raise HTTPException(status_code=403, detail="No puedes compartir un pensamiento privado o archivado.")
+
+    if await is_blocked_between(db, current_user.id, payload.receiver_id):
+        raise HTTPException(status_code=403, detail="No puedes enviar mensajes a este usuario.")
 
     msg = DirectMessage(
         sender_id=current_user.id,

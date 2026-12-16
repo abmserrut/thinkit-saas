@@ -1,5 +1,5 @@
 import uuid
-from typing import Optional
+from typing import Literal, Optional
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
 
@@ -117,3 +117,41 @@ class MessageCreate(BaseModel):
     receiver_id: uuid.UUID
     content: str = Field(default="", max_length=1500)
     shared_thought_id: Optional[uuid.UUID] = None
+
+
+class ReportCreate(BaseModel):
+    target_type: Literal["thought", "neuron", "user"]
+    target_id: uuid.UUID
+    reason: Literal["harassment", "spam", "hate", "self_harm", "impersonation", "other"]
+    details: str = Field(default="", max_length=1000)
+
+
+class FeedbackCreate(BaseModel):
+    category: Literal["bug", "idea", "ux", "privacy", "contact", "other"]
+    subject: str = Field(default="", max_length=140)
+    message: str = Field(min_length=5, max_length=3000)
+    contact_email: Optional[EmailStr] = None
+    page_path: str = Field(default="", max_length=200)
+    lang: Literal["es", "en"] = "es"
+
+    @field_validator("contact_email", mode="before")
+    @classmethod
+    def normalize_empty_email(cls, v):
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v.strip() if isinstance(v, str) else v
+
+    @field_validator("subject", "page_path", mode="before")
+    @classmethod
+    def strip_optional_text(cls, v):
+        if v is None:
+            return ""
+        return v.strip() if isinstance(v, str) else v
+
+    @field_validator("message")
+    @classmethod
+    def check_message_not_blank(cls, v: str) -> str:
+        clean = v.strip()
+        if len(clean) < 5:
+            raise ValueError("Message must be at least 5 characters.")
+        return clean

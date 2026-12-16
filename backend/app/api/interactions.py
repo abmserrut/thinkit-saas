@@ -9,6 +9,7 @@ from app.core.rate_limit import user_rate_limit
 from app.models.models import Profile, Thought, Spark, Bounce, Neuron, Follow
 from app.schemas.schemas import NeuronCreate, NeuronUpdate
 from app.api.auth import serialize_profile
+from app.api.safety import is_blocked_between
 
 router = APIRouter(prefix="/api", tags=["Interactions"])
 
@@ -18,6 +19,8 @@ async def _ensure_accessible_thought(thought_id: uuid.UUID, current_user: Profil
     if not thought:
         raise HTTPException(status_code=404, detail="Pensamiento no encontrado.")
     if thought.is_archived or (thought.is_private and thought.user_id != current_user.id):
+        raise HTTPException(status_code=403, detail="No tienes permiso para interactuar con este pensamiento.")
+    if thought.user_id != current_user.id and await is_blocked_between(db, current_user.id, thought.user_id):
         raise HTTPException(status_code=403, detail="No tienes permiso para interactuar con este pensamiento.")
     return thought
 
@@ -125,6 +128,8 @@ async def toggle_follow(target_id: uuid.UUID, current_user: Profile = Depends(ge
         await db.commit()
         following = False
     else:
+        if await is_blocked_between(db, current_user.id, target_id):
+            raise HTTPException(status_code=403, detail="No puedes seguir a este usuario.")
         db.add(Follow(follower_id=current_user.id, following_id=target_id))
         try:
             await db.commit()
