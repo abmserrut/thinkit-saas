@@ -8,6 +8,10 @@ import {
   ThoughtPost,
   TrendItem,
   UserNetwork,
+  ReportTargetType,
+  ReportReason,
+  FeedbackCategory,
+  SafetyRelations,
 } from '../types';
 
 const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/$/, '');
@@ -490,6 +494,79 @@ export const ThinkItService = {
     shared_thought_id?: string;
   }): Promise<DirectMessageItem> {
     const res = await fetchWithTimeout(`${API_URL}/api/messages`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(payload),
+    });
+    return parseResponse(res);
+  },
+
+  async getSafetyRelations(): Promise<SafetyRelations> {
+    const res = await fetchWithTimeout(`${API_URL}/api/safety/relations`, {
+      headers: getAuthHeaders(false),
+    });
+    const data = await parseResponse<SafetyRelations>(res);
+    return {
+      blocked: (data.blocked || []).map(normalizeUser),
+      muted: (data.muted || []).map(normalizeUser),
+    };
+  },
+
+  async blockUser(targetId: string): Promise<{ blocked: boolean; targetId: string }> {
+    const res = await fetchWithTimeout(`${API_URL}/api/safety/users/${targetId}/block`, {
+      method: 'POST',
+      headers: getAuthHeaders(false),
+    });
+    return parseResponse(res);
+  },
+
+  async unblockUser(targetId: string): Promise<{ blocked: boolean; targetId: string }> {
+    const res = await fetchWithTimeout(`${API_URL}/api/safety/users/${targetId}/block`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(false),
+    });
+    return parseResponse(res);
+  },
+
+  async muteUser(targetId: string): Promise<{ muted: boolean; targetId: string }> {
+    const res = await fetchWithTimeout(`${API_URL}/api/safety/users/${targetId}/mute`, {
+      method: 'POST',
+      headers: getAuthHeaders(false),
+    });
+    return parseResponse(res);
+  },
+
+  async unmuteUser(targetId: string): Promise<{ muted: boolean; targetId: string }> {
+    const res = await fetchWithTimeout(`${API_URL}/api/safety/users/${targetId}/mute`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(false),
+    });
+    return parseResponse(res);
+  },
+
+  async createReport(payload: {
+    target_type: ReportTargetType;
+    target_id: string;
+    reason: ReportReason;
+    details?: string;
+  }): Promise<{ id: string; status: string }> {
+    const res = await fetchWithTimeout(`${API_URL}/api/reports`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(payload),
+    });
+    return parseResponse(res);
+  },
+
+  async createFeedback(payload: {
+    category: FeedbackCategory;
+    subject?: string;
+    message: string;
+    contact_email?: string | null;
+    page_path?: string;
+    lang: 'es' | 'en';
+  }): Promise<{ id: string; status: string }> {
+    const res = await fetchWithTimeout(`${API_URL}/api/feedback`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify(payload),

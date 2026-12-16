@@ -16,10 +16,13 @@ import { AuthModal } from './components/AuthModal';
 import { ShareModal } from './components/ShareModal';
 import { MobileNav } from './components/MobileNav';
 import { OnboardingTourModal } from './components/OnboardingTourModal';
+import { FeedbackSection } from './components/FeedbackSection';
+import { LegalDoc, LegalModal } from './components/LegalModal';
+import { ReportTarget, SafetyReportModal } from './components/SafetyReportModal';
 import { ThinkItService } from './services/thinkItService';
 import { useI18n } from './i18n/I18nContext';
 import { getRoleTagLabel } from './data/roleTags';
-import { Sparkles, UserCheck, UserPlus, RefreshCw, LogIn, MessageSquare, HelpCircle, Menu, X, Sun, Moon, Globe, LogOut, Download, Users, User, Search } from 'lucide-react';
+import { Sparkles, UserCheck, UserPlus, RefreshCw, LogIn, MessageSquare, HelpCircle, Menu, X, Sun, Moon, Globe, LogOut, Download, Users, User, Search, LifeBuoy, CheckCircle2, AlertCircle } from 'lucide-react';
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState<ThinkerUser | null>(null);
@@ -55,6 +58,9 @@ export default function App() {
   const { lang, toggleLang, t } = useI18n();
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [sharePost, setSharePost] = useState<ThoughtPost | null>(null);
+  const [legalDoc, setLegalDoc] = useState<LegalDoc | null>(null);
+  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
+  const [safetyNotice, setSafetyNotice] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
   const [isTourOpen, setIsTourOpen] = useState<boolean>(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
   const [installPrompt, setInstallPrompt] = useState<Event & { prompt: () => Promise<void> } | null>(null);
@@ -464,6 +470,91 @@ export default function App() {
     await loadAllData();
   };
 
+  useEffect(() => {
+    if (!safetyNotice) return;
+    const timer = window.setTimeout(() => setSafetyNotice(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [safetyNotice]);
+
+  const removeUserFromFeeds = (userId: string) => {
+    const keep = (p: ThoughtPost) => Boolean(p.isAnonymous || p.author.id !== userId);
+    setPosts((prev) => prev.filter(keep));
+    setFollowingPosts((prev) => prev.filter(keep));
+    setZeroRolloPosts((prev) => prev.filter(keep));
+  };
+
+  const handleReportThought = (post: ThoughtPost) => {
+    if (!currentUser) {
+      setIsAuthModalOpen(true);
+      return;
+    }
+    setReportTarget({
+      targetType: 'thought',
+      targetId: post.id,
+      label: post.isAnonymous
+        ? lang === 'en' ? 'this anonymous thought' : 'este pensamiento anónimo'
+        : post.author.handle,
+    });
+  };
+
+  const handleReportUser = (user: ThinkerUser) => {
+    if (!currentUser) {
+      setIsAuthModalOpen(true);
+      return;
+    }
+    if (user.id === currentUser.id) return;
+    setReportTarget({ targetType: 'user', targetId: user.id, label: user.handle });
+  };
+
+  const handleMuteUser = async (user: ThinkerUser) => {
+    if (!currentUser) {
+      setIsAuthModalOpen(true);
+      return;
+    }
+    if (user.id === 'anon' || user.id === currentUser.id) return;
+    try {
+      await ThinkItService.muteUser(user.id);
+      removeUserFromFeeds(user.id);
+      setSafetyNotice({
+        tone: 'ok',
+        text: lang === 'en'
+          ? `Muted ${user.handle}. Manage this anytime in Feedback & Safety.`
+          : `Silenciaste a ${user.handle}. Puedes revertirlo en Feedback y Ayuda.`,
+      });
+      void loadAllData();
+    } catch (err) {
+      setSafetyNotice({
+        tone: 'err',
+        text: err instanceof Error ? err.message : lang === 'en' ? 'Could not mute account.' : 'No se pudo silenciar la cuenta.',
+      });
+    }
+  };
+
+  const handleBlockUser = async (user: ThinkerUser) => {
+    if (!currentUser) {
+      setIsAuthModalOpen(true);
+      return;
+    }
+    if (user.id === 'anon' || user.id === currentUser.id) return;
+    try {
+      await ThinkItService.blockUser(user.id);
+      removeUserFromFeeds(user.id);
+      if (viewingProfile?.id === user.id) setViewingProfile(null);
+      setSafetyNotice({
+        tone: 'ok',
+        text: lang === 'en'
+          ? `Blocked ${user.handle}. Manage this anytime in Feedback & Safety.`
+          : `Bloqueaste a ${user.handle}. Puedes gestionarlo en Feedback y Ayuda.`,
+      });
+      void loadAllData();
+    } catch (err) {
+      setSafetyNotice({
+        tone: 'err',
+        text: err instanceof Error ? err.message : lang === 'en' ? 'Could not block account.' : 'No se pudo bloquear la cuenta.',
+      });
+    }
+  };
+
   const feedSource = activeTab === 'feed' && feedSubTab === 'siguiendo' ? followingPosts : posts;
   const displayedPosts = feedSource.filter((post) => {
     if (searchQuery.trim()) {
@@ -508,6 +599,7 @@ export default function App() {
             if (!installPrompt) return;
             await installPrompt.prompt();
           }}
+          onOpenLegal={(doc) => setLegalDoc(doc)}
         />
 
         <main className={`col-span-1 md:col-span-9 ${activeTab === 'inbox' && !viewingProfile ? 'md:h-screen md:overflow-hidden' : 'lg:col-span-6 border-r border-slate-200/80 dark:border-slate-800 min-h-screen pb-24 md:pb-12'} min-w-0 bg-white dark:bg-slate-900 transition-colors duration-200`}>
@@ -587,6 +679,10 @@ export default function App() {
               onSparkNeuron={handleSparkNeuron}
               onEditNeuron={handleEditNeuron}
               onDeleteNeuron={handleDeleteNeuron}
+              onReportUser={handleReportUser}
+              onReportThought={handleReportThought}
+              onMuteUser={handleMuteUser}
+              onBlockUser={handleBlockUser}
             />
           ) : activeTab === 'profile' && currentUser ? (
             <ProfileView
@@ -608,6 +704,9 @@ export default function App() {
               onSparkNeuron={handleSparkNeuron}
               onEditNeuron={handleEditNeuron}
               onDeleteNeuron={handleDeleteNeuron}
+              onReportThought={handleReportThought}
+              onMuteUser={handleMuteUser}
+              onBlockUser={handleBlockUser}
             />
           ) : activeTab === 'daily' ? (
             <DailyThinkSection
@@ -651,6 +750,9 @@ export default function App() {
               onSparkNeuron={handleSparkNeuron}
               onEditNeuron={handleEditNeuron}
               onDeleteNeuron={handleDeleteNeuron}
+              onReportThought={handleReportThought}
+              onMuteUser={handleMuteUser}
+              onBlockUser={handleBlockUser}
             />
           ) : activeTab === 'inbox' ? (
             <InboxSection key={currentUser?.id ?? 'anon'}
@@ -659,6 +761,15 @@ export default function App() {
               onThreadsUpdated={refreshUnread}
               initialUser={inboxTargetUser}
               onInitialUserConsumed={() => setInboxTargetUser(null)}
+            />
+          ) : activeTab === 'feedback' ? (
+            <FeedbackSection
+              currentUser={currentUser}
+              onOpenAuthModal={() => setIsAuthModalOpen(true)}
+              onOpenLegal={(doc) => setLegalDoc(doc)}
+              onRelationsChanged={() => {
+                void loadAllData();
+              }}
             />
           ) : activeTab === 'thinkers' ? (
             <div className="px-3.5 py-4 sm:p-6 md:p-8 space-y-5 md:space-y-6">
@@ -974,6 +1085,9 @@ export default function App() {
                       onSparkNeuron={handleSparkNeuron}
                       onEditNeuron={handleEditNeuron}
                       onDeleteNeuron={handleDeleteNeuron}
+                      onReportThought={handleReportThought}
+                      onMuteUser={handleMuteUser}
+                      onBlockUser={handleBlockUser}
                     />
                   ))
                 )}
@@ -1040,6 +1154,7 @@ export default function App() {
           setCurrentUser(user);
           loadAllData();
         }}
+        onOpenLegal={(doc) => setLegalDoc(doc)}
       />
 
       <ShareModal
@@ -1050,6 +1165,59 @@ export default function App() {
         onRequireAuth={() => setIsAuthModalOpen(true)}
         onSentToInbox={refreshUnread}
       />
+
+      <SafetyReportModal
+        target={reportTarget}
+        onClose={() => setReportTarget(null)}
+        onSubmitted={() =>
+          setSafetyNotice({
+            tone: 'ok',
+            text: lang === 'en'
+              ? 'Report submitted. Thank you for helping keep Think it calm.'
+              : 'Reporte enviado. Gracias por ayudar a mantener Think it seguro.',
+          })
+        }
+      />
+
+      <LegalModal
+        doc={legalDoc}
+        onChangeDoc={(doc) => setLegalDoc(doc)}
+        onClose={() => setLegalDoc(null)}
+        onOpenFeedback={() => {
+          setLegalDoc(null);
+          setIsAuthModalOpen(false);
+          setIsMobileMenuOpen(false);
+          setViewingProfile(null);
+          setActiveTab('feedback');
+        }}
+      />
+
+      {safetyNotice && (
+        <div
+          role={safetyNotice.tone === 'err' ? 'alert' : 'status'}
+          aria-live="polite"
+          className={`fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-[70] max-w-[92vw] sm:max-w-md flex items-center gap-2.5 px-4 py-3 rounded-2xl border shadow-xl text-xs font-semibold ${
+            safetyNotice.tone === 'err'
+              ? 'bg-rose-50 dark:bg-rose-950 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200'
+              : 'bg-slate-900 dark:bg-slate-800 border-slate-700 text-white'
+          }`}
+        >
+          {safetyNotice.tone === 'err' ? (
+            <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
+          ) : (
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+          )}
+          <span className="leading-snug">{safetyNotice.text}</span>
+          <button
+            type="button"
+            aria-label={lang === 'en' ? 'Dismiss' : 'Cerrar aviso'}
+            onClick={() => setSafetyNotice(null)}
+            className="p-1 rounded-lg opacity-75 hover:opacity-100 cursor-pointer shrink-0"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {isMobileMenuOpen && (
         <div className="md:hidden fixed inset-0 z-50 flex justify-end">
@@ -1131,6 +1299,15 @@ export default function App() {
                   <span>{t.sidebar.tour}</span>
                 </button>
 
+                <button
+                  type="button"
+                  onClick={() => { setIsMobileMenuOpen(false); setViewingProfile(null); setActiveTab('feedback'); }}
+                  className="w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  <LifeBuoy className="w-4 h-4 text-emerald-500" />
+                  <span>{lang === 'en' ? 'Feedback & Safety' : 'Feedback y Ayuda'}</span>
+                </button>
+
                 {(installPrompt || appleInstallMode) && (
                   <div className="space-y-1.5">
                     <button
@@ -1177,7 +1354,25 @@ export default function App() {
               </div>
             </div>
 
-            {currentUser && (
+            <div className="mt-4 space-y-2">
+              <div className="flex items-center justify-center gap-3 text-xs text-slate-600 dark:text-slate-400">
+                <button
+                  type="button"
+                  onClick={() => setLegalDoc('terms')}
+                  className="min-h-[44px] px-2 hover:text-indigo-600 dark:hover:text-indigo-300 underline-offset-2 hover:underline cursor-pointer"
+                >
+                  {lang === 'en' ? 'Terms' : 'Términos'}
+                </button>
+                <span aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  onClick={() => setLegalDoc('privacy')}
+                  className="min-h-[44px] px-2 hover:text-indigo-600 dark:hover:text-indigo-300 underline-offset-2 hover:underline cursor-pointer"
+                >
+                  {lang === 'en' ? 'Privacy' : 'Privacidad'}
+                </button>
+              </div>
+              {currentUser && (
               <button
                 type="button"
                 onClick={() => { setIsMobileMenuOpen(false); handleLogout(); }}
@@ -1186,7 +1381,8 @@ export default function App() {
                 <LogOut className="w-4 h-4" />
                 <span>{t.sidebar.logout}</span>
               </button>
-            )}
+              )}
+            </div>
           </div>
         </div>
       )}

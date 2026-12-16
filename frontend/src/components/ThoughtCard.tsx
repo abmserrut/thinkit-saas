@@ -23,6 +23,9 @@ import {
   Image as ImageIcon,
   Loader2,
   Maximize2,
+  Flag,
+  VolumeX,
+  Ban,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { ThinkItService } from '../services/thinkItService';
@@ -41,6 +44,9 @@ interface Props {
   onSparkNeuron?: (thoughtId: string, neuronId: string) => Promise<void>;
   onEditNeuron?: (thoughtId: string, neuronId: string, text: string) => Promise<void>;
   onDeleteNeuron?: (thoughtId: string, neuronId: string) => Promise<void>;
+  onReportThought?: (post: ThoughtPost) => void;
+  onMuteUser?: (user: ThinkerUser) => void;
+  onBlockUser?: (user: ThinkerUser) => void;
 }
 
 function formatThoughtDate(iso: string, lang: Lang, t: Translations): string {
@@ -79,6 +85,9 @@ export const ThoughtCard: React.FC<Props> = ({
   onSparkNeuron,
   onEditNeuron,
   onDeleteNeuron,
+  onReportThought,
+  onMuteUser,
+  onBlockUser,
 }) => {
   const { t, lang } = useI18n();
   const [showComments, setShowComments] = useState(false);
@@ -86,6 +95,10 @@ export const ThoughtCard: React.FC<Props> = ({
   const [copiedAi, setCopiedAi] = useState(false);
 
   const [menuOpen, setMenuOpen] = useState(false);
+  const [confirmBlock, setConfirmBlock] = useState(false);
+  const canManageOwn = Boolean(post.isMine && (onEditThought || onArchiveThought || onDeleteThought));
+  const canTargetAuthor = Boolean(!post.isMine && !post.isAnonymous && post.author.id !== 'anon');
+  const canModerateOther = Boolean(!post.isMine && (onReportThought || (canTargetAuthor && (onMuteUser || onBlockUser))));
   const [isEditing, setIsEditing] = useState(false);
   const [editText, setEditText] = useState(post.originalThought);
   const [editImageUrl, setEditImageUrl] = useState(post.imageUrl || '');
@@ -219,20 +232,33 @@ export const ThoughtCard: React.FC<Props> = ({
             </span>
           )}
 
-          {post.isMine && (onEditThought || onArchiveThought || onDeleteThought) && (
-            <div className="relative">
+          {(canManageOwn || canModerateOther) && (
+            <div
+              className="relative"
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  setMenuOpen(false);
+                  setConfirmBlock(false);
+                }
+              }}
+            >
               <button
                 type="button"
-                onClick={() => setMenuOpen(!menuOpen)}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                aria-label={t.card.postOptionsTitle}
+                aria-expanded={menuOpen}
+                onClick={() => {
+                  setMenuOpen((v) => !v);
+                  setConfirmBlock(false);
+                }}
+                className="p-1.5 rounded-xl text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                 title={t.card.postOptionsTitle}
               >
                 <MoreHorizontal className="w-4 h-4" />
               </button>
 
               {menuOpen && (
-                <div className="absolute right-0 mt-1 w-44 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl py-1.5 z-30 text-xs">
-                  {onEditThought && (
+                <div className="absolute right-0 mt-1 w-52 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl py-1.5 z-30 text-xs">
+                  {post.isMine && onEditThought && (
                     <button
                       type="button"
                       onClick={() => {
@@ -248,7 +274,7 @@ export const ThoughtCard: React.FC<Props> = ({
                       <span>{t.card.editThought}</span>
                     </button>
                   )}
-                  {onArchiveThought && (
+                  {post.isMine && onArchiveThought && (
                     <button
                       type="button"
                       onClick={() => {
@@ -261,7 +287,7 @@ export const ThoughtCard: React.FC<Props> = ({
                       <span>{post.isArchived ? t.card.unarchive : t.card.archive}</span>
                     </button>
                   )}
-                  {onDeleteThought && (
+                  {post.isMine && onDeleteThought && (
                     <button
                       type="button"
                       onClick={() => {
@@ -272,6 +298,56 @@ export const ThoughtCard: React.FC<Props> = ({
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>{t.card.delete}</span>
+                    </button>
+                  )}
+                  {canTargetAuthor && onMuteUser && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        setConfirmBlock(false);
+                        onMuteUser(post.author);
+                      }}
+                      className="w-full min-h-[40px] px-3.5 py-2 text-left flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold cursor-pointer"
+                    >
+                      <VolumeX className="w-3.5 h-3.5 shrink-0" />
+                      <span>{lang === 'en' ? 'Mute account' : 'Silenciar cuenta'}</span>
+                    </button>
+                  )}
+                  {canTargetAuthor && onBlockUser && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!confirmBlock) {
+                          setConfirmBlock(true);
+                          return;
+                        }
+                        setMenuOpen(false);
+                        setConfirmBlock(false);
+                        onBlockUser(post.author);
+                      }}
+                      className="w-full min-h-[40px] px-3.5 py-2 text-left flex items-center gap-2 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-rose-600 dark:text-rose-400 font-semibold cursor-pointer"
+                    >
+                      <Ban className="w-3.5 h-3.5 shrink-0" />
+                      <span>
+                        {confirmBlock
+                          ? lang === 'en' ? 'Confirm block?' : '¿Confirmar bloqueo?'
+                          : lang === 'en' ? 'Block account' : 'Bloquear cuenta'}
+                      </span>
+                    </button>
+                  )}
+                  {!post.isMine && onReportThought && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        setConfirmBlock(false);
+                        onReportThought(post);
+                      }}
+                      className="w-full min-h-[40px] px-3.5 py-2 text-left flex items-center gap-2 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-rose-600 dark:text-rose-400 font-semibold cursor-pointer"
+                    >
+                      <Flag className="w-3.5 h-3.5 shrink-0" />
+                      <span>{lang === 'en' ? 'Report' : 'Reportar'}</span>
                     </button>
                   )}
                 </div>

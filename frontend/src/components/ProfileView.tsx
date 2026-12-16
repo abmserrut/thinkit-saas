@@ -22,6 +22,10 @@ import {
   Users,
   X,
   MessageSquare,
+  MoreHorizontal,
+  Flag,
+  VolumeX,
+  Ban,
 } from 'lucide-react';
 import { ThoughtCard } from './ThoughtCard';
 import { useI18n } from '../i18n/I18nContext';
@@ -46,6 +50,10 @@ interface Props {
   onSparkNeuron?: (thoughtId: string, neuronId: string) => Promise<void>;
   onEditNeuron?: (thoughtId: string, neuronId: string, text: string) => Promise<void>;
   onDeleteNeuron?: (thoughtId: string, neuronId: string) => Promise<void>;
+  onReportUser?: (user: ThinkerUser) => void;
+  onReportThought?: (post: ThoughtPost) => void;
+  onMuteUser?: (user: ThinkerUser) => void;
+  onBlockUser?: (user: ThinkerUser) => void;
 }
 
 export const ProfileView: React.FC<Props> = ({
@@ -68,6 +76,10 @@ export const ProfileView: React.FC<Props> = ({
   onSparkNeuron,
   onEditNeuron,
   onDeleteNeuron,
+  onReportUser,
+  onReportThought,
+  onMuteUser,
+  onBlockUser,
 }) => {
   const { t, lang } = useI18n();
   const isMe = !!currentUser && user.id === currentUser.id;
@@ -80,6 +92,13 @@ export const ProfileView: React.FC<Props> = ({
   const [editedRoleTag, setEditedRoleTag] = useState(user.roleTag || 'Thinker');
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [safetyMenuOpen, setSafetyMenuOpen] = useState(false);
+  const [confirmBlock, setConfirmBlock] = useState(false);
+
+  useEffect(() => {
+    setSafetyMenuOpen(false);
+    setConfirmBlock(false);
+  }, [user.id]);
   const [filter, setFilter] = useState<'all' | 'crossed' | 'pure' | 'bounced' | 'archived'>('all');
   const [bouncedPosts, setBouncedPosts] = useState<ThoughtPost[]>([]);
   const [loadingBounced, setLoadingBounced] = useState(false);
@@ -384,6 +403,84 @@ export const ProfileView: React.FC<Props> = ({
                   <MessageSquare className="w-4 h-4 text-indigo-500" /><span>{t.profile.messageBtn}</span>
                 </button>
               )}
+              {!isMe && (onReportUser || onMuteUser || onBlockUser) && (
+                <div
+                  className="relative"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      setSafetyMenuOpen(false);
+                      setConfirmBlock(false);
+                    }
+                  }}
+                >
+                  <button
+                    type="button"
+                    aria-label={lang === 'en' ? 'Safety options' : 'Opciones de seguridad'}
+                    aria-expanded={safetyMenuOpen}
+                    onClick={() => {
+                      setSafetyMenuOpen((v) => !v);
+                      setConfirmBlock(false);
+                    }}
+                    className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition shadow-xs cursor-pointer"
+                  >
+                    <MoreHorizontal className="w-4 h-4" />
+                  </button>
+                  {safetyMenuOpen && (
+                    <div className="absolute right-0 mt-1.5 w-52 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl py-1.5 z-30 text-xs">
+                      {onMuteUser && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSafetyMenuOpen(false);
+                            setConfirmBlock(false);
+                            onMuteUser(displayUser);
+                          }}
+                          className="w-full min-h-[40px] px-3.5 py-2 text-left flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold cursor-pointer"
+                        >
+                          <VolumeX className="w-3.5 h-3.5 shrink-0" />
+                          <span>{lang === 'en' ? 'Mute account' : 'Silenciar cuenta'}</span>
+                        </button>
+                      )}
+                      {onBlockUser && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!confirmBlock) {
+                              setConfirmBlock(true);
+                              return;
+                            }
+                            setSafetyMenuOpen(false);
+                            setConfirmBlock(false);
+                            onBlockUser(displayUser);
+                          }}
+                          className="w-full min-h-[40px] px-3.5 py-2 text-left flex items-center gap-2 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-rose-600 dark:text-rose-400 font-semibold cursor-pointer"
+                        >
+                          <Ban className="w-3.5 h-3.5 shrink-0" />
+                          <span>
+                            {confirmBlock
+                              ? lang === 'en' ? 'Confirm block?' : '¿Confirmar bloqueo?'
+                              : lang === 'en' ? 'Block account' : 'Bloquear cuenta'}
+                          </span>
+                        </button>
+                      )}
+                      {onReportUser && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSafetyMenuOpen(false);
+                            setConfirmBlock(false);
+                            onReportUser(displayUser);
+                          }}
+                          className="w-full min-h-[40px] px-3.5 py-2 text-left flex items-center gap-2 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-rose-600 dark:text-rose-400 font-semibold cursor-pointer"
+                        >
+                          <Flag className="w-3.5 h-3.5 shrink-0" />
+                          <span>{lang === 'en' ? 'Report account' : 'Reportar cuenta'}</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
@@ -648,6 +745,9 @@ export const ProfileView: React.FC<Props> = ({
                 onSparkNeuron={onSparkNeuron}
                 onEditNeuron={onEditNeuron}
                 onDeleteNeuron={onDeleteNeuron}
+                onReportThought={onReportThought}
+                onMuteUser={onMuteUser}
+                onBlockUser={onBlockUser}
               />
             ))}
           </div>
