@@ -206,7 +206,7 @@ export const ThinkItService = {
   ): Promise<{ synthesized_output: string; rag_cross_source?: string; rag_cross_quote?: string }> {
     const res = await fetch(`${API_URL}/api/thoughts/synthesize`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders(),
       body: JSON.stringify(payload),
       signal,
     });

@@ -5,6 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.security import get_current_user
+from app.core.rate_limit import user_rate_limit
 from app.models.models import Profile, Thought, Spark, Bounce, Neuron, Follow
 from app.schemas.schemas import NeuronCreate, NeuronUpdate
 from app.api.auth import serialize_profile
@@ -21,7 +22,7 @@ async def _ensure_accessible_thought(thought_id: uuid.UUID, current_user: Profil
     return thought
 
 
-@router.post("/thoughts/{thought_id}/spark")
+@router.post("/thoughts/{thought_id}/spark", dependencies=[Depends(user_rate_limit("interact_toggle", 60, 60))])
 async def toggle_spark(thought_id: uuid.UUID, current_user: Profile = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     await _ensure_accessible_thought(thought_id, current_user, db)
     existing = (await db.execute(select(Spark).where(Spark.thought_id == thought_id, Spark.user_id == current_user.id))).scalar_one_or_none()
@@ -37,7 +38,7 @@ async def toggle_spark(thought_id: uuid.UUID, current_user: Profile = Depends(ge
     return {"sparked": True}
 
 
-@router.post("/thoughts/{thought_id}/bounce")
+@router.post("/thoughts/{thought_id}/bounce", dependencies=[Depends(user_rate_limit("interact_toggle", 60, 60))])
 async def toggle_bounce(thought_id: uuid.UUID, current_user: Profile = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     await _ensure_accessible_thought(thought_id, current_user, db)
     existing = (await db.execute(select(Bounce).where(Bounce.thought_id == thought_id, Bounce.user_id == current_user.id))).scalar_one_or_none()
@@ -53,7 +54,7 @@ async def toggle_bounce(thought_id: uuid.UUID, current_user: Profile = Depends(g
     return {"bounced": True}
 
 
-@router.post("/thoughts/{thought_id}/neurons", status_code=201)
+@router.post("/thoughts/{thought_id}/neurons", status_code=201, dependencies=[Depends(user_rate_limit("neuron_write", 20, 60))])
 async def add_neuron(thought_id: uuid.UUID, payload: NeuronCreate, current_user: Profile = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     await _ensure_accessible_thought(thought_id, current_user, db)
     neuron = Neuron(thought_id=thought_id, user_id=current_user.id, content=payload.content.strip())
@@ -63,7 +64,7 @@ async def add_neuron(thought_id: uuid.UUID, payload: NeuronCreate, current_user:
     return {"id": str(neuron.id), "author": serialize_profile(current_user), "text": neuron.content, "createdAt": neuron.created_at.isoformat(), "sparksCount": 0, "hasSparked": False, "isMine": True}
 
 
-@router.patch("/neurons/{neuron_id}")
+@router.patch("/neurons/{neuron_id}", dependencies=[Depends(user_rate_limit("neuron_write", 20, 60))])
 async def update_neuron(neuron_id: uuid.UUID, payload: NeuronUpdate, current_user: Profile = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     neuron = (await db.execute(select(Neuron).where(Neuron.id == neuron_id))).scalar_one_or_none()
     if not neuron:
@@ -76,7 +77,7 @@ async def update_neuron(neuron_id: uuid.UUID, payload: NeuronUpdate, current_use
     return {"id": str(neuron.id), "text": neuron.content}
 
 
-@router.delete("/neurons/{neuron_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/neurons/{neuron_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(user_rate_limit("neuron_write", 20, 60))])
 async def delete_neuron(neuron_id: uuid.UUID, current_user: Profile = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     neuron = (await db.execute(select(Neuron).where(Neuron.id == neuron_id))).scalar_one_or_none()
     if not neuron:
@@ -88,7 +89,7 @@ async def delete_neuron(neuron_id: uuid.UUID, current_user: Profile = Depends(ge
     await db.commit()
 
 
-@router.post("/neurons/{neuron_id}/spark")
+@router.post("/neurons/{neuron_id}/spark", dependencies=[Depends(user_rate_limit("interact_toggle", 60, 60))])
 async def toggle_neuron_spark(neuron_id: uuid.UUID, current_user: Profile = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     neuron = (await db.execute(select(Neuron).where(Neuron.id == neuron_id))).scalar_one_or_none()
     if not neuron:
@@ -111,7 +112,7 @@ async def toggle_neuron_spark(neuron_id: uuid.UUID, current_user: Profile = Depe
     return {"sparked": sparked, "sparksCount": int(count_res)}
 
 
-@router.post("/users/{target_id}/follow")
+@router.post("/users/{target_id}/follow", dependencies=[Depends(user_rate_limit("follow_toggle", 30, 60))])
 async def toggle_follow(target_id: uuid.UUID, current_user: Profile = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     if target_id == current_user.id:
         raise HTTPException(status_code=400, detail="No puedes seguirte a ti mismo.")

@@ -2,11 +2,11 @@ import re
 import uuid
 from collections import Counter
 from fastapi import APIRouter, Depends, Query, HTTPException, status
-from sqlalchemy import select, desc, func, text, or_
+from sqlalchemy import select, desc, func, text, or_, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.security import get_current_user, get_optional_user
-from app.core.rate_limit import rate_limit
+from app.core.rate_limit import user_rate_limit
 from app.models.models import Thought, Profile, IdeaDataset, DailyReflection, Spark, Bounce, Neuron, Follow
 from app.schemas.schemas import ThoughtCreate, ThoughtUpdate, SynthesizeRequest, DailyReflectionCreate
 from app.services.vector_service import calcular_embedding, seleccionar_idea_lite
@@ -254,8 +254,18 @@ async def get_trends(db: AsyncSession = Depends(get_db)):
     return trends
 
 
-@router.post("/thoughts/synthesize", dependencies=[Depends(rate_limit("synthesize", 12, 60))])
-async def synthesize_thought(payload: SynthesizeRequest, db: AsyncSession = Depends(get_db)):
+@router.post(
+    "/thoughts/synthesize",
+    dependencies=[
+        Depends(user_rate_limit("synthesize_min", 8, 60)),
+        Depends(user_rate_limit("synthesize_day", 40, 86400)),
+    ],
+)
+async def synthesize_thought(
+    payload: SynthesizeRequest,
+    _current_user: Profile = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
     cross_source = payload.cross_source
     cross_quote = payload.cross_quote
     if not cross_source or not cross_quote:
@@ -300,8 +310,10 @@ async def get_thoughts(
                 Thought.original_thought.ilike(p),
                 Thought.transformed_output.ilike(p),
                 Thought.cross_source.ilike(p),
-                Profile.full_name.ilike(p),
-                Profile.username.ilike(p),
+                and_(
+                    Thought.is_anonymous == False,
+                    or_(Profile.full_name.ilike(p), Profile.username.ilike(p)),
+                ),
             )
         )
     stmt = stmt.order_by(desc(Thought.created_at)).offset(offset).limit(limit)
@@ -333,7 +345,7 @@ async def get_bounced_thoughts(current_user: Profile = Depends(get_current_user)
     return [await _serialize_thought(db, t, author, current_user, cache) for t, author in items]
 
 
-@router.post("/thoughts", status_code=201)
+@router.post("/thoughts", status_code=201, dependencies=[Depends(user_rate_limit("thoughts_create", 10, 60))])
 async def create_thought(payload: ThoughtCreate, current_user: Profile = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     vec = calcular_embedding(payload.original_thought)
     t = Thought(
@@ -357,7 +369,7 @@ async def create_thought(payload: ThoughtCreate, current_user: Profile = Depends
     return {"id": str(t.id), "status": "created"}
 
 
-@router.patch("/thoughts/{thought_id}")
+@router.patch("/thoughts/{thought_id}", dependencies=[Depends(user_rate_limit("thoughts_edit", 20, 60))])
 async def update_thought(thought_id: uuid.UUID, payload: ThoughtUpdate, current_user: Profile = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     t = (await db.execute(select(Thought).where(Thought.id == thought_id))).scalar_one_or_none()
     if not t:
@@ -382,7 +394,7 @@ async def update_thought(thought_id: uuid.UUID, payload: ThoughtUpdate, current_
     return await _serialize_thought(db, t, current_user, current_user)
 
 
-@router.delete("/thoughts/{thought_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/thoughts/{thought_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(user_rate_limit("thoughts_delete", 20, 60))])
 async def delete_thought(thought_id: uuid.UUID, current_user: Profile = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     t = (await db.execute(select(Thought).where(Thought.id == thought_id))).scalar_one_or_none()
     if not t:
@@ -402,7 +414,7 @@ async def get_daily(current_user: Profile = Depends(get_current_user), db: Async
     ]
 
 
-@router.post("/daily", status_code=201)
+@router.post("/daily", status_code=201, dependencies=[Depends(user_rate_limit("daily_create", 15, 60))])
 async def create_daily(payload: DailyReflectionCreate, current_user: Profile = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     entry = DailyReflection(
         user_id=current_user.id,

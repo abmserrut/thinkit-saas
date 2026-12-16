@@ -270,6 +270,7 @@ export const ThoughtComposer: React.FC<Props> = ({
 
   const handleSynthesize = async () => {
     setErrorMsg('');
+    if (!currentUser) return onRequireAuth();
     if (!thoughtText.trim()) return setErrorMsg(t.composer.errWriteFirst);
     const meta = getCrossMetadata();
     const controller = new AbortController();
