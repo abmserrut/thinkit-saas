@@ -3,6 +3,7 @@ import os
 import re
 import uuid
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from types import SimpleNamespace
 
 os.environ.setdefault("DATABASE_URL", "postgresql+asyncpg://test:test@localhost:5432/thinkit_test")
@@ -370,3 +371,51 @@ async def test_thought_create_rate_limit(monkeypatch):
     finally:
         rate_limit.reset_rate_limits()
         app.dependency_overrides.clear()
+
+
+def test_sql_migrations_rls_and_idempotency():
+    db_dir = Path(__file__).resolve().parents[2] / "database"
+
+    rls_sql = (db_dir / "07_rls_and_indexes.sql").read_text(encoding="utf-8")
+    upgrades_sql = (db_dir / "03_upgrades.sql").read_text(encoding="utf-8")
+
+    tables = [
+        "profiles",
+        "thoughts",
+        "daily_reflections",
+        "idea_dataset",
+        "sparks",
+        "bounces",
+        "neurons",
+        "follows",
+        "direct_messages",
+        "neuron_sparks",
+    ]
+    for table in tables:
+        assert re.search(
+            rf"ALTER\s+TABLE\s+public\.{table}\s+ENABLE\s+ROW\s+LEVEL\s+SECURITY\s*;",
+            rls_sql,
+            re.IGNORECASE,
+        ), f"Missing RLS for {table}"
+
+    non_comment_sql = "\n".join(
+        line for line in rls_sql.splitlines()
+        if not line.lstrip().startswith("--")
+    ).upper()
+    assert "FORCE ROW LEVEL SECURITY" not in non_comment_sql
+    assert "CREATE POLICY" not in non_comment_sql
+    assert "CREATE UNIQUE INDEX" not in non_comment_sql
+
+    create_index_statements = re.findall(
+        r"CREATE\s+(?:UNIQUE\s+)?INDEX\b[^;]*;",
+        non_comment_sql,
+    )
+    assert create_index_statements
+    for statement in create_index_statements:
+        assert "IF NOT EXISTS" in statement
+
+    assert "WHERE NOT EXISTS" in upgrades_sql
+    assert "'El mito de la bandeja de entrada en cero'" in upgrades_sql
+    assert "'Ask better questions first'" in upgrades_sql
+    values_block = upgrades_sql.split("FROM (VALUES", 1)[1].split(") AS v(", 1)[0]
+    assert len(re.findall(r"^\s*\(", values_block, re.MULTILINE)) == 18
