@@ -10,7 +10,7 @@ from app.data.seed_bank import THINKIT_BANK_ITEMS
 from app.models.models import IdeaDataset
 from app.services.vector_service import calcular_embedding
 from app.services.multimodal_service import UPLOAD_DIR
-from app.api import auth, thoughts, interactions, multimodal, messages
+from app.api import auth, thoughts, interactions, multimodal, messages, safety
 
 
 @asynccontextmanager
@@ -72,6 +72,7 @@ app.include_router(thoughts.router)
 app.include_router(interactions.router)
 app.include_router(multimodal.router)
 app.include_router(messages.router)
+app.include_router(safety.router)
 
 
 @app.api_route("/api/health", methods=["GET", "HEAD"])

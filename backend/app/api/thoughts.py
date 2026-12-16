@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.security import get_current_user, get_optional_user
 from app.core.rate_limit import user_rate_limit
-from app.models.models import Thought, Profile, IdeaDataset, DailyReflection, Spark, Bounce, Neuron, Follow
+from app.models.models import Thought, Profile, IdeaDataset, DailyReflection, Spark, Bounce, Neuron, Follow, UserRelation
 from app.schemas.schemas import ThoughtCreate, ThoughtUpdate, SynthesizeRequest, DailyReflectionCreate
 from app.services.vector_service import calcular_embedding, seleccionar_idea_lite
 from app.services.llm_service import synthesize_with_ollama
@@ -300,6 +300,16 @@ async def get_thoughts(
         .join(Profile, Thought.user_id == Profile.id)
         .where(Thought.is_private == False, Thought.is_archived == False, Thought.is_zero_rollo == zero_rollo)
     )
+    if current_user:
+        hidden_users_subq = select(UserRelation.target_id).where(UserRelation.actor_id == current_user.id)
+        blocked_by_subq = select(UserRelation.actor_id).where(
+            UserRelation.target_id == current_user.id,
+            UserRelation.kind == "block",
+        )
+        stmt = stmt.where(
+            Thought.user_id.notin_(hidden_users_subq),
+            Thought.user_id.notin_(blocked_by_subq),
+        )
     if following_only and current_user:
         followed_subq = select(Follow.following_id).where(Follow.follower_id == current_user.id)
         stmt = stmt.where(Thought.is_anonymous == False, Thought.user_id.in_(followed_subq))

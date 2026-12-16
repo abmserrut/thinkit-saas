@@ -419,3 +419,116 @@ def test_sql_migrations_rls_and_idempotency():
     assert "'Ask better questions first'" in upgrades_sql
     values_block = upgrades_sql.split("FROM (VALUES", 1)[1].split(") AS v(", 1)[0]
     assert len(re.findall(r"^\s*\(", values_block, re.MULTILINE)) == 18
+
+
+def test_sql_migration_08_rls_and_indexes():
+    sql = (Path(__file__).resolve().parents[2] / "database/08_safety_and_feedback.sql").read_text(encoding="utf-8")
+    for table in ("user_relations", "content_reports", "feedback_messages"):
+        assert re.search(
+            rf"ALTER\s+TABLE\s+public\.{table}\s+ENABLE\s+ROW\s+LEVEL\s+SECURITY\s*;",
+            sql,
+            re.IGNORECASE,
+        ), f"Missing RLS for {table}"
+    non_comment = "\n".join(line for line in sql.splitlines() if not line.lstrip().startswith("--")).upper()
+    assert "FORCE ROW LEVEL SECURITY" not in non_comment
+    assert "CREATE POLICY" not in non_comment
+    indexes = re.findall(r"CREATE\s+(?:UNIQUE\s+)?INDEX\b[^;]*;", non_comment)
+    assert len(indexes) == 7
+    for stmt in indexes:
+        assert "IF NOT EXISTS" in stmt
+
+
+@pytest.mark.asyncio
+async def test_safety_relations_auth_and_self_guard():
+    user = _make_profile()
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            r_unauth = await client.post(f"/api/safety/users/{uuid.uuid4()}/block")
+            assert r_unauth.status_code == 401
+
+            app.dependency_overrides[get_current_user] = lambda: user
+            app.dependency_overrides[get_db] = lambda: _FakeDB([])
+            r_self_block = await client.post(f"/api/safety/users/{user.id}/block")
+            assert r_self_block.status_code == 400
+            r_self_mute = await client.post(f"/api/safety/users/{user.id}/mute")
+            assert r_self_mute.status_code == 400
+    finally:
+        rate_limit.reset_rate_limits()
+        app.dependency_overrides.clear()
+
+
+@pytest.mark.asyncio
+async def test_dm_and_feed_respect_user_blocks():
+    from app.core.security import get_optional_user
+
+    sender = _make_profile()
+    receiver = _make_profile()
+    statements = []
+    try:
+        app.dependency_overrides[get_current_user] = lambda: sender
+        app.dependency_overrides[get_optional_user] = lambda: sender
+        app.dependency_overrides[get_db] = lambda: _FakeDB([_FakeResult(scalar=receiver), _FakeResult(scalar=uuid.uuid4())])
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            res_dm = await client.post("/api/messages", json={"receiver_id": str(receiver.id), "content": "hola"})
+            assert res_dm.status_code == 403
+
+            app.dependency_overrides[get_db] = lambda: _CapturingDB([_AllResult([])], statements)
+            res_feed = await client.get("/api/thoughts")
+            assert res_feed.status_code == 200
+        sql = " ".join(str(statements[0].compile(dialect=postgresql.dialect())).split()).lower()
+        assert "user_relations" in sql
+        assert "not in" in sql
+    finally:
+        rate_limit.reset_rate_limits()
+        app.dependency_overrides.clear()
+
+
+@pytest.mark.asyncio
+async def test_reports_auth_anonymity_and_duplicates():
+    reporter = _make_profile()
+    thought_id = uuid.uuid4()
+    payload = {"target_type": "thought", "target_id": str(thought_id), "reason": "spam", "details": "link spam"}
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            assert (await client.post("/api/reports", json=payload)).status_code == 401
+
+            app.dependency_overrides[get_current_user] = lambda: reporter
+            app.dependency_overrides[get_db] = lambda: _FakeDB([])
+            r_self = await client.post("/api/reports", json={"target_type": "user", "target_id": str(reporter.id), "reason": "other"})
+            assert r_self.status_code == 400
+
+            app.dependency_overrides[get_db] = lambda: _FakeDB([_FakeResult(scalar=thought_id), _FakeResult(scalar=None)])
+            r_ok = await client.post("/api/reports", json=payload)
+            assert r_ok.status_code == 201
+            assert set(r_ok.json().keys()) == {"id", "status"}
+
+            app.dependency_overrides[get_db] = lambda: _FakeDB([_FakeResult(scalar=thought_id), _FakeResult(scalar=uuid.uuid4())])
+            r_dup = await client.post("/api/reports", json=payload)
+            assert r_dup.status_code == 409
+    finally:
+        rate_limit.reset_rate_limits()
+        app.dependency_overrides.clear()
+
+
+@pytest.mark.asyncio
+async def test_feedback_guest_validation_and_rate_limit():
+    valid = {"category": "idea", "subject": "Dark mode", "message": "Love the calm feed design.", "contact_email": "", "lang": "en"}
+    try:
+        app.dependency_overrides[get_db] = lambda: _FakeDB([])
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            r_short = await client.post("/api/feedback", json={**valid, "message": "   "})
+            assert r_short.status_code == 422
+            r_bad_email = await client.post("/api/feedback", json={**valid, "contact_email": "not-an-email"})
+            assert r_bad_email.status_code == 422
+
+            headers = {"cf-connecting-ip": "203.0.113.55"}
+            for _ in range(5):
+                r = await client.post("/api/feedback", json=valid, headers=headers)
+                assert r.status_code == 201
+                assert set(r.json().keys()) == {"id", "status"}
+            r_lim = await client.post("/api/feedback", json=valid, headers=headers)
+            assert r_lim.status_code == 429
+            assert "Retry-After" in r_lim.headers
+    finally:
+        rate_limit.reset_rate_limits()
+        app.dependency_overrides.clear()
