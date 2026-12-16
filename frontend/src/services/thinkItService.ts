@@ -12,6 +12,9 @@ import {
 
 const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/$/, '');
 const TOKEN_KEY = 'thinkit_token';
+const DEFAULT_TIMEOUT_MS = 20_000;
+const UPLOAD_TIMEOUT_MS = 60_000;
+const SYNTHESIZE_TIMEOUT_MS = 90_000;
 
 function normalizeUser(raw: Partial<ThinkerUser> & { id: string; name: string; handle: string }): ThinkerUser {
   return {
@@ -40,6 +43,85 @@ function getAuthHeaders(includeJson = true): HeadersInit {
   return headers;
 }
 
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit = {},
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+): Promise<Response> {
+  const { signal: externalSignal, ...restInit } = init;
+
+  if (externalSignal?.aborted) {
+    if (externalSignal.reason instanceof Error) {
+      throw externalSignal.reason;
+    }
+    throw new DOMException('Request aborted', 'AbortError');
+  }
+
+  const controller = new AbortController();
+  let timedOut = false;
+
+  const onExternalAbort = () => {
+    controller.abort(externalSignal?.reason);
+  };
+
+  externalSignal?.addEventListener('abort', onExternalAbort, { once: true });
+
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+
+  try {
+    return await fetch(url, { ...restInit, signal: controller.signal });
+  } catch (err) {
+    if (timedOut) {
+      const timeoutError = new Error(
+        'La solicitud tardó demasiado. El servidor podría estar despertando; intenta de nuevo.',
+      );
+      timeoutError.name = 'TimeoutError';
+      throw timeoutError;
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+    externalSignal?.removeEventListener('abort', onExternalAbort);
+  }
+}
+
+function extractErrorMessage(data: unknown): string {
+  if (!data || typeof data !== 'object') {
+    return 'Error al conectar con el servidor.';
+  }
+
+  const detail = (data as { detail?: unknown }).detail;
+
+  if (typeof detail === 'string' && detail.trim()) {
+    return detail;
+  }
+
+  if (Array.isArray(detail)) {
+    const messages = detail
+      .map((item) => {
+        if (!item || typeof item !== 'object') return null;
+        const { msg, loc } = item as { msg?: unknown; loc?: unknown };
+        if (typeof msg !== 'string' || !msg.trim()) return null;
+        const cleanMsg = msg.replace(/^Value error,\s*/i, '').trim();
+        const field = Array.isArray(loc)
+          ? [...loc].reverse().find((part): part is string => typeof part === 'string' && part !== 'body')
+          : undefined;
+        return field ? `${field}: ${cleanMsg}` : cleanMsg;
+      })
+      .filter((message): message is string => Boolean(message));
+
+    const uniqueMessages = Array.from(new Set(messages));
+    if (uniqueMessages.length > 0) {
+      return uniqueMessages.join(' · ');
+    }
+  }
+
+  return 'Error al conectar con el servidor.';
+}
+
 async function parseResponse<T>(res: Response, notifyUnauthorized = true): Promise<T> {
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));
@@ -48,7 +130,7 @@ async function parseResponse<T>(res: Response, notifyUnauthorized = true): Promi
       localStorage.removeItem(TOKEN_KEY);
       window.dispatchEvent(new Event('thinkit:unauthorized'));
     }
-    const msg = typeof data?.detail === 'string' ? data.detail : 'Error al conectar con el servidor.';
+    const msg = extractErrorMessage(data);
     throw new Error(msg);
   }
   return data as T;
@@ -73,7 +155,7 @@ export const ThinkItService = {
   },
 
   async register(payload: { email: string; password: string; username: string; full_name: string }): Promise<ThinkerUser> {
-    const res = await fetch(`${API_URL}/api/auth/register`, {
+    const res = await fetchWithTimeout(`${API_URL}/api/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -84,7 +166,7 @@ export const ThinkItService = {
   },
 
   async login(payload: { email: string; password: string }): Promise<ThinkerUser> {
-    const res = await fetch(`${API_URL}/api/auth/login`, {
+    const res = await fetchWithTimeout(`${API_URL}/api/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -97,12 +179,12 @@ export const ThinkItService = {
   async getMe(): Promise<ThinkerUser | null> {
     const token = localStorage.getItem(TOKEN_KEY);
     if (!token) return null;
-    const res = await fetch(`${API_URL}/api/auth/me`, { headers: getAuthHeaders(false) });
-    if (!res.ok) {
+    const res = await fetchWithTimeout(`${API_URL}/api/auth/me`, { headers: getAuthHeaders(false) });
+    if (res.status === 401) {
       localStorage.removeItem(TOKEN_KEY);
       return null;
     }
-    const data = await parseResponse<ThinkerUser>(res);
+    const data = await parseResponse<ThinkerUser>(res, false);
     return normalizeUser(data);
   },
 
@@ -113,7 +195,7 @@ export const ThinkItService = {
     cover_url?: string;
     role_tag?: string;
   }): Promise<ThinkerUser> {
-    const res = await fetch(`${API_URL}/api/auth/me`, {
+    const res = await fetchWithTimeout(`${API_URL}/api/auth/me`, {
       method: 'PATCH',
       headers: getAuthHeaders(),
       body: JSON.stringify(payload),
@@ -123,7 +205,7 @@ export const ThinkItService = {
   },
 
   async deleteAccount(): Promise<void> {
-    const res = await fetch(`${API_URL}/api/auth/me`, {
+    const res = await fetchWithTimeout(`${API_URL}/api/auth/me`, {
       method: 'DELETE',
       headers: getAuthHeaders(false),
     });
@@ -132,30 +214,30 @@ export const ThinkItService = {
   },
 
   async getDataset(): Promise<IdeaDatasetItem[]> {
-    const res = await fetch(`${API_URL}/api/dataset`);
+    const res = await fetchWithTimeout(`${API_URL}/api/dataset`);
     return parseResponse<IdeaDatasetItem[]>(res);
   },
 
   async getTrends(): Promise<TrendItem[]> {
-    const res = await fetch(`${API_URL}/api/trends`);
+    const res = await fetchWithTimeout(`${API_URL}/api/trends`);
     return parseResponse<TrendItem[]>(res);
   },
 
   async getThinkers(q?: string, limit = 50): Promise<ThinkerUser[]> {
     const params = new URLSearchParams({ limit: String(limit) });
     if (q?.trim()) params.set('q', q.trim());
-    const res = await fetch(`${API_URL}/api/thinkers?${params.toString()}`, { headers: getAuthHeaders(false) });
+    const res = await fetchWithTimeout(`${API_URL}/api/thinkers?${params.toString()}`, { headers: getAuthHeaders(false) });
     const rows = await parseResponse<ThinkerUser[]>(res);
     return rows.map(normalizeUser);
   },
 
   async getUserProfile(userId: string): Promise<ThinkerUser> {
-    const res = await fetch(`${API_URL}/api/users/${userId}`, { headers: getAuthHeaders(false) });
+    const res = await fetchWithTimeout(`${API_URL}/api/users/${userId}`, { headers: getAuthHeaders(false) });
     return normalizeUser(await parseResponse<ThinkerUser>(res));
   },
 
   async getUserNetwork(userId: string): Promise<UserNetwork> {
-    const res = await fetch(`${API_URL}/api/users/${userId}/network`, { headers: getAuthHeaders(false) });
+    const res = await fetchWithTimeout(`${API_URL}/api/users/${userId}/network`, { headers: getAuthHeaders(false) });
     const data = await parseResponse<UserNetwork>(res);
     return {
       followers: (data.followers || []).map(normalizeUser),
@@ -164,7 +246,7 @@ export const ThinkItService = {
   },
 
   async getUserThoughts(userId: string): Promise<ThoughtPost[]> {
-    const res = await fetch(`${API_URL}/api/users/${userId}/thoughts`, { headers: getAuthHeaders(false) });
+    const res = await fetchWithTimeout(`${API_URL}/api/users/${userId}/thoughts`, { headers: getAuthHeaders(false) });
     return normalizePosts(await parseResponse<ThoughtPost[]>(res));
   },
 
@@ -179,19 +261,19 @@ export const ThinkItService = {
     });
     if (opts?.followingOnly) params.set('following_only', 'true');
     if (opts?.q?.trim()) params.set('q', opts.q.trim());
-    const res = await fetch(`${API_URL}/api/thoughts?${params.toString()}`, {
+    const res = await fetchWithTimeout(`${API_URL}/api/thoughts?${params.toString()}`, {
       headers: getAuthHeaders(false),
     });
     return normalizePosts(await parseResponse<ThoughtPost[]>(res));
   },
 
   async getMyThoughts(): Promise<ThoughtPost[]> {
-    const res = await fetch(`${API_URL}/api/thoughts/me`, { headers: getAuthHeaders(false) });
+    const res = await fetchWithTimeout(`${API_URL}/api/thoughts/me`, { headers: getAuthHeaders(false) });
     return normalizePosts(await parseResponse<ThoughtPost[]>(res));
   },
 
   async getBouncedThoughts(): Promise<ThoughtPost[]> {
-    const res = await fetch(`${API_URL}/api/thoughts/bounced`, { headers: getAuthHeaders(false) });
+    const res = await fetchWithTimeout(`${API_URL}/api/thoughts/bounced`, { headers: getAuthHeaders(false) });
     return normalizePosts(await parseResponse<ThoughtPost[]>(res));
   },
 
@@ -204,12 +286,16 @@ export const ThinkItService = {
     },
     signal?: AbortSignal,
   ): Promise<{ synthesized_output: string; rag_cross_source?: string; rag_cross_quote?: string }> {
-    const res = await fetch(`${API_URL}/api/thoughts/synthesize`, {
-      method: 'POST',
-      headers: getAuthHeaders(),
-      body: JSON.stringify(payload),
-      signal,
-    });
+    const res = await fetchWithTimeout(
+      `${API_URL}/api/thoughts/synthesize`,
+      {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify(payload),
+        signal,
+      },
+      SYNTHESIZE_TIMEOUT_MS,
+    );
     return parseResponse(res);
   },
 
@@ -226,7 +312,7 @@ export const ThinkItService = {
     is_anonymous?: boolean;
     is_private?: boolean;
   }): Promise<{ id: string; status: string }> {
-    const res = await fetch(`${API_URL}/api/thoughts`, {
+    const res = await fetchWithTimeout(`${API_URL}/api/thoughts`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify(payload),
@@ -245,7 +331,7 @@ export const ThinkItService = {
       image_url?: string;
     },
   ): Promise<ThoughtPost> {
-    const res = await fetch(`${API_URL}/api/thoughts/${thoughtId}`, {
+    const res = await fetchWithTimeout(`${API_URL}/api/thoughts/${thoughtId}`, {
       method: 'PATCH',
       headers: getAuthHeaders(),
       body: JSON.stringify(payload),
@@ -259,7 +345,7 @@ export const ThinkItService = {
   },
 
   async deleteThought(thoughtId: string): Promise<void> {
-    const res = await fetch(`${API_URL}/api/thoughts/${thoughtId}`, {
+    const res = await fetchWithTimeout(`${API_URL}/api/thoughts/${thoughtId}`, {
       method: 'DELETE',
       headers: getAuthHeaders(false),
     });
@@ -267,7 +353,7 @@ export const ThinkItService = {
   },
 
   async toggleSpark(thoughtId: string): Promise<{ sparked: boolean }> {
-    const res = await fetch(`${API_URL}/api/thoughts/${thoughtId}/spark`, {
+    const res = await fetchWithTimeout(`${API_URL}/api/thoughts/${thoughtId}/spark`, {
       method: 'POST',
       headers: getAuthHeaders(false),
     });
@@ -275,7 +361,7 @@ export const ThinkItService = {
   },
 
   async toggleBounce(thoughtId: string): Promise<{ bounced: boolean }> {
-    const res = await fetch(`${API_URL}/api/thoughts/${thoughtId}/bounce`, {
+    const res = await fetchWithTimeout(`${API_URL}/api/thoughts/${thoughtId}/bounce`, {
       method: 'POST',
       headers: getAuthHeaders(false),
     });
@@ -283,7 +369,7 @@ export const ThinkItService = {
   },
 
   async addNeuron(thoughtId: string, content: string): Promise<NeuronComment> {
-    const res = await fetch(`${API_URL}/api/thoughts/${thoughtId}/neurons`, {
+    const res = await fetchWithTimeout(`${API_URL}/api/thoughts/${thoughtId}/neurons`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify({ content }),
@@ -293,7 +379,7 @@ export const ThinkItService = {
   },
 
   async updateNeuron(neuronId: string, content: string): Promise<{ id: string; text: string }> {
-    const res = await fetch(`${API_URL}/api/neurons/${neuronId}`, {
+    const res = await fetchWithTimeout(`${API_URL}/api/neurons/${neuronId}`, {
       method: 'PATCH',
       headers: getAuthHeaders(),
       body: JSON.stringify({ content }),
@@ -302,7 +388,7 @@ export const ThinkItService = {
   },
 
   async deleteNeuron(neuronId: string): Promise<void> {
-    const res = await fetch(`${API_URL}/api/neurons/${neuronId}`, {
+    const res = await fetchWithTimeout(`${API_URL}/api/neurons/${neuronId}`, {
       method: 'DELETE',
       headers: getAuthHeaders(false),
     });
@@ -310,7 +396,7 @@ export const ThinkItService = {
   },
 
   async toggleNeuronSpark(neuronId: string): Promise<{ sparked: boolean; sparksCount: number }> {
-    const res = await fetch(`${API_URL}/api/neurons/${neuronId}/spark`, {
+    const res = await fetchWithTimeout(`${API_URL}/api/neurons/${neuronId}/spark`, {
       method: 'POST',
       headers: getAuthHeaders(false),
     });
@@ -318,7 +404,7 @@ export const ThinkItService = {
   },
 
   async toggleFollow(targetId: string): Promise<{ following: boolean; followersCount?: number }> {
-    const res = await fetch(`${API_URL}/api/users/${targetId}/follow`, {
+    const res = await fetchWithTimeout(`${API_URL}/api/users/${targetId}/follow`, {
       method: 'POST',
       headers: getAuthHeaders(false),
     });
@@ -328,36 +414,48 @@ export const ThinkItService = {
   async uploadAudio(blob: Blob): Promise<{ transcription: string }> {
     const form = new FormData();
     form.append('file', blob, 'recording.webm');
-    const res = await fetch(`${API_URL}/api/media/upload-audio`, {
-      method: 'POST',
-      headers: getAuthHeaders(false),
-      body: form,
-    });
+    const res = await fetchWithTimeout(
+      `${API_URL}/api/media/upload-audio`,
+      {
+        method: 'POST',
+        headers: getAuthHeaders(false),
+        body: form,
+      },
+      UPLOAD_TIMEOUT_MS,
+    );
     return parseResponse(res);
   },
 
   async uploadImage(file: File, ocr = false): Promise<{ image_url: string; extracted_text: string }> {
     const form = new FormData();
     form.append('file', file);
-    const res = await fetch(`${API_URL}/api/media/upload-image?ocr=${ocr}`, {
-      method: 'POST',
-      headers: getAuthHeaders(false),
-      body: form,
-    });
+    const res = await fetchWithTimeout(
+      `${API_URL}/api/media/upload-image?ocr=${ocr}`,
+      {
+        method: 'POST',
+        headers: getAuthHeaders(false),
+        body: form,
+      },
+      UPLOAD_TIMEOUT_MS,
+    );
     return parseResponse(res);
   },
 
   async extractImageText(imageUrl: string): Promise<{ extracted_text: string }> {
-    const res = await fetch(`${API_URL}/api/media/ocr`, {
-      method: 'POST',
-      headers: getAuthHeaders(),
-      body: JSON.stringify({ image_url: imageUrl }),
-    });
+    const res = await fetchWithTimeout(
+      `${API_URL}/api/media/ocr`,
+      {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ image_url: imageUrl }),
+      },
+      UPLOAD_TIMEOUT_MS,
+    );
     return parseResponse(res);
   },
 
   async getDaily(): Promise<DailyReflection[]> {
-    const res = await fetch(`${API_URL}/api/daily`, { headers: getAuthHeaders(false) });
+    const res = await fetchWithTimeout(`${API_URL}/api/daily`, { headers: getAuthHeaders(false) });
     return parseResponse(res);
   },
 
@@ -367,7 +465,7 @@ export const ThinkItService = {
     thought_note: string;
     closing_reflection?: string;
   }): Promise<DailyReflection> {
-    const res = await fetch(`${API_URL}/api/daily`, {
+    const res = await fetchWithTimeout(`${API_URL}/api/daily`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify(payload),
@@ -376,13 +474,13 @@ export const ThinkItService = {
   },
 
   async getInboxThreads(): Promise<InboxThread[]> {
-    const res = await fetch(`${API_URL}/api/messages/threads`, { headers: getAuthHeaders(false) });
+    const res = await fetchWithTimeout(`${API_URL}/api/messages/threads`, { headers: getAuthHeaders(false) });
     const rows = await parseResponse<InboxThread[]>(res);
     return rows.map((t) => ({ ...t, user: normalizeUser(t.user) }));
   },
 
   async getConversation(otherId: string): Promise<DirectMessageItem[]> {
-    const res = await fetch(`${API_URL}/api/messages/${otherId}`, { headers: getAuthHeaders(false) });
+    const res = await fetchWithTimeout(`${API_URL}/api/messages/${otherId}`, { headers: getAuthHeaders(false) });
     return parseResponse(res);
   },
 
@@ -391,7 +489,7 @@ export const ThinkItService = {
     content?: string;
     shared_thought_id?: string;
   }): Promise<DirectMessageItem> {
-    const res = await fetch(`${API_URL}/api/messages`, {
+    const res = await fetchWithTimeout(`${API_URL}/api/messages`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify(payload),
