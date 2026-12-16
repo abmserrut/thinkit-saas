@@ -111,3 +111,12 @@ export interface UserNetwork {
   followers: ThinkerUser[];
   following: ThinkerUser[];
 }
+
+export type ReportTargetType = 'thought' | 'neuron' | 'user';
+export type ReportReason = 'harassment' | 'spam' | 'hate' | 'self_harm' | 'impersonation' | 'other';
+export type FeedbackCategory = 'bug' | 'idea' | 'ux' | 'privacy' | 'contact' | 'other';
+
+export interface SafetyRelations {
+  blocked: ThinkerUser[];
+  muted: ThinkerUser[];
+}

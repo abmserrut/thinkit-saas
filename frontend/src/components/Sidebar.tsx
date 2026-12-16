@@ -18,9 +18,10 @@ import {
   Moon,
   HelpCircle,
   Download,
+  LifeBuoy,
 } from 'lucide-react';
 
-export type AppTab = 'feed' | 'cruce-ia' | 'cero-rollo' | 'daily' | 'thinkers' | 'inbox' | 'profile';
+export type AppTab = 'feed' | 'cruce-ia' | 'cero-rollo' | 'daily' | 'thinkers' | 'inbox' | 'profile' | 'feedback';
 
 interface Props {
   currentUser: ThinkerUser | null;
@@ -36,6 +37,7 @@ interface Props {
   canInstall?: boolean;
   onInstallApp?: () => void;
   appleInstallMode?: 'ios' | 'mac-safari' | null;
+  onOpenLegal?: (doc: 'terms' | 'privacy') => void;
 }
 
 export const Sidebar: React.FC<Props> = ({
@@ -52,6 +54,7 @@ export const Sidebar: React.FC<Props> = ({
   canInstall,
   onInstallApp,
   appleInstallMode,
+  onOpenLegal,
 }) => {
   const { lang, setLang, t } = useI18n();
   const [showAppleHint, setShowAppleHint] = useState(false);
@@ -89,7 +92,7 @@ export const Sidebar: React.FC<Props> = ({
   };
 
   return (
-    <aside className="hidden md:flex md:col-span-3 border-r border-slate-200/80 dark:border-slate-800 p-5 lg:p-6 flex-col justify-between sticky top-0 h-screen bg-white dark:bg-slate-900 select-none transition-colors duration-200">
+    <aside className="hidden md:flex md:col-span-3 border-r border-slate-200/80 dark:border-slate-800 p-5 lg:p-6 flex-col justify-between gap-4 sticky top-0 h-screen overflow-y-auto bg-white dark:bg-slate-900 select-none transition-colors duration-200">
       <div className="space-y-6">
         <div onClick={() => onSelectTab('feed')}>
           <Logo size="md" showSlogan={true} />
@@ -113,6 +116,7 @@ export const Sidebar: React.FC<Props> = ({
             <UserIcon className={`w-5 h-5 ${activeTab === 'profile' ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400 dark:text-slate-500'}`} />
             <span>{t.nav.profile}</span>
           </button>
+          {navBtn('feedback', lang === 'en' ? 'Feedback & Safety' : 'Feedback y Ayuda', LifeBuoy)}
         </nav>
 
         <button
@@ -230,6 +234,25 @@ export const Sidebar: React.FC<Props> = ({
             <LogIn className="w-4 h-4" />
             <span>{t.sidebar.login}</span>
           </button>
+        )}
+        {onOpenLegal && (
+          <div className="flex items-center justify-center gap-2 text-[11px] text-slate-600 dark:text-slate-400 pt-0.5">
+            <button
+              type="button"
+              onClick={() => onOpenLegal('terms')}
+              className="hover:text-indigo-600 dark:hover:text-indigo-300 underline-offset-2 hover:underline cursor-pointer"
+            >
+              {lang === 'en' ? 'Terms' : 'Términos'}
+            </button>
+            <span aria-hidden="true">·</span>
+            <button
+              type="button"
+              onClick={() => onOpenLegal('privacy')}
+              className="hover:text-indigo-600 dark:hover:text-indigo-300 underline-offset-2 hover:underline cursor-pointer"
+            >
+              {lang === 'en' ? 'Privacy' : 'Privacidad'}
+            </button>
+          </div>
         )}
       </div>
     </aside>

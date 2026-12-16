@@ -8,10 +8,11 @@ interface Props {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: (user: ThinkerUser) => void;
+  onOpenLegal?: (doc: 'terms' | 'privacy') => void;
 }
 
-export const AuthModal: React.FC<Props> = ({ isOpen, onClose, onSuccess }) => {
-  const { t } = useI18n();
+export const AuthModal: React.FC<Props> = ({ isOpen, onClose, onSuccess, onOpenLegal }) => {
+  const { t, lang } = useI18n();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -167,6 +168,28 @@ export const AuthModal: React.FC<Props> = ({ isOpen, onClose, onSuccess }) => {
             {mode === 'login' ? <LogIn className="w-4 h-4" /> : <UserPlus className="w-4 h-4" />}
             <span>{loading ? t.auth.processing : mode === 'login' ? t.auth.loginBtn : t.auth.registerBtn}</span>
           </button>
+
+          {onOpenLegal && (
+            <p className="text-[11px] text-center text-slate-600 dark:text-slate-400 leading-relaxed pt-1">
+              {lang === 'en' ? 'By continuing, you accept our ' : 'Al continuar, aceptas nuestros '}
+              <button
+                type="button"
+                onClick={() => onOpenLegal('terms')}
+                className="underline font-semibold hover:text-indigo-600 dark:hover:text-indigo-300 cursor-pointer"
+              >
+                {lang === 'en' ? 'Terms' : 'Términos'}
+              </button>
+              {lang === 'en' ? ' and ' : ' y la '}
+              <button
+                type="button"
+                onClick={() => onOpenLegal('privacy')}
+                className="underline font-semibold hover:text-indigo-600 dark:hover:text-indigo-300 cursor-pointer"
+              >
+                {lang === 'en' ? 'Privacy Policy' : 'Política de privacidad'}
+              </button>
+              .
+            </p>
+          )}
         </form>
       </div>
     </div>

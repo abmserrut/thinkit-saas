@@ -34,8 +34,8 @@ Convertir Think it en un SaaS listo para testers reales sin perder lo que ya fun
 - **PR #2:** corregir de-anonimización vía `q=` en `thoughts.py`; exigir auth y cuota en `POST /api/thoughts/synthesize`; rate limits en escrituras; `DISABLE_DOCS=true` en Render (verificado: /docs, /redoc y /openapi.json -> 404). (completado, mergeado en 3980d34)
 - **PR #3:** `database/07_rls_and_indexes.sql` (RLS + índices) y `03_upgrades.sql` idempotente. (completado, mergeado en e8ced93; ejecutado en Supabase: 0 errors, 10/10 tablas con RLS en Security Advisor)
 - **PR #4:** resiliencia de cliente — `getMe()` solo degrada ante `401`, parseo de `422`, timeout con `AbortController`, skeleton y `ErrorBoundary`. (completado, mergeado en 1c88ed2)
-- **PR #5a:** backend + SQL de seguridad y feedback (`database/08_safety_and_feedback.sql` con RLS, `block`/`mute`, `reports`, `feedback`). (en curso; ejecutar SQL 08 en Supabase antes del merge)
-- **PR #5b:** UI de reportar/bloquear/silenciar, aviso "no es terapia", Términos y Privacidad (Ley 81 de Panamá y RGPD) y módulo de Feedback y Contacto.
+- **PR #5a:** backend + SQL de seguridad y feedback (`database/08_safety_and_feedback.sql` con RLS, `block`/`mute`, `reports`, `feedback`). (completado, mergeado en 85df712; SQL 08 ejecutado en Supabase y endpoints verificados en Render)
+- **PR #5b:** UI de reportar/bloquear/silenciar, aviso "no es terapia", Términos y Privacidad (Ley 81 de Panamá y RGPD) y módulo de Feedback y Contacto. (en curso)
 - **PR #6:** recuperación de contraseña y verificación de email sin filtrar existencia de cuenta vía `409`.
 
 ### Fase 2 — P1A, rendimiento y CI/CD

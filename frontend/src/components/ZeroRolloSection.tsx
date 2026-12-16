@@ -3,6 +3,7 @@ import { ThinkerUser, ThoughtPost } from '../types';
 import { ThinkItService } from '../services/thinkItService';
 import { ThoughtCard } from './ThoughtCard';
 import { EmojiPickerButton } from './EmojiPickerButton';
+import { SupportNotice } from './SupportNotice';
 import { useI18n } from '../i18n/I18nContext';
 import { ShieldCheck, Sparkles, Lock, Eye, ArrowRight } from 'lucide-react';
 import confetti from 'canvas-confetti';
@@ -27,6 +28,9 @@ interface Props {
   onSparkNeuron?: (thoughtId: string, neuronId: string) => Promise<void>;
   onEditNeuron?: (thoughtId: string, neuronId: string, text: string) => Promise<void>;
   onDeleteNeuron?: (thoughtId: string, neuronId: string) => Promise<void>;
+  onReportThought?: (post: ThoughtPost) => void;
+  onMuteUser?: (user: ThinkerUser) => void;
+  onBlockUser?: (user: ThinkerUser) => void;
 }
 
 export const ZeroRolloSection: React.FC<Props> = ({
@@ -45,6 +49,9 @@ export const ZeroRolloSection: React.FC<Props> = ({
   onSparkNeuron,
   onEditNeuron,
   onDeleteNeuron,
+  onReportThought,
+  onMuteUser,
+  onBlockUser,
 }) => {
   const { t, lang } = useI18n();
   const [text, setText] = useState('');
@@ -113,6 +120,8 @@ export const ZeroRolloSection: React.FC<Props> = ({
         </div>
       </div>
 
+      <SupportNotice compact />
+
       <form onSubmit={handleSubmit} className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-4 sm:p-5 shadow-sm space-y-3.5">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <span className="text-[14px] md:text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
@@ -175,6 +184,9 @@ export const ZeroRolloSection: React.FC<Props> = ({
               onSparkNeuron={onSparkNeuron}
               onEditNeuron={onEditNeuron}
               onDeleteNeuron={onDeleteNeuron}
+              onReportThought={onReportThought}
+              onMuteUser={onMuteUser}
+              onBlockUser={onBlockUser}
             />
           ))
         )}
