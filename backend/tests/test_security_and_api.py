@@ -1,7 +1,9 @@
 import io
 import os
+import re
 import uuid
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 
 os.environ.setdefault("DATABASE_URL", "postgresql+asyncpg://test:test@localhost:5432/thinkit_test")
 os.environ.setdefault("JWT_SECRET", "pytest-local-only-secret-key-at-least-32-bytes")
@@ -11,7 +13,10 @@ import pytest
 from PIL import Image
 from httpx import ASGITransport, AsyncClient
 from pydantic import ValidationError
+from sqlalchemy.dialects import postgresql
 
+from app.api import thoughts as thoughts_api
+from app.core import rate_limit
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import get_current_user, hash_password, verify_password
@@ -231,4 +236,137 @@ async def test_demo_profile_blocks_login_jwt_and_dm():
             r3 = await client.post("/api/messages", json={"receiver_id": str(demo.id), "content": "hola"})
             assert r3.status_code == 403
     finally:
+        app.dependency_overrides.clear()
+
+
+class _AllResult:
+    def __init__(self, rows):
+        self._rows = rows
+
+    def all(self):
+        return self._rows
+
+
+class _CapturingDB(_FakeDB):
+    def __init__(self, results, statements):
+        super().__init__(results)
+        self._statements = statements
+
+    async def execute(self, stmt, params=None):
+        self._statements.append(stmt)
+        return await super().execute(stmt, params)
+
+
+@pytest.mark.asyncio
+async def test_thoughts_search_does_not_deanonymize_by_name():
+    statements = []
+    try:
+        app.dependency_overrides[get_db] = lambda: _CapturingDB([_AllResult([])], statements)
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            res = await client.get("/api/thoughts", params={"q": "alice", "zero_rollo": "true"})
+            assert res.status_code == 200
+        assert len(statements) == 1
+        compiled = statements[0].compile(dialect=postgresql.dialect())
+        sql = " ".join(str(compiled).split()).lower()
+        assert re.search(
+            r"thoughts\.is_anonymous = false and \(profiles\.full_name ilike .*? or profiles\.username ilike .*?\)\)",
+            sql,
+        ), sql
+        assert "thoughts.original_thought ilike" in sql
+        assert "thoughts.transformed_output ilike" in sql
+        assert "thoughts.cross_source ilike" in sql
+    finally:
+        rate_limit.reset_rate_limits()
+        app.dependency_overrides.clear()
+
+
+@pytest.mark.asyncio
+async def test_synthesize_requires_auth(monkeypatch):
+    calls = []
+
+    async def fake_synthesize(*args, **kwargs):
+        calls.append(args)
+        return "synthesized output"
+
+    monkeypatch.setattr(thoughts_api, "synthesize_with_ollama", fake_synthesize)
+    payload = {"thought": "hello", "cross_source": "src", "cross_quote": "quote", "format": "poem"}
+    try:
+        app.dependency_overrides[get_db] = lambda: _FakeDB([])
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            res = await client.post("/api/thoughts/synthesize", json=payload)
+            assert res.status_code == 401
+            assert calls == []
+    finally:
+        rate_limit.reset_rate_limits()
+        app.dependency_overrides.clear()
+
+
+@pytest.mark.asyncio
+async def test_synthesize_user_rate_limits(monkeypatch):
+    user1 = _make_profile()
+    user2 = _make_profile()
+    clock = [100000.0]
+    calls = []
+
+    async def fake_synthesize(*args, **kwargs):
+        calls.append(args)
+        return "synthesized output"
+
+    monkeypatch.setattr(thoughts_api, "synthesize_with_ollama", fake_synthesize)
+    monkeypatch.setattr(rate_limit, "time", SimpleNamespace(monotonic=lambda: clock[0]))
+    payload = {"thought": "hello", "cross_source": "src", "cross_quote": "quote", "format": "poem"}
+    try:
+        app.dependency_overrides[get_db] = lambda: _FakeDB([])
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            app.dependency_overrides[get_current_user] = lambda: user1
+            for _ in range(8):
+                res = await client.post("/api/thoughts/synthesize", json=payload)
+                assert res.status_code == 200
+            res = await client.post("/api/thoughts/synthesize", json=payload)
+            assert res.status_code == 429
+            assert int(res.headers["Retry-After"]) >= 1
+
+            app.dependency_overrides[get_current_user] = lambda: user2
+            res = await client.post("/api/thoughts/synthesize", json=payload)
+            assert res.status_code == 200
+
+            app.dependency_overrides[get_current_user] = lambda: user1
+            for _ in range(3):
+                clock[0] += 61
+                for _ in range(8):
+                    res = await client.post("/api/thoughts/synthesize", json=payload)
+                    assert res.status_code == 200
+
+            clock[0] += 7200 + 61
+            rate_limit._CLEANUP_COUNTER = 499
+            for _ in range(8):
+                res = await client.post("/api/thoughts/synthesize", json=payload)
+                assert res.status_code == 200
+
+            clock[0] += 61
+            res = await client.post("/api/thoughts/synthesize", json=payload)
+            assert res.status_code == 429
+            assert int(res.headers["Retry-After"]) > 3600
+            assert len(calls) == 41
+    finally:
+        rate_limit.reset_rate_limits()
+        app.dependency_overrides.clear()
+
+
+@pytest.mark.asyncio
+async def test_thought_create_rate_limit(monkeypatch):
+    user = _make_profile()
+    monkeypatch.setattr(thoughts_api, "calcular_embedding", lambda _text: None)
+    try:
+        app.dependency_overrides[get_current_user] = lambda: user
+        app.dependency_overrides[get_db] = lambda: _FakeDB([])
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            for _ in range(10):
+                res = await client.post("/api/thoughts", json={"original_thought": "hello"})
+                assert res.status_code == 201
+            res = await client.post("/api/thoughts", json={"original_thought": "hello"})
+            assert res.status_code == 429
+            assert "Retry-After" in res.headers
+    finally:
+        rate_limit.reset_rate_limits()
         app.dependency_overrides.clear()

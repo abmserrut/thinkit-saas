@@ -4,6 +4,7 @@ from sqlalchemy import select, or_, and_, asc, desc, func, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.security import get_current_user
+from app.core.rate_limit import user_rate_limit
 from app.models.models import DirectMessage, Profile, Thought
 from app.schemas.schemas import MessageCreate
 from app.api.auth import serialize_profile
@@ -131,7 +132,7 @@ async def get_conversation(
     return [await _serialize_message(db, m) for m in rows]
 
 
-@router.post("", status_code=201)
+@router.post("", status_code=201, dependencies=[Depends(user_rate_limit("dm_send", 30, 60))])
 async def send_message(
     payload: MessageCreate,
     current_user: Profile = Depends(get_current_user),
