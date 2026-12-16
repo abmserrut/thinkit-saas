@@ -31,7 +31,9 @@ export default function App() {
   const [followingPosts, setFollowingPosts] = useState<ThoughtPost[]>([]);
   const [zeroRolloPosts, setZeroRolloPosts] = useState<ThoughtPost[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [isLoadingThoughts, setIsLoadingThoughts] = useState(false);
+  const [isLoadingThoughts, setIsLoadingThoughts] = useState(true);
+  const [feedLoadError, setFeedLoadError] = useState<string | null>(null);
+  const [isSlowLoad, setIsSlowLoad] = useState(false);
   const pendingSparksRef = useRef<Set<string>>(new Set());
   const pendingBouncesRef = useRef<Set<string>>(new Set());
   const pendingFollowsRef = useRef<Set<string>>(new Set());
@@ -146,36 +148,57 @@ export default function App() {
   const loadAllData = async () => {
     const epoch = ++loadEpochRef.current;
     setIsLoadingThoughts(true);
+    setFeedLoadError(null);
     try {
-      const [me, ds, trList, thList, regularFeed, zeroFeed] = await Promise.all([
-        ThinkItService.getMe().catch(() => null),
-        ThinkItService.getDataset().catch(() => []),
-        ThinkItService.getTrends().catch(() => []),
-        ThinkItService.getThinkers().catch(() => []),
-        ThinkItService.getThoughts(false).catch(() => []),
-        ThinkItService.getThoughts(true).catch(() => []),
+      const [meRes, dsRes, trRes, thRes, regularFeedRes, zeroFeedRes] = await Promise.allSettled([
+        ThinkItService.getMe(),
+        ThinkItService.getDataset(),
+        ThinkItService.getTrends(),
+        ThinkItService.getThinkers(),
+        ThinkItService.getThoughts(false),
+        ThinkItService.getThoughts(true),
       ]);
       if (epoch !== loadEpochRef.current) return;
-      setCurrentUser(me);
-      setDatasetItems(ds);
-      setTrends(trList);
-      setThinkers(thList);
-      setPosts(regularFeed);
-      setZeroRolloPosts(zeroFeed);
 
-      if (me) {
-        const [mine, followingFeed] = await Promise.all([
-          ThinkItService.getMyThoughts().catch(() => []),
-          ThinkItService.getThoughts(false, { followingOnly: true }).catch(() => []),
-        ]);
-        if (epoch !== loadEpochRef.current) return;
-        setMyThoughts(mine);
-        setFollowingPosts(followingFeed);
-        await refreshUnread();
-      } else {
-        setMyThoughts([]);
-        setFollowingPosts([]);
-        setUnreadCount(0);
+      if (dsRes.status === 'fulfilled') setDatasetItems(dsRes.value);
+      if (trRes.status === 'fulfilled') setTrends(trRes.value);
+      if (thRes.status === 'fulfilled') setThinkers(thRes.value);
+      if (regularFeedRes.status === 'fulfilled') setPosts(regularFeedRes.value);
+      if (zeroFeedRes.status === 'fulfilled') setZeroRolloPosts(zeroFeedRes.value);
+
+      const primaryFailure =
+        regularFeedRes.status === 'rejected'
+          ? regularFeedRes.reason
+          : meRes.status === 'rejected'
+            ? meRes.reason
+            : null;
+      if (primaryFailure !== null) {
+        setFeedLoadError(
+          primaryFailure instanceof Error
+            ? primaryFailure.message
+            : lang === 'en'
+              ? 'Could not connect to the server.'
+              : 'Error al conectar con el servidor.',
+        );
+      }
+
+      if (meRes.status === 'fulfilled') {
+        const me = meRes.value;
+        setCurrentUser(me);
+        if (me) {
+          const [mineRes, followingRes] = await Promise.allSettled([
+            ThinkItService.getMyThoughts(),
+            ThinkItService.getThoughts(false, { followingOnly: true }),
+          ]);
+          if (epoch !== loadEpochRef.current) return;
+          if (mineRes.status === 'fulfilled') setMyThoughts(mineRes.value);
+          if (followingRes.status === 'fulfilled') setFollowingPosts(followingRes.value);
+          await refreshUnread();
+        } else {
+          setMyThoughts([]);
+          setFollowingPosts([]);
+          setUnreadCount(0);
+        }
       }
     } finally {
       if (epoch === loadEpochRef.current) setIsLoadingThoughts(false);
@@ -185,6 +208,15 @@ export default function App() {
   useEffect(() => {
     loadAllData();
   }, []);
+
+  useEffect(() => {
+    if (!isLoadingThoughts) {
+      setIsSlowLoad(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setIsSlowLoad(true), 4000);
+    return () => window.clearTimeout(timer);
+  }, [isLoadingThoughts]);
 
   useEffect(() => {
     const onUnauthorized = () => {
@@ -832,7 +864,75 @@ export default function App() {
               </div>
 
               <div className="px-2.5 py-3 sm:p-4 md:p-6 space-y-3.5 md:space-y-4">
-                {displayedPosts.length === 0 ? (
+                {feedLoadError && displayedPosts.length > 0 && (
+                  <div
+                    role="alert"
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/90 dark:bg-amber-950/40 px-4 py-3 text-xs text-amber-900 dark:text-amber-200"
+                  >
+                    <span className="leading-snug">{feedLoadError}</span>
+                    <button
+                      type="button"
+                      onClick={() => loadAllData()}
+                      className="shrink-0 min-h-[40px] px-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold transition cursor-pointer"
+                    >
+                      {lang === 'en' ? 'Retry' : 'Reintentar'}
+                    </button>
+                  </div>
+                )}
+                {isLoadingThoughts && displayedPosts.length === 0 ? (
+                  <div
+                    aria-busy="true"
+                    aria-label={lang === 'en' ? 'Loading thoughts' : 'Cargando pensamientos'}
+                    className="space-y-3.5 md:space-y-4"
+                  >
+                    {isSlowLoad && (
+                      <p className="text-center text-xs text-slate-600 dark:text-slate-400 py-1">
+                        {lang === 'en'
+                          ? 'Waking up the server, this may take a few seconds…'
+                          : 'El servidor está despertando, esto puede tardar unos segundos…'}
+                      </p>
+                    )}
+                    {[0, 1, 2].map((idx) => (
+                      <div
+                        key={idx}
+                        className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 space-y-3 motion-safe:animate-pulse"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="h-10 w-10 rounded-full bg-slate-200 dark:bg-slate-800" />
+                          <div className="space-y-1.5 flex-1 max-w-[180px]">
+                            <div className="h-3 rounded-md bg-slate-200 dark:bg-slate-800 w-3/4" />
+                            <div className="h-2.5 rounded-md bg-slate-200/80 dark:bg-slate-800/80 w-1/2" />
+                          </div>
+                        </div>
+                        <div className="space-y-2 pt-1">
+                          <div className="h-3 rounded-md bg-slate-200/90 dark:bg-slate-800/90 w-full" />
+                          <div className="h-3 rounded-md bg-slate-200/90 dark:bg-slate-800/90 w-5/6" />
+                          <div className="h-3 rounded-md bg-slate-200/80 dark:bg-slate-800/80 w-2/3" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : feedLoadError && displayedPosts.length === 0 ? (
+                  <div
+                    role="alert"
+                    className="text-center py-14 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-8 space-y-3"
+                  >
+                    <RefreshCw className="w-8 h-8 text-slate-400 dark:text-slate-500 mx-auto" />
+                    <h4 className="font-heading font-black text-slate-800 dark:text-slate-200 text-sm">
+                      {lang === 'en' ? 'Could not load the feed' : 'No se pudo cargar el feed'}
+                    </h4>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 max-w-sm mx-auto leading-relaxed">
+                      {feedLoadError}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => loadAllData()}
+                      className="mt-2 min-h-[44px] px-5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 transition cursor-pointer"
+                    >
+                      {lang === 'en' ? 'Retry' : 'Reintentar'}
+                    </button>
+                  </div>
+                ) : displayedPosts.length === 0 ? (
                   <div className="text-center py-16 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-8 space-y-3">
                     <Sparkles className="w-10 h-10 text-slate-300 dark:text-slate-700 mx-auto" />
                     <h4 className="font-heading font-black text-slate-800 dark:text-slate-200 text-sm">
