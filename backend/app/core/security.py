@@ -71,7 +71,7 @@ async def get_current_user(
         )
         user_uuid = uuid.UUID(str(payload.get("sub")))
     except (jwt.PyJWTError, ValueError, TypeError):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token inválido o expirado")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token inválido o expirado") from None
 
     result = await db.execute(select(Profile).where(Profile.id == user_uuid))
     user = result.scalar_one_or_none()

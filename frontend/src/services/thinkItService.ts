@@ -95,7 +95,7 @@ async function fetchWithTimeout(
   }
 }
 
-function extractErrorMessage(data: unknown): string {
+export function extractErrorMessage(data: unknown): string {
   if (!data || typeof data !== 'object') {
     return 'Error al conectar con el servidor.';
   }

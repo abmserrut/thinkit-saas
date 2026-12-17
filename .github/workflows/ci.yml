@@ -1,0 +1,170 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (ruff, pytest, pgvector smoke)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: thinkit_ci_pw
+          POSTGRES_DB: thinkit_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d thinkit_ci"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.13.8"
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: "backend/uv.lock"
+
+      - name: Install locked backend dependencies (core + dev, no local-ai)
+        working-directory: backend
+        run: uv sync --frozen
+
+      - name: Lint with ruff
+        working-directory: backend
+        run: uv run --no-sync ruff check app tests
+
+      - name: Run unit tests (pytest)
+        working-directory: backend
+        run: uv run --no-sync pytest -q
+
+      - name: Ensure psql client is available
+        run: |
+          if ! command -v psql >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client
+          fi
+
+      - name: Apply SQL migrations and verify RLS
+        env:
+          PGPASSWORD: thinkit_ci_pw
+        run: |
+          for f in database/0[1-9]_*.sql; do
+            echo "Applying $f"
+            psql -h 127.0.0.1 -U postgres -d thinkit_ci -v ON_ERROR_STOP=1 -f "$f"
+          done
+          TOTAL=$(psql -h 127.0.0.1 -U postgres -d thinkit_ci -tAc "SELECT count(*) FROM pg_tables WHERE schemaname = 'public';")
+          NO_RLS=$(psql -h 127.0.0.1 -U postgres -d thinkit_ci -tAc "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND NOT rowsecurity;")
+          echo "Public tables: $TOTAL, without RLS: $NO_RLS"
+          test "$TOTAL" -ge 14
+          test "$NO_RLS" -eq 0
+
+      - name: Smoke-test FastAPI against live PostgreSQL
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql+asyncpg://postgres:thinkit_ci_pw@127.0.0.1:5432/thinkit_ci
+          DATABASE_SSL: disable
+          JWT_SECRET: ci-only-ephemeral-jwt-secret-key-at-least-32-chars
+          EMBEDDING_PROVIDER: lite
+          AI_PROVIDER: ollama
+          STT_PROVIDER: local
+          DISABLE_DOCS: "true"
+        run: |
+          uv run --no-sync python - <<'PY'
+          import asyncio
+          from httpx import ASGITransport, AsyncClient
+          from app.main import app
+
+          async def main():
+              async with app.router.lifespan_context(app):
+                  async with AsyncClient(transport=ASGITransport(app=app), base_url="http://ci") as client:
+                      assert (await client.get("/api/health")).status_code == 200
+                      assert (await client.get("/docs")).status_code == 404
+                      assert (await client.get("/redoc")).status_code == 404
+                      assert (await client.get("/openapi.json")).status_code == 404
+                      caps = await client.get("/api/auth/capabilities")
+                      assert caps.status_code == 200 and caps.json() == {"email_enabled": False}
+                      assert (await client.get("/api/thinkers")).status_code == 200
+                      assert (await client.get("/api/thoughts?limit=20&offset=0")).status_code == 200
+                      assert (await client.get("/api/thoughts?zero_rollo=true&limit=20")).status_code == 200
+                      assert (await client.get("/api/messages/threads")).status_code == 401
+                      print("PG_SMOKE_OK")
+
+          asyncio.run(main())
+          PY
+
+  frontend:
+    name: Frontend (oxlint, tsc, vitest, build < 5 MB)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Lint (oxlint)
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Typecheck (tsc strict)
+        working-directory: frontend
+        run: npm run typecheck
+
+      - name: Unit tests (vitest)
+        working-directory: frontend
+        run: npm test
+
+      - name: Build production bundle
+        working-directory: frontend
+        run: npm run build
+
+      - name: Enforce dist < 5 MB budget
+        working-directory: frontend
+        run: |
+          DIST_KB=$(du -sk dist | cut -f1)
+          echo "dist size: ${DIST_KB} KB (budget: 5120 KB)"
+          test "$DIST_KB" -lt 5120
+
+  docker:
+    name: Backend Docker (non-root)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Build slim image from uv.lock
+        run: docker build -t thinkit-backend:ci backend
+
+      - name: Verify non-root user, imports, and permissions
+        run: |
+          WHO=$(docker run --rm --entrypoint id thinkit-backend:ci -un)
+          echo "Container user: $WHO"
+          test "$WHO" = "appuser"
+          docker run --rm --entrypoint sh thinkit-backend:ci -c "test -w /app/uploads && test ! -w /app/app"
+          docker run --rm --entrypoint python thinkit-backend:ci -c "import fastapi, pwdlib, asyncpg, pgvector, PIL; print('DOCKER_IMPORTS_OK')"
