@@ -1,17 +1,18 @@
-import { useState, useEffect, useRef, useCallback, lazy } from 'react';
+import { useState, useEffect, useRef, lazy } from 'react';
 import { ThinkerUser, ThoughtPost, IdeaDatasetItem, TrendItem, CrossType, AIOutputFormat } from './types';
 import { Logo } from './components/Logo';
 import { Avatar } from './components/Avatar';
 import { DemoBadge, DemoAvatarWrap } from './components/DemoBadge';
-import { Sidebar, AppTab } from './components/Sidebar';
+import { Sidebar } from './components/Sidebar';
 import { RightSidebar } from './components/RightSidebar';
 import { ThoughtComposer } from './components/ThoughtComposer';
 import { ThoughtCard } from './components/ThoughtCard';
 import { MobileNav } from './components/MobileNav';
 import { LazyBoundary } from './components/LazyBoundary';
-import type { LegalDoc } from './components/LegalModal';
 import type { ReportTarget } from './components/SafetyReportModal';
-import { buildRoutePath, normalizePathname, parseRoute, type ParsedRoute } from './utils/routes';
+import { useTheme } from './hooks/useTheme';
+import { useInstallPrompt } from './hooks/useInstallPrompt';
+import { useRouteNavigation } from './hooks/useRouteNavigation';
 
 const ProfileView = lazy(() => import('./components/ProfileView').then((m) => ({ default: m.ProfileView })));
 const DailyThinkSection = lazy(() =>
@@ -96,50 +97,36 @@ export default function App() {
   const pendingFollowsRef = useRef<Set<string>>(new Set());
   const pendingNeuronSparksRef = useRef<Set<string>>(new Set());
 
-  const [initialRoute] = useState<ParsedRoute>(() => parseRoute(window.location.pathname));
-  const [activeTab, setActiveTab] = useState<AppTab>(() =>
-    initialRoute.kind === 'tab' ? initialRoute.tab : 'feed',
-  );
+  const currentUserId = currentUser?.id ?? null;
+  const {
+    initialRoute,
+    activeTab,
+    setActiveTab,
+    viewingProfile,
+    setViewingProfile,
+    pendingProfileHandle,
+    profileRouteError,
+    retryProfileRoute,
+    viewingThoughtId,
+    setViewingThoughtId,
+    setRouteThought,
+    routeThoughtError,
+    setRouteThoughtError,
+    routeThoughtLoading,
+    retryRouteThought,
+    openThought,
+    legalDoc,
+    setLegalDoc,
+    cachedRouteThought,
+    hasRouteOverlay,
+  } = useRouteNavigation({
+    posts,
+    followingPosts,
+    zeroRolloPosts,
+    myThoughts,
+    currentUserId,
+  });
   const [feedSubTab, setFeedSubTab] = useState<'para-ti' | 'siguiendo'>('para-ti');
-  const [viewingProfile, setViewingProfileState] = useState<ThinkerUser | null>(null);
-  const [pendingProfileHandle, setPendingProfileHandle] = useState<string | null>(() =>
-    initialRoute.kind === 'profile' ? initialRoute.handle : null,
-  );
-  const [profileRouteError, setProfileRouteError] = useState<string | null>(null);
-  const [profileRouteRetry, setProfileRouteRetry] = useState(0);
-  const [viewingThoughtId, setViewingThoughtId] = useState<string | null>(() =>
-    initialRoute.kind === 'thought' ? initialRoute.thoughtId : null,
-  );
-  const [routeThought, setRouteThought] = useState<ThoughtPost | null>(null);
-  const [routeThoughtError, setRouteThoughtError] = useState<string | null>(null);
-  const [routeThoughtLoading, setRouteThoughtLoading] = useState(false);
-  const [routeThoughtRetry, setRouteThoughtRetry] = useState(0);
-
-  const setViewingProfile = useCallback(
-    (next: ThinkerUser | null | ((prev: ThinkerUser | null) => ThinkerUser | null)) => {
-      setViewingProfileState(next);
-      if (typeof next !== 'function') {
-        setPendingProfileHandle(null);
-        setProfileRouteError(null);
-        setViewingThoughtId(null);
-        setRouteThought(null);
-        setRouteThoughtError(null);
-        setRouteThoughtRetry(0);
-      }
-    },
-    [],
-  );
-
-  const openThought = useCallback((post: ThoughtPost) => {
-    setViewingProfileState(null);
-    setPendingProfileHandle(null);
-    setProfileRouteError(null);
-    setViewingThoughtId(post.id);
-    setRouteThought(post);
-    setRouteThoughtError(null);
-    setRouteThoughtRetry(0);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
   const [inboxTargetUser, setInboxTargetUser] = useState<ThinkerUser | null>(null);
   const handleMessageUser = (u: ThinkerUser) => {
     if (u.isDemo) return;
@@ -153,7 +140,6 @@ export default function App() {
   const { lang, toggleLang, t } = useI18n();
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [sharePost, setSharePost] = useState<ThoughtPost | null>(null);
-  const [legalDoc, setLegalDoc] = useState<LegalDoc | null>(() => (initialRoute.kind === 'legal' ? initialRoute.doc : null));
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   const [safetyNotice, setSafetyNotice] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
   const [emailEnabled, setEmailEnabled] = useState<boolean | null>(null);
@@ -161,202 +147,8 @@ export default function App() {
   const handledAuthLinkRef = useRef(false);
   const [isTourOpen, setIsTourOpen] = useState<boolean>(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
-  const [installPrompt, setInstallPrompt] = useState<Event & { prompt: () => Promise<void> } | null>(null);
-  const [appleInstallMode, setAppleInstallMode] = useState<'ios' | 'mac-safari' | null>(null);
+  const { installPrompt, canInstall, appleInstallMode, promptInstall } = useInstallPrompt();
   const [showAppleInstallHint, setShowAppleInstallHint] = useState<boolean>(false);
-
-  useEffect(() => {
-    const isStandalone =
-      window.matchMedia('(display-mode: standalone)').matches ||
-      (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
-    if (!isStandalone) {
-      const ua = window.navigator.userAgent;
-      const isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
-      const isMacSafari =
-        /Macintosh/i.test(ua) && /Safari/i.test(ua) && !/Chrome|Chromium|Edg|Brave|OPR|CriOS|FxiOS/i.test(ua);
-      if (isIOS) setAppleInstallMode('ios');
-      else if (isMacSafari) setAppleInstallMode('mac-safari');
-    }
-
-    const onBeforeInstall = (e: Event) => {
-      e.preventDefault();
-      setInstallPrompt(e as Event & { prompt: () => Promise<void> });
-      setAppleInstallMode(null);
-    };
-    const onInstalled = () => {
-      setInstallPrompt(null);
-      setAppleInstallMode(null);
-    };
-    window.addEventListener('beforeinstallprompt', onBeforeInstall);
-    window.addEventListener('appinstalled', onInstalled);
-    return () => {
-      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
-      window.removeEventListener('appinstalled', onInstalled);
-    };
-  }, []);
-
-  const isApplyingPopstateRef = useRef(false);
-  const hasMountedRouteSyncRef = useRef(false);
-  const lastPathnameRef = useRef<string>(window.location.pathname);
-  const viewingProfileHandle = viewingProfile?.handle ?? null;
-  const currentUserId = currentUser?.id ?? null;
-
-  const cachedRouteThought = viewingThoughtId
-    ? posts.find((p) => p.id === viewingThoughtId) ??
-      followingPosts.find((p) => p.id === viewingThoughtId) ??
-      zeroRolloPosts.find((p) => p.id === viewingThoughtId) ??
-      myThoughts.find((p) => p.id === viewingThoughtId) ??
-      (routeThought?.id === viewingThoughtId ? routeThought : null)
-    : null;
-  const hasCachedRouteThought = cachedRouteThought !== null;
-
-  useEffect(() => {
-    const onPopState = () => {
-      if (window.location.pathname === lastPathnameRef.current) return;
-      lastPathnameRef.current = window.location.pathname;
-      const parsed = parseRoute(window.location.pathname);
-      isApplyingPopstateRef.current = true;
-      setLegalDoc(parsed.kind === 'legal' ? parsed.doc : null);
-      if (parsed.kind === 'thought') {
-        setViewingProfileState(null);
-        setPendingProfileHandle(null);
-        setProfileRouteError(null);
-        setViewingThoughtId(parsed.thoughtId);
-        setRouteThoughtError(null);
-        setRouteThoughtRetry(0);
-      } else if (parsed.kind === 'profile') {
-        setViewingThoughtId(null);
-        setRouteThought(null);
-        setRouteThoughtError(null);
-        setRouteThoughtRetry(0);
-        setProfileRouteError(null);
-        setViewingProfileState((prev) =>
-          prev && prev.handle.replace(/^@+/, '').toLowerCase() === parsed.handle.toLowerCase() ? prev : null,
-        );
-        setPendingProfileHandle(parsed.handle);
-      } else if (parsed.kind === 'tab') {
-        setViewingProfileState(null);
-        setPendingProfileHandle(null);
-        setProfileRouteError(null);
-        setViewingThoughtId(null);
-        setRouteThought(null);
-        setRouteThoughtError(null);
-        setRouteThoughtRetry(0);
-        setActiveTab(parsed.tab);
-      }
-    };
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
-  }, []);
-
-  useEffect(() => {
-    if (!hasMountedRouteSyncRef.current) {
-      hasMountedRouteSyncRef.current = true;
-      return;
-    }
-    const params = new URLSearchParams(window.location.search);
-    if (params.has('reset_token') || params.has('verify_token')) return;
-    const targetPath = buildRoutePath({
-      activeTab,
-      viewingProfileHandle,
-      pendingProfileHandle,
-      viewingThoughtId,
-      legalDoc,
-    });
-    const currentPath = normalizePathname(window.location.pathname);
-    if (isApplyingPopstateRef.current) {
-      isApplyingPopstateRef.current = false;
-      if (currentPath !== targetPath && !(currentPath.toLowerCase() === '/app' && targetPath === '/')) {
-        window.history.replaceState({}, '', targetPath);
-        lastPathnameRef.current = targetPath;
-      }
-      return;
-    }
-    if (currentPath === targetPath || (currentPath.toLowerCase() === '/app' && targetPath === '/')) return;
-    window.history.pushState({}, '', targetPath);
-    lastPathnameRef.current = targetPath;
-  }, [activeTab, viewingProfileHandle, pendingProfileHandle, viewingThoughtId, legalDoc]);
-
-  useEffect(() => {
-    if (!pendingProfileHandle) return;
-    const targetHandle = pendingProfileHandle.trim().replace(/^@+/, '');
-    if (!targetHandle) {
-      setPendingProfileHandle(null);
-      return;
-    }
-    if (viewingProfileHandle && viewingProfileHandle.replace(/^@+/, '').toLowerCase() === targetHandle.toLowerCase()) {
-      setPendingProfileHandle(null);
-      setProfileRouteError(null);
-      return;
-    }
-    let cancelled = false;
-    setProfileRouteError(null);
-    const resolveProfile = async () => {
-      try {
-        const found = await ThinkItService.getUserByHandle(targetHandle);
-        if (cancelled) return;
-        setViewingProfileState(found);
-        setPendingProfileHandle(null);
-      } catch (primaryErr) {
-        if (cancelled) return;
-        const [realRes, demoRes] = await Promise.allSettled([
-          ThinkItService.getThinkers(targetHandle, 25),
-          ThinkItService.getThinkers(targetHandle, 25, { demoOnly: true }),
-        ]);
-        if (cancelled) return;
-        const pool: ThinkerUser[] = [
-          ...(realRes.status === 'fulfilled' ? realRes.value : []),
-          ...(demoRes.status === 'fulfilled' ? demoRes.value : []),
-        ];
-        const lower = targetHandle.toLowerCase();
-        const matched = pool.find((th) => th.handle.replace(/^@+/, '').toLowerCase() === lower);
-        if (matched) {
-          setViewingProfileState(matched);
-          setPendingProfileHandle(null);
-          return;
-        }
-        setProfileRouteError(
-          primaryErr instanceof Error && primaryErr.message ? primaryErr.message : 'Thinker no encontrado.',
-        );
-      }
-    };
-    void resolveProfile();
-    return () => {
-      cancelled = true;
-    };
-  }, [pendingProfileHandle, viewingProfileHandle, profileRouteRetry]);
-
-  useEffect(() => {
-    if (!viewingThoughtId) {
-      setRouteThoughtLoading(false);
-      setRouteThoughtError(null);
-      return;
-    }
-    if (hasCachedRouteThought && routeThoughtRetry === 0) {
-      setRouteThoughtLoading(false);
-      setRouteThoughtError(null);
-      return;
-    }
-    let cancelled = false;
-    setRouteThoughtLoading(true);
-    setRouteThoughtError(null);
-    ThinkItService.getThoughtById(viewingThoughtId)
-      .then((fetched) => {
-        if (cancelled) return;
-        setRouteThought(fetched);
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        setRouteThought(null);
-        setRouteThoughtError(err instanceof Error && err.message ? err.message : 'Pensamiento no encontrado.');
-      })
-      .finally(() => {
-        if (!cancelled) setRouteThoughtLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [viewingThoughtId, hasCachedRouteThought, routeThoughtRetry, currentUserId]);
 
   useEffect(() => {
     if (initialRoute.kind !== 'tab' || initialRoute.tab !== 'feed') return;
@@ -380,27 +172,7 @@ export default function App() {
     }
   };
 
-  const [isDark, setIsDark] = useState<boolean>(() => {
-    try {
-      const saved = localStorage.getItem('thinkit_theme');
-      if (saved) return saved === 'dark';
-      return window.matchMedia('(prefers-color-scheme: dark)').matches;
-    } catch {
-      return false;
-    }
-  });
-
-  useEffect(() => {
-    if (isDark) {
-      document.documentElement.classList.add('dark');
-      localStorage.setItem('thinkit_theme', 'dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-      localStorage.setItem('thinkit_theme', 'light');
-    }
-  }, [isDark]);
-
-  const toggleTheme = () => setIsDark((prev) => !prev);
+  const { isDark, toggleTheme } = useTheme();
 
   const refreshUnread = async () => {
     if (!ThinkItService.getToken()) {
@@ -593,7 +365,7 @@ export default function App() {
     if (activeTab === 'profile') setActiveTab('feed');
     if (viewingThoughtId) {
       setRouteThought(null);
-      setRouteThoughtRetry((n) => n + 1);
+      retryRouteThought();
     }
     loadAllData();
   };
@@ -976,7 +748,6 @@ export default function App() {
   });
 
   const privatePosts = myThoughts.filter((p) => p.isPrivate && !p.isArchived);
-  const hasRouteOverlay = Boolean(viewingProfile || pendingProfileHandle || viewingThoughtId);
 
   return (
     <div className="min-h-screen w-full overflow-x-clip bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 selection:bg-indigo-500 selection:text-white transition-colors duration-200">
@@ -1000,11 +771,10 @@ export default function App() {
           isDark={isDark}
           onToggleTheme={toggleTheme}
           onOpenTour={() => setIsTourOpen(true)}
-          canInstall={!!installPrompt}
+          canInstall={canInstall}
           appleInstallMode={appleInstallMode}
           onInstallApp={async () => {
-            if (!installPrompt) return;
-            await installPrompt.prompt();
+            await promptInstall();
           }}
           onOpenLegal={(doc) => setLegalDoc(doc)}
         />
@@ -1104,7 +874,7 @@ export default function App() {
               isLoading={routeThoughtLoading && !cachedRouteThought}
               error={routeThoughtError}
               onBack={() => setViewingProfile(null)}
-              onRetry={() => setRouteThoughtRetry((n) => n + 1)}
+              onRetry={retryRouteThought}
               onSpark={handleSpark}
               onBounce={handleBounce}
               onAddNeuron={handleAddNeuron}
@@ -1141,7 +911,7 @@ export default function App() {
                   <p className="text-sm text-slate-500 dark:text-slate-400">{profileRouteError}</p>
                   <button
                     type="button"
-                    onClick={() => setProfileRouteRetry((n) => n + 1)}
+                    onClick={retryProfileRoute}
                     className="min-h-[44px] px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition cursor-pointer"
                   >
                     {lang === 'en' ? 'Try again' : 'Reintentar'}
@@ -1879,7 +1649,7 @@ export default function App() {
                       type="button"
                       onClick={async () => {
                         if (installPrompt) {
-                          await installPrompt.prompt();
+                          await promptInstall();
                           setIsMobileMenuOpen(false);
                         } else {
                           setShowAppleInstallHint((v) => !v);
