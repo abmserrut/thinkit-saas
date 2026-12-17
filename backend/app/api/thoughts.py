@@ -1,17 +1,18 @@
 import re
 import uuid
-from collections import Counter
+from collections import Counter, defaultdict
+from typing import Sequence
 from fastapi import APIRouter, Depends, Query, HTTPException, status
-from sqlalchemy import select, desc, func, text, or_, and_
+from sqlalchemy import select, desc, func, text, or_, and_, bindparam
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.security import get_current_user, get_optional_user
 from app.core.rate_limit import user_rate_limit
 from app.models.models import Thought, Profile, IdeaDataset, DailyReflection, Spark, Bounce, Neuron, Follow, UserRelation
 from app.schemas.schemas import ThoughtCreate, ThoughtUpdate, SynthesizeRequest, DailyReflectionCreate
-from app.services.vector_service import calcular_embedding, seleccionar_idea_lite
+from app.services.vector_service import calcular_embedding_async, seleccionar_idea_lite
 from app.services.llm_service import synthesize_with_ollama
-from app.api.auth import serialize_profile, build_profile_with_stats
+from app.api.auth import serialize_profile, build_profile_with_stats, build_profiles_with_stats_batch
 
 router = APIRouter(prefix="/api", tags=["Thoughts & AI"])
 
@@ -27,6 +28,168 @@ STOPWORDS = {
 }
 
 
+_ANON_AUTHOR_PAYLOAD = {
+    "id": "anon",
+    "name": "Thinker Anónimo",
+    "handle": "@mente_en_paz",
+    "avatar": "",
+    "coverUrl": "",
+    "bio": "",
+    "roleTag": "Anónimo",
+    "followingCount": 0,
+    "followersCount": 0,
+    "sparksReceived": 0,
+    "isFollowing": False,
+    "isDemo": False,
+}
+
+
+async def _serialize_thoughts_batch(
+    db: AsyncSession,
+    items: Sequence[tuple[Thought, Profile]],
+    current_user: Profile | None,
+) -> list[dict]:
+    if not items:
+        return []
+    viewer_id = current_user.id if current_user else None
+    thought_ids = [t.id for t, _ in items]
+    public_authors = [author for t, author in items if not t.is_anonymous]
+    author_map = await build_profiles_with_stats_batch(public_authors, db, viewer_id, include_email=False)
+
+    sparks_counts = {
+        tid: int(cnt)
+        for tid, cnt in (
+            await db.execute(
+                select(Spark.thought_id, func.count())
+                .where(Spark.thought_id.in_(thought_ids))
+                .group_by(Spark.thought_id)
+            )
+        ).all()
+    }
+    bounces_counts = {
+        tid: int(cnt)
+        for tid, cnt in (
+            await db.execute(
+                select(Bounce.thought_id, func.count())
+                .where(Bounce.thought_id.in_(thought_ids))
+                .group_by(Bounce.thought_id)
+            )
+        ).all()
+    }
+
+    ranked_sparks = (
+        select(
+            Spark.thought_id.label("thought_id"),
+            Spark.user_id.label("user_id"),
+            func.row_number()
+            .over(partition_by=Spark.thought_id, order_by=[desc(Spark.created_at), desc(Spark.user_id)])
+            .label("rn"),
+        )
+        .where(Spark.thought_id.in_(thought_ids))
+        .subquery()
+    )
+    sparkers_by_thought: dict[uuid.UUID, list[dict]] = defaultdict(list)
+    for tid, sp in (
+        await db.execute(
+            select(ranked_sparks.c.thought_id, Profile)
+            .join(Profile, Profile.id == ranked_sparks.c.user_id)
+            .where(ranked_sparks.c.rn <= 25)
+            .order_by(ranked_sparks.c.thought_id, ranked_sparks.c.rn)
+        )
+    ).all():
+        sparkers_by_thought[tid].append(serialize_profile(sp))
+
+    neurons_rows = (
+        await db.execute(
+            select(Neuron, Profile)
+            .join(Profile, Neuron.user_id == Profile.id)
+            .where(Neuron.thought_id.in_(thought_ids))
+            .order_by(Neuron.created_at)
+        )
+    ).all()
+
+    neuron_stats: dict[str, tuple[int, bool]] = {}
+    if neurons_rows:
+        neuron_ids = [n.id for n, _ in neurons_rows]
+        uid_str = str(current_user.id) if current_user else None
+        ns_stmt = text(
+            "SELECT ns.neuron_id::text, COUNT(ns.id) AS cnt, "
+            "COALESCE(BOOL_OR(ns.user_id = CAST(:uid AS uuid)), false) AS sparked "
+            "FROM public.neuron_sparks ns "
+            "WHERE ns.neuron_id IN :nids "
+            "GROUP BY ns.neuron_id"
+        ).bindparams(bindparam("nids", expanding=True))
+        for row in (await db.execute(ns_stmt, {"nids": neuron_ids, "uid": uid_str})).all():
+            neuron_stats[row[0]] = (int(row[1]), bool(row[2]))
+
+    neurons_by_thought: dict[uuid.UUID, list[dict]] = defaultdict(list)
+    for n, na in neurons_rows:
+        cnt, sparked = neuron_stats.get(str(n.id), (0, False))
+        neurons_by_thought[n.thought_id].append(
+            {
+                "id": str(n.id),
+                "author": serialize_profile(na),
+                "text": n.content,
+                "createdAt": n.created_at.isoformat(),
+                "sparksCount": cnt,
+                "hasSparked": sparked,
+                "isMine": bool(current_user and n.user_id == current_user.id),
+            }
+        )
+
+    viewer_sparked: set[uuid.UUID] = set()
+    viewer_bounced: set[uuid.UUID] = set()
+    if current_user:
+        viewer_sparked = set(
+            (
+                await db.execute(
+                    select(Spark.thought_id).where(Spark.user_id == current_user.id, Spark.thought_id.in_(thought_ids))
+                )
+            ).scalars().all()
+        )
+        viewer_bounced = set(
+            (
+                await db.execute(
+                    select(Bounce.thought_id).where(Bounce.user_id == current_user.id, Bounce.thought_id.in_(thought_ids))
+                )
+            ).scalars().all()
+        )
+
+    output: list[dict] = []
+    for t, author in items:
+        author_payload = dict(_ANON_AUTHOR_PAYLOAD) if t.is_anonymous else author_map[author.id]
+        sparks_count = sparks_counts.get(t.id, 0)
+        bounces_count = bounces_counts.get(t.id, 0)
+        if not t.is_anonymous and getattr(author, "is_demo", False):
+            sparks_count += int(getattr(t, "demo_sparks_count", 0) or 0)
+            bounces_count += int(getattr(t, "demo_bounces_count", 0) or 0)
+        output.append(
+            {
+                "id": str(t.id),
+                "author": author_payload,
+                "isMine": bool(current_user and t.user_id == current_user.id),
+                "originalThought": t.original_thought,
+                "moodTag": t.mood_tag,
+                "crossedWith": {"type": t.cross_type, "sourceName": t.cross_source, "thoughtText": t.cross_quote} if t.cross_source else None,
+                "aiSynthesizedOutput": t.transformed_output,
+                "outputFormat": t.output_format,
+                "imageUrl": t.image_url,
+                "isZeroRollo": t.is_zero_rollo,
+                "isAnonymous": t.is_anonymous,
+                "isPrivate": t.is_private,
+                "isArchived": t.is_archived,
+                "sparksCount": sparks_count,
+                "sparkers": sparkers_by_thought.get(t.id, []),
+                "bouncesCount": bounces_count,
+                "hasSparked": t.id in viewer_sparked,
+                "hasBounced": t.id in viewer_bounced,
+                "createdAt": t.created_at.isoformat(),
+                "comments": neurons_by_thought.get(t.id, []),
+            }
+        )
+    return output
+
+
 async def _serialize_thought(
     db: AsyncSession,
     t: Thought,
@@ -34,111 +197,7 @@ async def _serialize_thought(
     current_user: Profile | None,
     author_cache: dict[uuid.UUID, dict] | None = None,
 ) -> dict:
-    viewer_id = current_user.id if current_user else None
-
-    if t.is_anonymous:
-        author_payload = {
-            "id": "anon",
-            "name": "Thinker Anónimo",
-            "handle": "@mente_en_paz",
-            "avatar": "",
-            "coverUrl": "",
-            "bio": "",
-            "roleTag": "Anónimo",
-            "followingCount": 0,
-            "followersCount": 0,
-            "sparksReceived": 0,
-            "isFollowing": False,
-            "isDemo": False,
-        }
-    else:
-        if author_cache is not None and author.id in author_cache:
-            author_payload = author_cache[author.id]
-        else:
-            author_payload = await build_profile_with_stats(author, db, viewer_id, include_email=False)
-            if author_cache is not None:
-                author_cache[author.id] = author_payload
-
-    sparks_count = (await db.execute(select(func.count()).select_from(Spark).where(Spark.thought_id == t.id))).scalar() or 0
-    bounces_count = (await db.execute(select(func.count()).select_from(Bounce).where(Bounce.thought_id == t.id))).scalar() or 0
-
-    if not t.is_anonymous and getattr(author, "is_demo", False):
-        sparks_count += int(getattr(t, "demo_sparks_count", 0) or 0)
-        bounces_count += int(getattr(t, "demo_bounces_count", 0) or 0)
-    sparkers_rows = (
-        await db.execute(
-            select(Profile)
-            .join(Spark, Spark.user_id == Profile.id)
-            .where(Spark.thought_id == t.id)
-            .order_by(desc(Spark.created_at))
-            .limit(25)
-        )
-    ).scalars().all()
-
-    neurons_rows = (
-        await db.execute(
-            select(Neuron, Profile)
-            .join(Profile, Neuron.user_id == Profile.id)
-            .where(Neuron.thought_id == t.id)
-            .order_by(Neuron.created_at)
-        )
-    ).all()
-
-    uid_str = str(current_user.id) if current_user else None
-    neuron_stats_rows = (
-        await db.execute(
-            text(
-                "SELECT n.id::text, COUNT(ns.id) AS cnt, "
-                "COALESCE(BOOL_OR(ns.user_id = CAST(:uid AS uuid)), false) AS sparked "
-                "FROM public.neurons n "
-                "LEFT JOIN public.neuron_sparks ns ON ns.neuron_id = n.id "
-                "WHERE n.thought_id = CAST(:tid AS uuid) "
-                "GROUP BY n.id"
-            ),
-            {"tid": str(t.id), "uid": uid_str},
-        )
-    ).all()
-    neuron_stats = {row[0]: (int(row[1]), bool(row[2])) for row in neuron_stats_rows}
-
-    has_sparked = False
-    has_bounced = False
-    if current_user:
-        has_sparked = bool((await db.execute(select(Spark).where(Spark.thought_id == t.id, Spark.user_id == current_user.id))).scalar_one_or_none())
-        has_bounced = bool((await db.execute(select(Bounce).where(Bounce.thought_id == t.id, Bounce.user_id == current_user.id))).scalar_one_or_none())
-
-    return {
-        "id": str(t.id),
-        "author": author_payload,
-        "isMine": bool(current_user and t.user_id == current_user.id),
-        "originalThought": t.original_thought,
-        "moodTag": t.mood_tag,
-        "crossedWith": {"type": t.cross_type, "sourceName": t.cross_source, "thoughtText": t.cross_quote} if t.cross_source else None,
-        "aiSynthesizedOutput": t.transformed_output,
-        "outputFormat": t.output_format,
-        "imageUrl": t.image_url,
-        "isZeroRollo": t.is_zero_rollo,
-        "isAnonymous": t.is_anonymous,
-        "isPrivate": t.is_private,
-        "isArchived": t.is_archived,
-        "sparksCount": sparks_count,
-        "sparkers": [serialize_profile(sp) for sp in sparkers_rows],
-        "bouncesCount": bounces_count,
-        "hasSparked": has_sparked,
-        "hasBounced": has_bounced,
-        "createdAt": t.created_at.isoformat(),
-        "comments": [
-            {
-                "id": str(n.id),
-                "author": serialize_profile(na),
-                "text": n.content,
-                "createdAt": n.created_at.isoformat(),
-                "sparksCount": neuron_stats.get(str(n.id), (0, False))[0],
-                "hasSparked": neuron_stats.get(str(n.id), (0, False))[1],
-                "isMine": bool(current_user and n.user_id == current_user.id),
-            }
-            for n, na in neurons_rows
-        ],
-    }
+    return (await _serialize_thoughts_batch(db, [(t, author)], current_user))[0]
 
 
 @router.get("/dataset")
@@ -162,7 +221,8 @@ async def list_thinkers(
     stmt = stmt.order_by(desc(Profile.created_at)).offset(offset).limit(limit)
     rows = (await db.execute(stmt)).scalars().all()
     viewer_id = current_user.id if current_user else None
-    return [await build_profile_with_stats(r, db, viewer_id) for r in rows]
+    stats = await build_profiles_with_stats_batch(rows, db, viewer_id)
+    return [stats[r.id] for r in rows]
 
 
 @router.get("/users/{user_id}")
@@ -191,9 +251,10 @@ async def get_user_network(
     following_rows = (
         await db.execute(select(Profile).join(Follow, Follow.following_id == Profile.id).where(Follow.follower_id == user_id).limit(50))
     ).scalars().all()
+    stats = await build_profiles_with_stats_batch([*followers_rows, *following_rows], db, viewer_id)
     return {
-        "followers": [await build_profile_with_stats(p, db, viewer_id) for p in followers_rows],
-        "following": [await build_profile_with_stats(p, db, viewer_id) for p in following_rows],
+        "followers": [stats[p.id] for p in followers_rows],
+        "following": [stats[p.id] for p in following_rows],
     }
 
 
@@ -219,8 +280,7 @@ async def get_user_thoughts(
         .limit(limit)
     )
     items = (await db.execute(stmt)).all()
-    cache: dict[uuid.UUID, dict] = {}
-    return [await _serialize_thought(db, t, author, current_user, cache) for t, author in items]
+    return await _serialize_thoughts_batch(db, items, current_user)
 
 
 @router.get("/trends")
@@ -269,7 +329,7 @@ async def synthesize_thought(
     cross_source = payload.cross_source
     cross_quote = payload.cross_quote
     if not cross_source or not cross_quote:
-        q_vec = calcular_embedding(payload.thought)
+        q_vec = await calcular_embedding_async(payload.thought)
         if q_vec is not None:
             rag_res = await db.execute(select(IdeaDataset).where(IdeaDataset.embedding.is_not(None)).order_by(IdeaDataset.embedding.cosine_distance(q_vec)).limit(1))
             best = rag_res.scalar_one_or_none()
@@ -328,16 +388,14 @@ async def get_thoughts(
         )
     stmt = stmt.order_by(desc(Thought.created_at)).offset(offset).limit(limit)
     items = (await db.execute(stmt)).all()
-    cache: dict[uuid.UUID, dict] = {}
-    return [await _serialize_thought(db, t, author, current_user, cache) for t, author in items]
+    return await _serialize_thoughts_batch(db, items, current_user)
 
 
 @router.get("/thoughts/me")
 async def get_my_thoughts(current_user: Profile = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     stmt = select(Thought).where(Thought.user_id == current_user.id).order_by(desc(Thought.created_at)).limit(100)
     items = (await db.execute(stmt)).scalars().all()
-    cache: dict[uuid.UUID, dict] = {}
-    return [await _serialize_thought(db, t, current_user, current_user, cache) for t in items]
+    return await _serialize_thoughts_batch(db, [(t, current_user) for t in items], current_user)
 
 
 @router.get("/thoughts/bounced")
@@ -351,13 +409,12 @@ async def get_bounced_thoughts(current_user: Profile = Depends(get_current_user)
         .limit(50)
     )
     items = (await db.execute(stmt)).all()
-    cache: dict[uuid.UUID, dict] = {}
-    return [await _serialize_thought(db, t, author, current_user, cache) for t, author in items]
+    return await _serialize_thoughts_batch(db, items, current_user)
 
 
 @router.post("/thoughts", status_code=201, dependencies=[Depends(user_rate_limit("thoughts_create", 10, 60))])
 async def create_thought(payload: ThoughtCreate, current_user: Profile = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
-    vec = calcular_embedding(payload.original_thought)
+    vec = await calcular_embedding_async(payload.original_thought)
     t = Thought(
         user_id=current_user.id,
         original_thought=payload.original_thought,
@@ -388,7 +445,7 @@ async def update_thought(thought_id: uuid.UUID, payload: ThoughtUpdate, current_
         raise HTTPException(status_code=403, detail="Solo el autor puede modificar este pensamiento.")
     if payload.original_thought is not None and payload.original_thought.strip():
         t.original_thought = payload.original_thought.strip()
-        t.embedding = calcular_embedding(t.original_thought)
+        t.embedding = await calcular_embedding_async(t.original_thought)
     if payload.mood_tag is not None:
         t.mood_tag = payload.mood_tag
     if payload.transformed_output is not None:

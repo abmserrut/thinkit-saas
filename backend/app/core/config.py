@@ -3,6 +3,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     DATABASE_URL: str
+    DATABASE_SSL: str = "require"
     JWT_SECRET: str
     JWT_ALGORITHM: str = "HS256"
     JWT_EXPIRE_MINUTES: int = 10080
@@ -10,6 +11,7 @@ class Settings(BaseSettings):
     AI_PROVIDER: str = "ollama"
     STT_PROVIDER: str = "local"
     EMBEDDING_PROVIDER: str = "local"
+    EMBEDDING_MODEL: str = "all-MiniLM-L6-v2"
 
     OLLAMA_URL: str = "http://localhost:11434"
     OLLAMA_MODEL: str = "thinkit-ai"

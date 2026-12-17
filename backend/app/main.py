@@ -8,7 +8,7 @@ from app.core.config import settings
 from app.core.database import AsyncSessionLocal
 from app.data.seed_bank import THINKIT_BANK_ITEMS
 from app.models.models import IdeaDataset
-from app.services.vector_service import calcular_embedding
+from app.services.vector_service import calcular_embedding_async
 from app.services.multimodal_service import UPLOAD_DIR
 from app.api import auth, thoughts, interactions, multimodal, messages, safety
 
@@ -26,13 +26,13 @@ async def lifespan(app: FastAPI):
                         source=source,
                         concept=concept,
                         category=category,
-                        embedding=calcular_embedding(f"{title}. {concept}"),
+                        embedding=await calcular_embedding_async(f"{title}. {concept}"),
                     )
                 )
                 added += 1
         missing = (await db.execute(select(IdeaDataset).where(IdeaDataset.embedding.is_(None)))).scalars().all()
         for item in missing:
-            item.embedding = calcular_embedding(f"{item.title}. {item.concept}")
+            item.embedding = await calcular_embedding_async(f"{item.title}. {item.concept}")
         if added or missing:
             await db.commit()
     yield
