@@ -20,10 +20,17 @@ class Settings(BaseSettings):
     HF_TOKEN: str = ""
 
     FRONTEND_ORIGIN: str = "http://localhost:5173"
+    FRONTEND_APP_URL: str = ""
     PUBLIC_BASE_URL: str = "http://localhost:8000"
     SUPABASE_URL: str = ""
     SUPABASE_SERVICE_KEY: str = ""
     SUPABASE_BUCKET: str = "thinkit-uploads"
+
+    EMAIL_PROVIDER: str = "console"
+    EMAIL_FROM: str = ""
+    EMAIL_FROM_NAME: str = "Think it"
+    RESEND_API_KEY: str = ""
+    BREVO_API_KEY: str = ""
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

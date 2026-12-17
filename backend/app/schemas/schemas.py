@@ -21,23 +21,47 @@ def _validate_safe_media_url(v: Optional[str], allow_svg_data: bool = False) -> 
     raise ValueError("Formato o esquema de URL de imagen no válido.")
 
 
+def _validate_password_bytes(v: str) -> str:
+    if len(v.encode("utf-8")) > 72:
+        raise ValueError("La contraseña supera los 72 bytes permitidos.")
+    return v
+
+
 class RegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8, max_length=72)
     username: str = Field(min_length=3, max_length=30)
     full_name: str = Field(min_length=2, max_length=80)
+    lang: Literal["es", "en"] = "es"
 
     @field_validator("password")
     @classmethod
     def check_password_bytes(cls, v: str) -> str:
-        if len(v.encode("utf-8")) > 72:
-            raise ValueError("La contraseña supera los 72 bytes permitidos.")
-        return v
+        return _validate_password_bytes(v)
 
 
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=72)
+
+
+class EmailActionRequest(BaseModel):
+    email: EmailStr
+    lang: Literal["es", "en"] = "es"
+
+
+class VerifyEmailRequest(BaseModel):
+    token: str = Field(min_length=16, max_length=256)
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str = Field(min_length=16, max_length=256)
+    new_password: str = Field(min_length=8, max_length=72)
+
+    @field_validator("new_password")
+    @classmethod
+    def check_new_password_bytes(cls, v: str) -> str:
+        return _validate_password_bytes(v)
 
 
 class ProfileUpdate(BaseModel):

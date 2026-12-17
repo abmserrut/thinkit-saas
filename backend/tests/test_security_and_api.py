@@ -532,3 +532,180 @@ async def test_feedback_guest_validation_and_rate_limit():
     finally:
         rate_limit.reset_rate_limits()
         app.dependency_overrides.clear()
+
+
+def test_argon2id_hashing_and_legacy_bcrypt_rehash():
+    from pwdlib.hashers.bcrypt import BcryptHasher
+    from app.core.security import verify_and_update_password
+
+    new_hash = hash_password("ClaveSegura123!")
+    assert new_hash.startswith("$argon2id$")
+
+    legacy_bcrypt = BcryptHasher().hash("ClaveSegura123!")
+    assert legacy_bcrypt.startswith("$2")
+    ok, upgraded = verify_and_update_password("ClaveSegura123!", legacy_bcrypt)
+    assert ok is True
+    assert upgraded is not None and upgraded.startswith("$argon2id$")
+
+    assert verify_and_update_password("ClaveSegura123!", "not-a-valid-hash") == (False, None)
+    assert verify_and_update_password("ClaveSegura123!", "") == (False, None)
+
+
+def test_sql_migration_09_rls_and_indexes():
+    sql = (Path(__file__).resolve().parents[2] / "database/09_auth_tokens_and_verification.sql").read_text(encoding="utf-8")
+    assert "ADD COLUMN IF NOT EXISTS email_verified boolean NOT NULL DEFAULT true" in sql
+    assert "CREATE TABLE IF NOT EXISTS public.auth_tokens" in sql
+    assert "token_hash text UNIQUE NOT NULL" in sql
+    assert "ALTER TABLE public.auth_tokens ENABLE ROW LEVEL SECURITY;" in sql
+    assert "FORCE ROW LEVEL SECURITY" not in sql
+    assert "CREATE POLICY" not in sql
+    assert "REVOKE ALL ON TABLE public.auth_tokens" in sql
+    assert sql.count("CREATE INDEX IF NOT EXISTS") == 2
+
+
+@pytest.mark.asyncio
+async def test_auth_capabilities_and_unconfigured_forgot_password(monkeypatch):
+    monkeypatch.setattr(settings, "EMAIL_PROVIDER", "console")
+    monkeypatch.setattr(settings, "EMAIL_FROM", "")
+    try:
+        app.dependency_overrides[get_db] = lambda: _FakeDB([])
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            cap = await client.get("/api/auth/capabilities")
+            assert cap.status_code == 200
+            assert cap.json() == {"email_enabled": False}
+
+            r_forgot = await client.post("/api/auth/forgot-password", json={"email": "a@example.com", "lang": "es"})
+            assert r_forgot.status_code == 503
+
+            r_resend = await client.post("/api/auth/resend-verification", json={"email": "a@example.com", "lang": "es"})
+            assert r_resend.status_code == 503
+    finally:
+        rate_limit.reset_rate_limits()
+        app.dependency_overrides.clear()
+
+
+@pytest.mark.asyncio
+async def test_register_hides_email_existence_when_email_enabled(monkeypatch):
+    from app.api import auth as auth_api
+
+    sent = []
+
+    async def _fake_send(to_email, subject, html_body, text_body):
+        sent.append((to_email, subject))
+        return True
+
+    monkeypatch.setattr(settings, "EMAIL_PROVIDER", "resend")
+    monkeypatch.setattr(settings, "RESEND_API_KEY", "re_test_key")
+    monkeypatch.setattr(settings, "EMAIL_FROM", "no-reply@example.com")
+    monkeypatch.setattr(auth_api, "send_transactional_email", _fake_send)
+
+    existing = _make_profile()
+    base = {"password": "ValidPass123!", "username": "freehandle", "full_name": "Test User", "lang": "en"}
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            app.dependency_overrides[get_db] = lambda: _FakeDB([_FakeResult(scalar=uuid.uuid4())])
+            r_handle = await client.post("/api/auth/register", json={**base, "email": "new@example.com"})
+            assert r_handle.status_code == 409
+
+            app.dependency_overrides[get_db] = lambda: _FakeDB([_FakeResult(scalar=None), _FakeResult(scalar=existing)])
+            r_existing = await client.post("/api/auth/register", json={**base, "email": existing.email})
+            assert r_existing.status_code == 202
+
+            app.dependency_overrides[get_db] = lambda: _FakeDB([_FakeResult(scalar=None), _FakeResult(scalar=None), _FakeResult()])
+            r_new = await client.post("/api/auth/register", json={**base, "email": "fresh@example.com"})
+            assert r_new.status_code == 202
+
+            assert r_existing.json() == r_new.json()
+            assert r_new.json()["requires_verification"] is True
+            assert "access_token" not in r_new.json()
+            assert len(sent) == 2
+    finally:
+        rate_limit.reset_rate_limits()
+        app.dependency_overrides.clear()
+
+
+@pytest.mark.asyncio
+async def test_forgot_and_reset_password_flow(monkeypatch):
+    from app.api import auth as auth_api
+    from app.core.security import hash_auth_token
+    from app.models.models import AuthToken
+
+    sent = []
+
+    async def _fake_send(to_email, subject, html_body, text_body):
+        sent.append((to_email, subject))
+        return True
+
+    monkeypatch.setattr(settings, "EMAIL_PROVIDER", "brevo")
+    monkeypatch.setattr(settings, "BREVO_API_KEY", "xkeysib_test")
+    monkeypatch.setattr(settings, "EMAIL_FROM", "no-reply@example.com")
+    monkeypatch.setattr(auth_api, "send_transactional_email", _fake_send)
+
+    user = _make_profile()
+    user.email_verified = False
+    old_hash = user.password_hash
+    raw_token = "r" * 32
+    token_row = AuthToken(
+        id=uuid.uuid4(),
+        user_id=user.id,
+        purpose="password_reset",
+        token_hash=hash_auth_token(raw_token),
+        expires_at=datetime.now(timezone.utc) + timedelta(minutes=15),
+    )
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            app.dependency_overrides[get_db] = lambda: _FakeDB([_FakeResult(scalar=None)])
+            assert (await client.post("/api/auth/forgot-password", json={"email": "nobody@example.com"})).status_code == 200
+            assert len(sent) == 0
+
+            app.dependency_overrides[get_db] = lambda: _FakeDB([_FakeResult(scalar=user), _FakeResult()])
+            assert (await client.post("/api/auth/forgot-password", json={"email": user.email})).status_code == 200
+            assert len(sent) == 1
+
+            app.dependency_overrides[get_db] = lambda: _FakeDB([_FakeResult(scalar=None)])
+            assert (await client.post("/api/auth/reset-password", json={"token": "x" * 32, "new_password": "NewPass1234!"})).status_code == 400
+
+            app.dependency_overrides[get_db] = lambda: _FakeDB([_FakeResult(scalar=token_row), _FakeResult(scalar=user), _FakeResult()])
+            r_ok = await client.post("/api/auth/reset-password", json={"token": raw_token, "new_password": "NewPass1234!"})
+            assert r_ok.status_code == 200
+            assert user.password_hash != old_hash
+            assert user.password_hash.startswith("$argon2id$")
+            assert user.email_verified is True
+            assert verify_password("NewPass1234!", user.password_hash) is True
+    finally:
+        rate_limit.reset_rate_limits()
+        app.dependency_overrides.clear()
+
+
+@pytest.mark.asyncio
+async def test_verify_email_flow_and_unverified_login_block(monkeypatch):
+    from app.core.security import hash_auth_token
+    from app.models.models import AuthToken
+
+    monkeypatch.setattr(settings, "EMAIL_PROVIDER", "resend")
+    monkeypatch.setattr(settings, "RESEND_API_KEY", "re_test_key")
+    monkeypatch.setattr(settings, "EMAIL_FROM", "no-reply@example.com")
+
+    user = _make_profile()
+    user.email_verified = False
+    raw_token = "v" * 32
+    token_row = AuthToken(
+        id=uuid.uuid4(),
+        user_id=user.id,
+        purpose="verify_email",
+        token_hash=hash_auth_token(raw_token),
+        expires_at=datetime.now(timezone.utc) + timedelta(hours=1),
+    )
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            app.dependency_overrides[get_db] = lambda: _FakeDB([_FakeResult(scalar=user)])
+            r_login = await client.post("/api/auth/login", json={"email": user.email, "password": "ValidPass123!"})
+            assert r_login.status_code == 403
+
+            app.dependency_overrides[get_db] = lambda: _FakeDB([_FakeResult(scalar=token_row), _FakeResult(scalar=user), _FakeResult()])
+            r_verify = await client.post("/api/auth/verify-email", json={"token": raw_token})
+            assert r_verify.status_code == 200
+            assert user.email_verified is True
+    finally:
+        rate_limit.reset_rate_limits()
+        app.dependency_overrides.clear()
