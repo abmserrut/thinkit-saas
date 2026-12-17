@@ -275,6 +275,14 @@ export const ThinkItService = {
     return normalizeUser(await parseResponse<ThinkerUser>(res));
   },
 
+  async getUserByHandle(handle: string): Promise<ThinkerUser> {
+    const clean = handle.trim().replace(/^@+/, '');
+    const res = await fetchWithTimeout(`${API_URL}/api/users/by-handle/${encodeURIComponent(clean)}`, {
+      headers: getAuthHeaders(false),
+    });
+    return normalizeUser(await parseResponse<ThinkerUser>(res));
+  },
+
   async getUserNetwork(userId: string): Promise<UserNetwork> {
     const res = await fetchWithTimeout(`${API_URL}/api/users/${userId}/network`, { headers: getAuthHeaders(false) });
     const data = await parseResponse<UserNetwork>(res);
@@ -315,6 +323,13 @@ export const ThinkItService = {
   async getBouncedThoughts(): Promise<ThoughtPost[]> {
     const res = await fetchWithTimeout(`${API_URL}/api/thoughts/bounced`, { headers: getAuthHeaders(false) });
     return normalizePosts(await parseResponse<ThoughtPost[]>(res));
+  },
+
+  async getThoughtById(thoughtId: string): Promise<ThoughtPost> {
+    const res = await fetchWithTimeout(`${API_URL}/api/thoughts/${encodeURIComponent(thoughtId.trim())}`, {
+      headers: getAuthHeaders(false),
+    });
+    return normalizePosts([await parseResponse<ThoughtPost>(res)])[0];
   },
 
   async synthesizeThought(

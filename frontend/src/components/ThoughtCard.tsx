@@ -27,7 +27,7 @@ import {
   VolumeX,
   Ban,
 } from 'lucide-react';
-import confetti from 'canvas-confetti';
+import { fireConfetti } from '../utils/confetti';
 import { ThinkItService } from '../services/thinkItService';
 import { Translations, useI18n } from '../i18n/I18nContext';
 import { formatRelativeOrLocalDate, pluralize, stripLeadingAiLensTitle } from '../utils/formatters';
@@ -38,6 +38,7 @@ interface Props {
   onBounce: (postId: string) => void;
   onAddNeuron: (postId: string, text: string) => void | Promise<void>;
   onOpenProfile: (user: ThinkerUser) => void;
+  onOpenThought?: (post: ThoughtPost) => void;
   onShareThought?: (post: ThoughtPost) => void;
   onEditThought?: (postId: string, text: string, imageUrl?: string) => Promise<void>;
   onArchiveThought?: (postId: string, archive: boolean) => Promise<void>;
@@ -68,6 +69,7 @@ export const ThoughtCard: React.FC<Props> = ({
   onBounce,
   onAddNeuron,
   onOpenProfile,
+  onOpenThought,
   onShareThought,
   onEditThought,
   onArchiveThought,
@@ -114,7 +116,7 @@ export const ThoughtCard: React.FC<Props> = ({
         const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
         const x = (rect.left + rect.width / 2) / window.innerWidth;
         const y = (rect.top + rect.height / 2) / window.innerHeight;
-        confetti({
+        fireConfetti({
           particleCount: 20,
           spread: 45,
           origin: { x, y },
@@ -213,9 +215,22 @@ export const ThoughtCard: React.FC<Props> = ({
                 </span>
               )}
             </div>
-            <span className="text-[12px] md:text-[11px] text-slate-400 dark:text-slate-500 block mt-0.5">
-              {formatRelativeOrLocalDate(post.createdAt, lang, t.card)} {post.isArchived ? t.card.archivedBadge : ''}
-            </span>
+            {onOpenThought ? (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpenThought(post);
+                }}
+                className="text-[12px] md:text-[11px] text-slate-400 dark:text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline block mt-0.5 text-left cursor-pointer"
+              >
+                {formatRelativeOrLocalDate(post.createdAt, lang, t.card)} {post.isArchived ? t.card.archivedBadge : ''}
+              </button>
+            ) : (
+              <span className="text-[12px] md:text-[11px] text-slate-400 dark:text-slate-500 block mt-0.5">
+                {formatRelativeOrLocalDate(post.createdAt, lang, t.card)} {post.isArchived ? t.card.archivedBadge : ''}
+              </span>
+            )}
           </div>
         </div>
 

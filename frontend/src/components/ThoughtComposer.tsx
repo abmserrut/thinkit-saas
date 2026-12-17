@@ -22,7 +22,7 @@ import {
   Copy,
   Check,
 } from 'lucide-react';
-import confetti from 'canvas-confetti';
+import { fireConfetti } from '../utils/confetti';
 
 interface Props {
   currentUser: ThinkerUser | null;
@@ -326,7 +326,7 @@ export const ThoughtComposer: React.FC<Props> = ({
       setImageUrl('');
       setImagePreview('');
       if (!defaultExpandAi) setShowAiPanel(false);
-      confetti({ particleCount: 45, spread: 60, origin: { y: 0.7 } });
+      fireConfetti({ particleCount: 45, spread: 60, origin: { y: 0.7 } });
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : t.composer.errPublish);
     } finally {

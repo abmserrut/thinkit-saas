@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback, lazy } from 'react';
 import { ThinkerUser, ThoughtPost, IdeaDatasetItem, TrendItem, CrossType, AIOutputFormat } from './types';
 import { Logo } from './components/Logo';
 import { Avatar } from './components/Avatar';
@@ -7,24 +7,42 @@ import { Sidebar, AppTab } from './components/Sidebar';
 import { RightSidebar } from './components/RightSidebar';
 import { ThoughtComposer } from './components/ThoughtComposer';
 import { ThoughtCard } from './components/ThoughtCard';
-import { ProfileView } from './components/ProfileView';
-import { DailyThinkSection } from './components/DailyThinkSection';
-import { ZeroRolloSection } from './components/ZeroRolloSection';
-import { InboxSection } from './components/InboxSection';
-import { InviteModal } from './components/InviteModal';
-import { AuthModal } from './components/AuthModal';
-import { ShareModal } from './components/ShareModal';
 import { MobileNav } from './components/MobileNav';
-import { OnboardingTourModal } from './components/OnboardingTourModal';
-import { DemoSection } from './components/DemoSection';
-import { FeedbackSection } from './components/FeedbackSection';
-import { LegalDoc, LegalModal } from './components/LegalModal';
-import { ReportTarget, SafetyReportModal } from './components/SafetyReportModal';
+import { LazyBoundary } from './components/LazyBoundary';
+import type { LegalDoc } from './components/LegalModal';
+import type { ReportTarget } from './components/SafetyReportModal';
+import { buildRoutePath, normalizePathname, parseRoute, type ParsedRoute } from './utils/routes';
+
+const ProfileView = lazy(() => import('./components/ProfileView').then((m) => ({ default: m.ProfileView })));
+const DailyThinkSection = lazy(() =>
+  import('./components/DailyThinkSection').then((m) => ({ default: m.DailyThinkSection })),
+);
+const ZeroRolloSection = lazy(() =>
+  import('./components/ZeroRolloSection').then((m) => ({ default: m.ZeroRolloSection })),
+);
+const InboxSection = lazy(() => import('./components/InboxSection').then((m) => ({ default: m.InboxSection })));
+const InviteModal = lazy(() => import('./components/InviteModal').then((m) => ({ default: m.InviteModal })));
+const AuthModal = lazy(() => import('./components/AuthModal').then((m) => ({ default: m.AuthModal })));
+const ShareModal = lazy(() => import('./components/ShareModal').then((m) => ({ default: m.ShareModal })));
+const OnboardingTourModal = lazy(() =>
+  import('./components/OnboardingTourModal').then((m) => ({ default: m.OnboardingTourModal })),
+);
+const DemoSection = lazy(() => import('./components/DemoSection').then((m) => ({ default: m.DemoSection })));
+const FeedbackSection = lazy(() =>
+  import('./components/FeedbackSection').then((m) => ({ default: m.FeedbackSection })),
+);
+const LegalModal = lazy(() => import('./components/LegalModal').then((m) => ({ default: m.LegalModal })));
+const SafetyReportModal = lazy(() =>
+  import('./components/SafetyReportModal').then((m) => ({ default: m.SafetyReportModal })),
+);
+const ThoughtDetailView = lazy(() =>
+  import('./components/ThoughtDetailView').then((m) => ({ default: m.ThoughtDetailView })),
+);
 import { ThinkItService } from './services/thinkItService';
 import { useI18n } from './i18n/I18nContext';
 import { getRoleTagLabel } from './data/roleTags';
 import { pluralize } from './utils/formatters';
-import { Sparkles, UserCheck, UserPlus, RefreshCw, LogIn, MessageSquare, HelpCircle, Menu, X, Sun, Moon, Globe, LogOut, Download, Users, User, Search, FlaskConical, LifeBuoy, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Sparkles, UserCheck, UserPlus, RefreshCw, LogIn, MessageSquare, HelpCircle, Menu, X, Sun, Moon, Globe, LogOut, Download, Users, User, Search, FlaskConical, LifeBuoy, CheckCircle2, AlertCircle, ArrowLeft } from 'lucide-react';
 
 type FeedKind = 'regular' | 'following' | 'zero';
 
@@ -78,9 +96,50 @@ export default function App() {
   const pendingFollowsRef = useRef<Set<string>>(new Set());
   const pendingNeuronSparksRef = useRef<Set<string>>(new Set());
 
-  const [activeTab, setActiveTab] = useState<AppTab>('feed');
+  const [initialRoute] = useState<ParsedRoute>(() => parseRoute(window.location.pathname));
+  const [activeTab, setActiveTab] = useState<AppTab>(() =>
+    initialRoute.kind === 'tab' ? initialRoute.tab : 'feed',
+  );
   const [feedSubTab, setFeedSubTab] = useState<'para-ti' | 'siguiendo'>('para-ti');
-  const [viewingProfile, setViewingProfile] = useState<ThinkerUser | null>(null);
+  const [viewingProfile, setViewingProfileState] = useState<ThinkerUser | null>(null);
+  const [pendingProfileHandle, setPendingProfileHandle] = useState<string | null>(() =>
+    initialRoute.kind === 'profile' ? initialRoute.handle : null,
+  );
+  const [profileRouteError, setProfileRouteError] = useState<string | null>(null);
+  const [profileRouteRetry, setProfileRouteRetry] = useState(0);
+  const [viewingThoughtId, setViewingThoughtId] = useState<string | null>(() =>
+    initialRoute.kind === 'thought' ? initialRoute.thoughtId : null,
+  );
+  const [routeThought, setRouteThought] = useState<ThoughtPost | null>(null);
+  const [routeThoughtError, setRouteThoughtError] = useState<string | null>(null);
+  const [routeThoughtLoading, setRouteThoughtLoading] = useState(false);
+  const [routeThoughtRetry, setRouteThoughtRetry] = useState(0);
+
+  const setViewingProfile = useCallback(
+    (next: ThinkerUser | null | ((prev: ThinkerUser | null) => ThinkerUser | null)) => {
+      setViewingProfileState(next);
+      if (typeof next !== 'function') {
+        setPendingProfileHandle(null);
+        setProfileRouteError(null);
+        setViewingThoughtId(null);
+        setRouteThought(null);
+        setRouteThoughtError(null);
+        setRouteThoughtRetry(0);
+      }
+    },
+    [],
+  );
+
+  const openThought = useCallback((post: ThoughtPost) => {
+    setViewingProfileState(null);
+    setPendingProfileHandle(null);
+    setProfileRouteError(null);
+    setViewingThoughtId(post.id);
+    setRouteThought(post);
+    setRouteThoughtError(null);
+    setRouteThoughtRetry(0);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
   const [inboxTargetUser, setInboxTargetUser] = useState<ThinkerUser | null>(null);
   const handleMessageUser = (u: ThinkerUser) => {
     if (u.isDemo) return;
@@ -94,7 +153,7 @@ export default function App() {
   const { lang, toggleLang, t } = useI18n();
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [sharePost, setSharePost] = useState<ThoughtPost | null>(null);
-  const [legalDoc, setLegalDoc] = useState<LegalDoc | null>(null);
+  const [legalDoc, setLegalDoc] = useState<LegalDoc | null>(() => (initialRoute.kind === 'legal' ? initialRoute.doc : null));
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   const [safetyNotice, setSafetyNotice] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
   const [emailEnabled, setEmailEnabled] = useState<boolean | null>(null);
@@ -136,7 +195,171 @@ export default function App() {
     };
   }, []);
 
+  const isApplyingPopstateRef = useRef(false);
+  const hasMountedRouteSyncRef = useRef(false);
+  const lastPathnameRef = useRef<string>(window.location.pathname);
+  const viewingProfileHandle = viewingProfile?.handle ?? null;
+  const currentUserId = currentUser?.id ?? null;
+
+  const cachedRouteThought = viewingThoughtId
+    ? posts.find((p) => p.id === viewingThoughtId) ??
+      followingPosts.find((p) => p.id === viewingThoughtId) ??
+      zeroRolloPosts.find((p) => p.id === viewingThoughtId) ??
+      myThoughts.find((p) => p.id === viewingThoughtId) ??
+      (routeThought?.id === viewingThoughtId ? routeThought : null)
+    : null;
+  const hasCachedRouteThought = cachedRouteThought !== null;
+
   useEffect(() => {
+    const onPopState = () => {
+      if (window.location.pathname === lastPathnameRef.current) return;
+      lastPathnameRef.current = window.location.pathname;
+      const parsed = parseRoute(window.location.pathname);
+      isApplyingPopstateRef.current = true;
+      setLegalDoc(parsed.kind === 'legal' ? parsed.doc : null);
+      if (parsed.kind === 'thought') {
+        setViewingProfileState(null);
+        setPendingProfileHandle(null);
+        setProfileRouteError(null);
+        setViewingThoughtId(parsed.thoughtId);
+        setRouteThoughtError(null);
+        setRouteThoughtRetry(0);
+      } else if (parsed.kind === 'profile') {
+        setViewingThoughtId(null);
+        setRouteThought(null);
+        setRouteThoughtError(null);
+        setRouteThoughtRetry(0);
+        setProfileRouteError(null);
+        setViewingProfileState((prev) =>
+          prev && prev.handle.replace(/^@+/, '').toLowerCase() === parsed.handle.toLowerCase() ? prev : null,
+        );
+        setPendingProfileHandle(parsed.handle);
+      } else if (parsed.kind === 'tab') {
+        setViewingProfileState(null);
+        setPendingProfileHandle(null);
+        setProfileRouteError(null);
+        setViewingThoughtId(null);
+        setRouteThought(null);
+        setRouteThoughtError(null);
+        setRouteThoughtRetry(0);
+        setActiveTab(parsed.tab);
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  useEffect(() => {
+    if (!hasMountedRouteSyncRef.current) {
+      hasMountedRouteSyncRef.current = true;
+      return;
+    }
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('reset_token') || params.has('verify_token')) return;
+    const targetPath = buildRoutePath({
+      activeTab,
+      viewingProfileHandle,
+      pendingProfileHandle,
+      viewingThoughtId,
+      legalDoc,
+    });
+    const currentPath = normalizePathname(window.location.pathname);
+    if (isApplyingPopstateRef.current) {
+      isApplyingPopstateRef.current = false;
+      if (currentPath !== targetPath && !(currentPath.toLowerCase() === '/app' && targetPath === '/')) {
+        window.history.replaceState({}, '', targetPath);
+        lastPathnameRef.current = targetPath;
+      }
+      return;
+    }
+    if (currentPath === targetPath || (currentPath.toLowerCase() === '/app' && targetPath === '/')) return;
+    window.history.pushState({}, '', targetPath);
+    lastPathnameRef.current = targetPath;
+  }, [activeTab, viewingProfileHandle, pendingProfileHandle, viewingThoughtId, legalDoc]);
+
+  useEffect(() => {
+    if (!pendingProfileHandle) return;
+    const targetHandle = pendingProfileHandle.trim().replace(/^@+/, '');
+    if (!targetHandle) {
+      setPendingProfileHandle(null);
+      return;
+    }
+    if (viewingProfileHandle && viewingProfileHandle.replace(/^@+/, '').toLowerCase() === targetHandle.toLowerCase()) {
+      setPendingProfileHandle(null);
+      setProfileRouteError(null);
+      return;
+    }
+    let cancelled = false;
+    setProfileRouteError(null);
+    const resolveProfile = async () => {
+      try {
+        const found = await ThinkItService.getUserByHandle(targetHandle);
+        if (cancelled) return;
+        setViewingProfileState(found);
+        setPendingProfileHandle(null);
+      } catch (primaryErr) {
+        if (cancelled) return;
+        const [realRes, demoRes] = await Promise.allSettled([
+          ThinkItService.getThinkers(targetHandle, 25),
+          ThinkItService.getThinkers(targetHandle, 25, { demoOnly: true }),
+        ]);
+        if (cancelled) return;
+        const pool: ThinkerUser[] = [
+          ...(realRes.status === 'fulfilled' ? realRes.value : []),
+          ...(demoRes.status === 'fulfilled' ? demoRes.value : []),
+        ];
+        const lower = targetHandle.toLowerCase();
+        const matched = pool.find((th) => th.handle.replace(/^@+/, '').toLowerCase() === lower);
+        if (matched) {
+          setViewingProfileState(matched);
+          setPendingProfileHandle(null);
+          return;
+        }
+        setProfileRouteError(
+          primaryErr instanceof Error && primaryErr.message ? primaryErr.message : 'Thinker no encontrado.',
+        );
+      }
+    };
+    void resolveProfile();
+    return () => {
+      cancelled = true;
+    };
+  }, [pendingProfileHandle, viewingProfileHandle, profileRouteRetry]);
+
+  useEffect(() => {
+    if (!viewingThoughtId) {
+      setRouteThoughtLoading(false);
+      setRouteThoughtError(null);
+      return;
+    }
+    if (hasCachedRouteThought && routeThoughtRetry === 0) {
+      setRouteThoughtLoading(false);
+      setRouteThoughtError(null);
+      return;
+    }
+    let cancelled = false;
+    setRouteThoughtLoading(true);
+    setRouteThoughtError(null);
+    ThinkItService.getThoughtById(viewingThoughtId)
+      .then((fetched) => {
+        if (cancelled) return;
+        setRouteThought(fetched);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setRouteThought(null);
+        setRouteThoughtError(err instanceof Error && err.message ? err.message : 'Pensamiento no encontrado.');
+      })
+      .finally(() => {
+        if (!cancelled) setRouteThoughtLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [viewingThoughtId, hasCachedRouteThought, routeThoughtRetry, currentUserId]);
+
+  useEffect(() => {
+    if (initialRoute.kind !== 'tab' || initialRoute.tab !== 'feed') return;
     try {
       const seen = localStorage.getItem('thinkit_mvp_tour_seen_v1');
       if (!seen) {
@@ -146,7 +369,7 @@ export default function App() {
     } catch {
       // ignore storage errors
     }
-  }, []);
+  }, [initialRoute]);
 
   const handleCloseTour = () => {
     setIsTourOpen(false);
@@ -368,6 +591,10 @@ export default function App() {
     setFollowingPosts([]);
     setUnreadCount(0);
     if (activeTab === 'profile') setActiveTab('feed');
+    if (viewingThoughtId) {
+      setRouteThought(null);
+      setRouteThoughtRetry((n) => n + 1);
+    }
     loadAllData();
   };
 
@@ -376,6 +603,7 @@ export default function App() {
     setZeroRolloPosts(updater);
     setFollowingPosts(updater);
     setMyThoughts(updater);
+    setRouteThought((prev) => (prev ? updater([prev])[0] ?? null : null));
   };
 
   const handleSpark = async (postId: string) => {
@@ -489,16 +717,29 @@ export default function App() {
       original_thought: text,
       ...(imageUrl !== undefined ? { image_url: imageUrl } : {}),
     });
+    if (viewingThoughtId === postId) {
+      ThinkItService.getThoughtById(postId).then(setRouteThought).catch(() => {});
+    }
     await loadAllData();
   };
 
   const handleArchiveThought = async (postId: string, archive: boolean) => {
     await ThinkItService.updateThought(postId, { is_archived: archive });
+    if (archive && viewingThoughtId === postId) {
+      setViewingThoughtId(null);
+      setRouteThought(null);
+      setRouteThoughtError(null);
+    }
     await loadAllData();
   };
 
   const handleDeleteThought = async (postId: string) => {
     await ThinkItService.deleteThought(postId);
+    if (viewingThoughtId === postId) {
+      setViewingThoughtId(null);
+      setRouteThought(null);
+      setRouteThoughtError(null);
+    }
     await loadAllData();
   };
 
@@ -640,6 +881,10 @@ export default function App() {
     setPosts((prev) => prev.filter(keep));
     setFollowingPosts((prev) => prev.filter(keep));
     setZeroRolloPosts((prev) => prev.filter(keep));
+    setRouteThought((prev) => (prev && !keep(prev) ? null : prev));
+    if (viewingThoughtId && cachedRouteThought && !keep(cachedRouteThought)) {
+      setViewingThoughtId(null);
+    }
   };
 
   const handleReportThought = (post: ThoughtPost) => {
@@ -731,6 +976,7 @@ export default function App() {
   });
 
   const privatePosts = myThoughts.filter((p) => p.isPrivate && !p.isArchived);
+  const hasRouteOverlay = Boolean(viewingProfile || pendingProfileHandle || viewingThoughtId);
 
   return (
     <div className="min-h-screen w-full overflow-x-clip bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 selection:bg-indigo-500 selection:text-white transition-colors duration-200">
@@ -763,7 +1009,7 @@ export default function App() {
           onOpenLegal={(doc) => setLegalDoc(doc)}
         />
 
-        <main className={`col-span-1 md:col-span-9 ${activeTab === 'inbox' && !viewingProfile ? 'md:h-screen md:overflow-hidden' : 'lg:col-span-6 border-r border-slate-200/80 dark:border-slate-800 min-h-screen pb-24 md:pb-12'} min-w-0 bg-white dark:bg-slate-900 transition-colors duration-200`}>
+        <main className={`col-span-1 md:col-span-9 ${activeTab === 'inbox' && !hasRouteOverlay ? 'md:h-screen md:overflow-hidden' : 'lg:col-span-6 border-r border-slate-200/80 dark:border-slate-800 min-h-screen pb-24 md:pb-12'} min-w-0 bg-white dark:bg-slate-900 transition-colors duration-200`}>
           <div className="md:hidden sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 px-4 py-2.5 flex items-center justify-between gap-3">
             <div onClick={() => { setViewingProfile(null); setActiveTab('feed'); }} className="cursor-pointer">
               <Logo size="sm" showSlogan={false} />
@@ -848,7 +1094,67 @@ export default function App() {
             </div>
           )}
 
-          {viewingProfile ? (
+          <LazyBoundary
+            variant="page"
+            resetKey={`${viewingThoughtId ?? ''}|${viewingProfile?.id ?? pendingProfileHandle ?? ''}|${activeTab}`}
+          >
+          {viewingThoughtId ? (
+            <ThoughtDetailView
+              post={cachedRouteThought}
+              isLoading={routeThoughtLoading && !cachedRouteThought}
+              error={routeThoughtError}
+              onBack={() => setViewingProfile(null)}
+              onRetry={() => setRouteThoughtRetry((n) => n + 1)}
+              onSpark={handleSpark}
+              onBounce={handleBounce}
+              onAddNeuron={handleAddNeuron}
+              onOpenProfile={(u) => setViewingProfile(u)}
+              onShareThought={(p) => setSharePost(p)}
+              onEditThought={handleEditThought}
+              onArchiveThought={handleArchiveThought}
+              onDeleteThought={handleDeleteThought}
+              onSparkNeuron={handleSparkNeuron}
+              onEditNeuron={handleEditNeuron}
+              onDeleteNeuron={handleDeleteNeuron}
+              onReportThought={handleReportThought}
+              onMuteUser={handleMuteUser}
+              onBlockUser={handleBlockUser}
+            />
+          ) : pendingProfileHandle && !viewingProfile ? (
+            <div className="px-3.5 py-6 sm:p-6 md:p-8 max-w-2xl mx-auto space-y-4">
+              <button
+                type="button"
+                onClick={() => setViewingProfile(null)}
+                className="inline-flex items-center gap-2 min-h-[44px] px-3 rounded-xl text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>{lang === 'en' ? 'Back' : 'Volver'}</span>
+              </button>
+              {profileRouteError ? (
+                <div
+                  role="alert"
+                  className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center space-y-3"
+                >
+                  <p className="font-heading font-black text-base text-slate-900 dark:text-white">
+                    {lang === 'en' ? 'Profile not available' : 'Perfil no disponible'}
+                  </p>
+                  <p className="text-sm text-slate-500 dark:text-slate-400">{profileRouteError}</p>
+                  <button
+                    type="button"
+                    onClick={() => setProfileRouteRetry((n) => n + 1)}
+                    className="min-h-[44px] px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition cursor-pointer"
+                  >
+                    {lang === 'en' ? 'Try again' : 'Reintentar'}
+                  </button>
+                </div>
+              ) : (
+                <div role="status" aria-label={lang === 'en' ? 'Loading profile' : 'Cargando perfil'} className="space-y-4">
+                  <div className="h-36 rounded-3xl bg-slate-100 dark:bg-slate-800/70 motion-safe:animate-pulse" />
+                  <div className="h-24 rounded-3xl bg-slate-100 dark:bg-slate-800/70 motion-safe:animate-pulse" />
+                </div>
+              )}
+            </div>
+          ) : viewingProfile ? (
             <ProfileView
               user={viewingProfile}
               currentUser={currentUser}
@@ -1283,6 +1589,7 @@ export default function App() {
                       onBounce={handleBounce}
                       onAddNeuron={handleAddNeuron}
                       onOpenProfile={(u) => setViewingProfile(u)}
+                      onOpenThought={openThought}
                       onShareThought={(p) => setSharePost(p)}
                       onEditThought={handleEditThought}
                       onArchiveThought={handleArchiveThought}
@@ -1322,9 +1629,10 @@ export default function App() {
               </div>
             </div>
           )}
+          </LazyBoundary>
         </main>
 
-        {!(activeTab === 'inbox' && !viewingProfile) && (
+        {!(activeTab === 'inbox' && !hasRouteOverlay) && (
           <RightSidebar
             suggestedThinkers={thinkers}
             trends={trends}
@@ -1360,22 +1668,32 @@ export default function App() {
         }}
       />
 
-      <OnboardingTourModal
+      <LazyBoundary
+        variant="modal"
+        onDismiss={() => {
+          setIsTourOpen(false);
+          setIsInviteModalOpen(false);
+          setIsAuthModalOpen(false);
+          setPendingResetToken(null);
+          setSharePost(null);
+          setReportTarget(null);
+          setLegalDoc(null);
+        }}
+      >
+        {isTourOpen && <OnboardingTourModal
         isOpen={isTourOpen}
         onClose={handleCloseTour}
         onNavigateTab={(tab) => {
           setViewingProfile(null);
           setActiveTab(tab);
         }}
-      />
-
-      <InviteModal
+      />}
+        {isInviteModalOpen && <InviteModal
         isOpen={isInviteModalOpen}
         onClose={() => setIsInviteModalOpen(false)}
         currentUser={currentUser}
-      />
-
-      <AuthModal
+      />}
+        {isAuthModalOpen && <AuthModal
         isOpen={isAuthModalOpen}
         onClose={() => {
           setIsAuthModalOpen(false);
@@ -1395,18 +1713,16 @@ export default function App() {
         resetToken={pendingResetToken}
         onClearResetToken={() => setPendingResetToken(null)}
         emailEnabled={emailEnabled}
-      />
-
-      <ShareModal
+      />}
+        {sharePost && <ShareModal
         post={sharePost}
         thinkers={thinkers}
         currentUser={currentUser}
         onClose={() => setSharePost(null)}
         onRequireAuth={() => setIsAuthModalOpen(true)}
         onSentToInbox={refreshUnread}
-      />
-
-      <SafetyReportModal
+      />}
+        {reportTarget && <SafetyReportModal
         target={reportTarget}
         onClose={() => setReportTarget(null)}
         onSubmitted={() =>
@@ -1417,9 +1733,8 @@ export default function App() {
               : 'Reporte enviado. Gracias por ayudar a mantener Think it seguro.',
           })
         }
-      />
-
-      <LegalModal
+      />}
+        {legalDoc && <LegalModal
         doc={legalDoc}
         onChangeDoc={(doc) => setLegalDoc(doc)}
         onClose={() => setLegalDoc(null)}
@@ -1430,7 +1745,8 @@ export default function App() {
           setViewingProfile(null);
           setActiveTab('feedback');
         }}
-      />
+      />}
+      </LazyBoundary>
 
       {safetyNotice && (
         <div

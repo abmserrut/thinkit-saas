@@ -245,6 +245,29 @@ async def list_thinkers(
     return [stats[r.id] for r in rows]
 
 
+@router.get("/users/by-handle/{handle}")
+async def get_user_by_handle(
+    handle: str,
+    current_user: Profile | None = Depends(get_optional_user),
+    db: AsyncSession = Depends(get_db),
+):
+    clean = handle.strip().lstrip("@").lower()
+    if not clean or len(clean) > 60:
+        raise HTTPException(status_code=404, detail="Thinker no encontrado.")
+    rows = (
+        await db.execute(
+            select(Profile)
+            .where(func.lower(Profile.username).in_([clean, f"@{clean}"]))
+            .limit(1)
+        )
+    ).scalars().all()
+    target = rows[0] if rows else None
+    if not target:
+        raise HTTPException(status_code=404, detail="Thinker no encontrado.")
+    viewer_id = current_user.id if current_user else None
+    return await build_profile_with_stats(target, db, viewer_id, include_email=(viewer_id == target.id))
+
+
 @router.get("/users/{user_id}")
 async def get_user_profile(
     user_id: uuid.UUID,
@@ -444,6 +467,36 @@ async def get_bounced_thoughts(current_user: Profile = Depends(get_current_user)
     )
     items = (await db.execute(stmt)).all()
     return await _serialize_thoughts_batch(db, items, current_user)
+
+
+@router.get("/thoughts/{thought_id}")
+async def get_thought_by_id(
+    thought_id: uuid.UUID,
+    current_user: Profile | None = Depends(get_optional_user),
+    db: AsyncSession = Depends(get_db),
+):
+    stmt = (
+        select(Thought, Profile)
+        .join(Profile, Thought.user_id == Profile.id)
+        .where(Thought.id == thought_id, Thought.is_archived == False)
+    )
+    if current_user:
+        hidden_users_subq = select(UserRelation.target_id).where(UserRelation.actor_id == current_user.id)
+        blocked_by_subq = select(UserRelation.actor_id).where(
+            UserRelation.target_id == current_user.id,
+            UserRelation.kind == "block",
+        )
+        stmt = stmt.where(
+            or_(Thought.is_private == False, Thought.user_id == current_user.id),
+            Thought.user_id.notin_(hidden_users_subq),
+            Thought.user_id.notin_(blocked_by_subq),
+        )
+    else:
+        stmt = stmt.where(Thought.is_private == False)
+    items = (await db.execute(stmt.limit(1))).all()
+    if not items:
+        raise HTTPException(status_code=404, detail="Pensamiento no encontrado.")
+    return (await _serialize_thoughts_batch(db, items, current_user))[0]
 
 
 @router.post("/thoughts", status_code=201, dependencies=[Depends(user_rate_limit("thoughts_create", 10, 60))])

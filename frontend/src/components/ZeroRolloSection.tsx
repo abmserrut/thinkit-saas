@@ -6,7 +6,7 @@ import { EmojiPickerButton } from './EmojiPickerButton';
 import { SupportNotice } from './SupportNotice';
 import { useI18n } from '../i18n/I18nContext';
 import { ShieldCheck, Sparkles, Lock, Eye, ArrowRight, RefreshCw } from 'lucide-react';
-import confetti from 'canvas-confetti';
+import { fireConfetti } from '../utils/confetti';
 
 interface Props {
   currentUser: ThinkerUser | null;
@@ -112,7 +112,7 @@ export const ZeroRolloSection: React.FC<Props> = ({
         transformed_output: aiSynthesis,
       });
       setText('');
-      confetti({ particleCount: 40, spread: 50, origin: { y: 0.7 } });
+      fireConfetti({ particleCount: 40, spread: 50, origin: { y: 0.7 } });
     } finally {
       setIsPublishing(false);
     }
