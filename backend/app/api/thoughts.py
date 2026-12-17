@@ -8,10 +8,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.security import get_current_user, get_optional_user
 from app.core.rate_limit import user_rate_limit
-from app.models.models import Thought, Profile, IdeaDataset, DailyReflection, Spark, Bounce, Neuron, Follow, UserRelation
+from app.models.models import Thought, Profile, IdeaDataset, DailyReflection, Spark, Bounce, Neuron, Follow, UserRelation, MediaAsset, utcnow
 from app.schemas.schemas import ThoughtCreate, ThoughtUpdate, SynthesizeRequest, DailyReflectionCreate
 from app.services.vector_service import calcular_embedding_async, seleccionar_idea_lite
 from app.services.llm_service import synthesize_with_ollama
+from app.services.storage_service import get_storage_adapter
 from app.api.auth import serialize_profile, build_profile_with_stats, build_profiles_with_stats_batch
 
 router = APIRouter(prefix="/api", tags=["Thoughts & AI"])
@@ -193,6 +194,9 @@ async def _serialize_thoughts_batch(
                 "aiSynthesizedOutput": t.transformed_output,
                 "outputFormat": t.output_format,
                 "imageUrl": t.image_url,
+                "videoUrl": t.video_url,
+                "videoPosterUrl": t.video_poster_url,
+                "videoDurationSec": t.video_duration_sec,
                 "isZeroRollo": t.is_zero_rollo,
                 "isAnonymous": t.is_anonymous,
                 "isPrivate": t.is_private,
@@ -217,6 +221,20 @@ async def _serialize_thought(
     author_cache: dict[uuid.UUID, dict] | None = None,
 ) -> dict:
     return (await _serialize_thoughts_batch(db, [(t, author)], current_user))[0]
+
+
+async def _delete_remote_media_assets(assets: Sequence[MediaAsset]) -> None:
+    """Best-effort remote cleanup; never blocks the user-facing request."""
+    if not assets:
+        return
+    adapter = get_storage_adapter()
+    keys_by_bucket: dict[str, list[str]] = defaultdict(list)
+    for asset in assets:
+        for key in (asset.object_key, asset.poster_key):
+            if key:
+                keys_by_bucket[asset.bucket].append(key)
+    for bucket, keys in keys_by_bucket.items():
+        await adapter.delete_objects(bucket, keys)
 
 
 @router.get("/dataset")
@@ -501,6 +519,25 @@ async def get_thought_by_id(
 
 @router.post("/thoughts", status_code=201, dependencies=[Depends(user_rate_limit("thoughts_create", 10, 60))])
 async def create_thought(payload: ThoughtCreate, current_user: Profile = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    video_asset: MediaAsset | None = None
+    if payload.video_asset_id is not None:
+        if payload.is_private:
+            raise HTTPException(status_code=400, detail="Los pensamientos con video deben ser públicos.")
+        if payload.image_url and payload.image_url.strip():
+            raise HTTPException(status_code=400, detail="Un pensamiento no puede incluir imagen y video a la vez.")
+        video_asset = (
+            await db.execute(
+                select(MediaAsset).where(
+                    MediaAsset.id == payload.video_asset_id,
+                    MediaAsset.user_id == current_user.id,
+                    MediaAsset.status == "ready",
+                    MediaAsset.thought_id.is_(None),
+                )
+            )
+        ).scalar_one_or_none()
+        if not video_asset:
+            raise HTTPException(status_code=400, detail="El video no está listo o no te pertenece.")
+
     vec = await calcular_embedding_async(payload.original_thought)
     t = Thought(
         user_id=current_user.id,
@@ -512,12 +549,20 @@ async def create_thought(payload: ThoughtCreate, current_user: Profile = Depends
         transformed_output=payload.transformed_output,
         output_format=payload.output_format,
         image_url=payload.image_url,
+        video_url=video_asset.public_url if video_asset else None,
+        video_poster_url=video_asset.poster_url if video_asset else None,
+        video_duration_sec=video_asset.duration_sec if video_asset else None,
         is_zero_rollo=payload.is_zero_rollo,
         is_anonymous=payload.is_anonymous,
         is_private=payload.is_private,
         embedding=vec,
     )
     db.add(t)
+    if video_asset is not None:
+        await db.flush()
+        video_asset.thought_id = t.id
+        video_asset.status = "attached"
+        video_asset.updated_at = utcnow()
     await db.commit()
     await db.refresh(t)
     return {"id": str(t.id), "status": "created"}
@@ -530,6 +575,25 @@ async def update_thought(thought_id: uuid.UUID, payload: ThoughtUpdate, current_
         raise HTTPException(status_code=404, detail="Pensamiento no encontrado.")
     if t.user_id != current_user.id:
         raise HTTPException(status_code=403, detail="Solo el autor puede modificar este pensamiento.")
+
+    linked_video_assets: list[MediaAsset] = []
+    if payload.remove_video and t.video_url:
+        linked_video_assets = list(
+            (await db.execute(select(MediaAsset).where(MediaAsset.thought_id == t.id))).scalars().all()
+        )
+        now = utcnow()
+        for asset in linked_video_assets:
+            asset.status = "deleted"
+            asset.updated_at = now
+        t.video_url = None
+        t.video_poster_url = None
+        t.video_duration_sec = None
+
+    if payload.is_private is True and t.video_url:
+        raise HTTPException(status_code=400, detail="Quita el video antes de hacer privado este pensamiento.")
+    if payload.image_url is not None and payload.image_url.strip() and t.video_url:
+        raise HTTPException(status_code=400, detail="Quita el video antes de adjuntar una imagen.")
+
     if payload.original_thought is not None and payload.original_thought.strip():
         t.original_thought = payload.original_thought.strip()
         t.embedding = await calcular_embedding_async(t.original_thought)
@@ -545,6 +609,7 @@ async def update_thought(thought_id: uuid.UUID, payload: ThoughtUpdate, current_
         t.image_url = payload.image_url.strip() or None
     await db.commit()
     await db.refresh(t)
+    await _delete_remote_media_assets(linked_video_assets)
     return await _serialize_thought(db, t, current_user, current_user)
 
 
@@ -555,8 +620,18 @@ async def delete_thought(thought_id: uuid.UUID, current_user: Profile = Depends(
         raise HTTPException(status_code=404, detail="Pensamiento no encontrado.")
     if t.user_id != current_user.id:
         raise HTTPException(status_code=403, detail="Solo el autor puede eliminar este pensamiento.")
+    linked_video_assets: list[MediaAsset] = []
+    if t.video_url:
+        linked_video_assets = list(
+            (await db.execute(select(MediaAsset).where(MediaAsset.thought_id == t.id))).scalars().all()
+        )
+        now = utcnow()
+        for asset in linked_video_assets:
+            asset.status = "deleted"
+            asset.updated_at = now
     await db.delete(t)
     await db.commit()
+    await _delete_remote_media_assets(linked_video_assets)
 
 
 @router.get("/daily")

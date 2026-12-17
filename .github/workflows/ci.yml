@@ -66,7 +66,7 @@ jobs:
         env:
           PGPASSWORD: thinkit_ci_pw
         run: |
-          for f in database/0[1-9]_*.sql; do
+          for f in database/[0-9][0-9]_*.sql; do
             echo "Applying $f"
             psql -h 127.0.0.1 -U postgres -d thinkit_ci -v ON_ERROR_STOP=1 -f "$f"
           done

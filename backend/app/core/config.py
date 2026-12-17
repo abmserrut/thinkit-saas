@@ -27,6 +27,13 @@ class Settings(BaseSettings):
     SUPABASE_URL: str = ""
     SUPABASE_SERVICE_KEY: str = ""
     SUPABASE_BUCKET: str = "thinkit-uploads"
+    STORAGE_PROVIDER: str = "auto"
+    SUPABASE_VIDEO_BUCKET: str = "thinkit-videos"
+    MAX_VIDEO_SIZE_MB: int = 15
+    MAX_VIDEO_DURATION_SEC: int = 60
+    MAX_VIDEOS_PER_USER: int = 10
+    MAX_VIDEO_USER_QUOTA_MB: int = 100
+    MAX_VIDEO_GLOBAL_QUOTA_MB: int = 850
     DISABLE_DOCS: bool = False
 
     EMAIL_PROVIDER: str = "console"

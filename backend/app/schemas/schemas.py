@@ -113,6 +113,12 @@ class SynthesizeRequest(BaseModel):
     lang: Optional[Literal["es", "en"]] = None
 
 
+class VideoUploadRequest(BaseModel):
+    mime_type: Literal["video/mp4", "video/webm"]
+    size_bytes: int = Field(gt=0)
+    duration_sec: Optional[int] = Field(default=None, ge=1)
+
+
 class ThoughtCreate(BaseModel):
     original_thought: str = Field(min_length=1, max_length=2500)
     mood_tag: str = Field(default="💡 Eureka", max_length=60)
@@ -122,6 +128,7 @@ class ThoughtCreate(BaseModel):
     transformed_output: Optional[str] = Field(default=None, max_length=4000)
     output_format: str = Field(default="insight", max_length=32)
     image_url: Optional[str] = Field(default=None, max_length=2000)
+    video_asset_id: Optional[uuid.UUID] = None
     is_zero_rollo: bool = False
     is_anonymous: bool = False
     is_private: bool = False
@@ -139,6 +146,7 @@ class ThoughtUpdate(BaseModel):
     is_private: Optional[bool] = None
     is_archived: Optional[bool] = None
     image_url: Optional[str] = Field(default=None, max_length=2000)
+    remove_video: Optional[bool] = None
 
     @field_validator("image_url")
     @classmethod
