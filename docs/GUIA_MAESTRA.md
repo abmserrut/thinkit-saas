@@ -43,8 +43,8 @@ Convertir Think it en un SaaS listo para testers reales sin perder lo que ya fun
 
 - **PR #7a:** eliminar N+1 en `_serialize_thoughts_batch` y `build_profiles_with_stats_batch`; arreglar DMs (`/threads` por conversaciones activas + bloqueo, `/{other_id}` más recientes con `before` y batch); `calcular_embedding_async` y `EMBEDDING_MODEL`; `reasoning_format` condicional + `try/except` de Ollama en `llm_service`; `DATABASE_SSL` configurable. (completado, mergeado en 5ab2cef; `GET /api/thoughts?limit=60` en Render: 1.55 s → 0.51–0.71 s con mismo payload 71,773 B; nota: `thoughts.embedding` se almacena si `hf`/`local`, pero aún no se consulta)
 - **PR #7b:** paginación "cargar más" en el feed (`limit`/`offset`) y "cargar mensajes anteriores" en `InboxSection` (`before`). (completado, mergeado en 109b40c; verificado en vivo en Vercel)
-- **PR #8a:** `Dockerfile` non-root con `uv.lock` (dependencias ML locales en extra `local-ai`), cabeceras de seguridad/CSP en `vercel.json` (con `microphone=(self)`), allowlist estricta de URLs/avatares en `schemas.py` + 6 SVGs estáticos en `frontend/public/avatars/`, `DISABLE_DOCS` en `Settings` y alineación de `README.md`/`README.es.md`. (en curso)
-- **PR #8b:** `.github/workflows/ci.yml` con presupuesto `dist < 5 MB` y PostgreSQL (`pgvector`) en CI; `oxlint` + `ruff` + `vitest`; `"strict": true` explícito en `frontend/tsconfig.json`.
+- **PR #8a:** `Dockerfile` non-root con `uv.lock` (dependencias ML locales en extra `local-ai`), cabeceras de seguridad/CSP en `vercel.json` (con `microphone=(self)`), allowlist estricta de URLs/avatares en `schemas.py` + 6 SVGs estáticos en `frontend/public/avatars/`, `DISABLE_DOCS` en `Settings` y alineación de `README.md`/`README.es.md`. (completado, mergeado en ec247cc; cabeceras CSP y avatar estático verificados en Vercel, `/docs` → `404` en Render)
+- **PR #8b:** `.github/workflows/ci.yml` con presupuesto `dist < 5 MB`, PostgreSQL (`pgvector`) y verificación Docker non-root en CI; `oxlint` + `ruff` + `vitest` (10 tests de `thinkItService`); `"strict": true` explícito en `frontend/tsconfig.json`. (en curso)
 
 ### Fase 3 — P1B, UX mobile-first, demo, i18n, routing y a11y
 

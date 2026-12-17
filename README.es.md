@@ -299,10 +299,10 @@ npm install
 npm run dev
 ```
 
-### ✅ Verificación de compilación
+### ✅ Verificación y tests
 ```bash
-cd frontend
-npx tsc --noEmit && npm run build
+cd backend && uv run ruff check app tests && uv run pytest -q
+cd ../frontend && npm run check   # oxlint + tsc --noEmit + vitest + vite build
 ```
 
 </details>

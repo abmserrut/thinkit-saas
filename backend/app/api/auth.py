@@ -256,7 +256,7 @@ async def register(payload: RegisterRequest, db: AsyncSession = Depends(get_db))
         raise HTTPException(
             status_code=400,
             detail="No se pudo completar el registro con esos datos. Verifica tu correo o inicia sesión.",
-        )
+        ) from None
 
     if email_enabled and raw_token:
         link = f"{get_frontend_app_url()}/?verify_token={quote(raw_token, safe='')}"

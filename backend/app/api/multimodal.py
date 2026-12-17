@@ -42,10 +42,10 @@ async def upload_audio(file: UploadFile = File(...), current_user: Profile = Dep
     try:
         text = await run_in_threadpool(transcribir_audio, content)
     except ValueError as err:
-        raise HTTPException(status_code=400, detail=str(err))
-    except Exception:
+        raise HTTPException(status_code=400, detail=str(err)) from err
+    except Exception as err:
         logger.exception("Error procesando audio")
-        raise HTTPException(status_code=500, detail="Error interno al procesar el audio.")
+        raise HTTPException(status_code=500, detail="Error interno al procesar el audio.") from err
     return {"transcription": text}
 
 
@@ -59,10 +59,10 @@ async def upload_image(
     try:
         res = await run_in_threadpool(procesar_y_guardar_imagen, content, run_ocr=ocr)
     except ValueError as err:
-        raise HTTPException(status_code=400, detail=str(err))
-    except Exception:
+        raise HTTPException(status_code=400, detail=str(err)) from err
+    except Exception as err:
         logger.exception("Error procesando imagen")
-        raise HTTPException(status_code=500, detail="Error interno al procesar la imagen.")
+        raise HTTPException(status_code=500, detail="Error interno al procesar la imagen.") from err
     return {
         "image_url": res.get("public_url") or f"{settings.PUBLIC_BASE_URL}/uploads/{res['filename']}",
         "extracted_text": res["extracted_text"],
@@ -74,8 +74,8 @@ async def ocr_existing_image(payload: OcrRequest, current_user: Profile = Depend
     try:
         text = await run_in_threadpool(extraer_texto_de_archivo, payload.image_url)
     except ValueError as err:
-        raise HTTPException(status_code=400, detail=str(err))
-    except Exception:
+        raise HTTPException(status_code=400, detail=str(err)) from err
+    except Exception as err:
         logger.exception("Error ejecutando OCR")
-        raise HTTPException(status_code=500, detail="Error interno al leer la imagen.")
+        raise HTTPException(status_code=500, detail="Error interno al leer la imagen.") from err
     return {"extracted_text": text}

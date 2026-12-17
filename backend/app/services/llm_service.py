@@ -124,9 +124,9 @@ async def synthesize_with_ollama(
                     )
                 res.raise_for_status()
         except httpx.HTTPStatusError as exc:
-            raise HTTPException(status_code=502, detail=f"Error del proveedor IA ({exc.response.status_code}).")
-        except httpx.RequestError:
-            raise HTTPException(status_code=504, detail="Tiempo de espera agotado al conectar con la IA.")
+            raise HTTPException(status_code=502, detail=f"Error del proveedor IA ({exc.response.status_code}).") from exc
+        except httpx.RequestError as exc:
+            raise HTTPException(status_code=504, detail="Tiempo de espera agotado al conectar con la IA.") from exc
         content = res.json()["choices"][0]["message"].get("content") or ""
         return re.sub(r"<think>.*?</think>\s*", "", content, flags=re.DOTALL).strip()
 
@@ -152,9 +152,9 @@ async def synthesize_with_ollama(
             )
             res.raise_for_status()
     except httpx.HTTPStatusError as exc:
-        raise HTTPException(status_code=502, detail=f"Error del proveedor IA local ({exc.response.status_code}).")
-    except httpx.RequestError:
-        raise HTTPException(status_code=504, detail="No se pudo conectar con Ollama.")
+        raise HTTPException(status_code=502, detail=f"Error del proveedor IA local ({exc.response.status_code}).") from exc
+    except httpx.RequestError as exc:
+        raise HTTPException(status_code=504, detail="No se pudo conectar con Ollama.") from exc
     return (res.json().get("message", {}).get("content") or "").strip()
 
 

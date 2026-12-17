@@ -126,7 +126,7 @@ def _decode_safe_image(image_bytes: bytes) -> Image.Image:
         img = ImageOps.exif_transpose(img).convert("RGB")
         return img
     except (UnidentifiedImageError, Image.DecompressionBombError, ValueError, Exception):
-        raise ValueError("Archivo inválido: solo se aceptan imágenes PNG, JPG, JPEG o WEBP válidas.")
+        raise ValueError("Archivo inválido: solo se aceptan imágenes PNG, JPG, JPEG o WEBP válidas.") from None
 
 
 def procesar_y_guardar_imagen(image_bytes: bytes, max_bytes: int = MAX_IMAGE_BYTES, run_ocr: bool = False) -> dict:
