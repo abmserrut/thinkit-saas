@@ -283,15 +283,15 @@ export const DailyThinkSection: React.FC<Props> = ({
 
   return (
     <div className="px-2.5 py-3.5 sm:p-6 md:p-8 max-w-2xl mx-auto space-y-5 md:space-y-6">
-      <div className="bg-gradient-to-br from-indigo-50 via-white to-slate-50 dark:from-indigo-900 dark:via-slate-900 dark:to-indigo-950 text-slate-900 dark:text-white border border-indigo-200/70 dark:border-transparent rounded-3xl p-5 sm:p-6 md:p-8 shadow-sm dark:shadow-xl relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-300/20 dark:bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="bg-gradient-to-br from-indigo-200/75 via-indigo-50 to-slate-200/70 dark:from-indigo-900 dark:via-slate-900 dark:to-indigo-950 text-slate-900 dark:text-white border border-indigo-300/80 dark:border-transparent rounded-3xl p-5 sm:p-6 md:p-8 shadow-[0_1px_2px_rgba(15,23,42,0.06),0_4px_12px_rgba(15,23,42,0.04)] dark:shadow-xl relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-400/25 dark:bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
         <div className="relative z-10 space-y-2">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-indigo-100/90 text-indigo-800 border border-indigo-200/90 dark:bg-indigo-500/30 dark:text-indigo-200 dark:border-indigo-400/20">
-            <Lock className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-300" />
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-indigo-700 text-white border border-indigo-700 dark:bg-indigo-500/30 dark:text-indigo-200 dark:border-indigo-400/20">
+            <Lock className="w-3.5 h-3.5 text-indigo-100 dark:text-indigo-300" />
             <span>{t.daily.badge}</span>
           </div>
           <h2 className="text-2xl font-black font-heading tracking-tight">{t.daily.title}</h2>
-          <p className="text-[14px] md:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-lg">{t.daily.subtitle}</p>
+          <p className="text-[14px] md:text-sm text-slate-700 dark:text-slate-300 leading-relaxed max-w-lg">{t.daily.subtitle}</p>
         </div>
       </div>
 

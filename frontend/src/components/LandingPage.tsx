@@ -57,7 +57,7 @@ export function LandingPage({
   };
 
   return (
-    <div className="relative overflow-x-clip min-h-screen w-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+    <div className="relative overflow-x-clip min-h-screen w-full bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute -top-24 -left-24 w-[26rem] h-[26rem] rounded-full bg-indigo-400/20 dark:bg-indigo-500/18 blur-3xl" />
         <div className="absolute -top-24 -right-24 w-[24rem] h-[24rem] rounded-full bg-emerald-300/20 dark:bg-emerald-500/14 blur-3xl" />
@@ -104,7 +104,7 @@ export function LandingPage({
             <button
               type="button"
               onClick={onOpenRegister}
-              className={`min-h-[44px] inline-flex items-center justify-center px-3 rounded-xl bg-gradient-to-r from-indigo-600 via-indigo-600 to-emerald-500 hover:brightness-110 text-white text-xs sm:text-sm font-extrabold shadow-md shadow-indigo-600/25 motion-safe:transition-all motion-safe:duration-200 motion-safe:hover:-translate-y-px whitespace-nowrap cursor-pointer ${focusRing}`}
+              className={`min-h-[44px] inline-flex items-center justify-center px-3 rounded-xl bg-gradient-to-r from-indigo-600 via-indigo-600 to-emerald-700 dark:to-emerald-500 hover:brightness-110 text-white text-xs sm:text-sm font-extrabold shadow-md shadow-indigo-600/25 motion-safe:transition-all motion-safe:duration-200 motion-safe:hover:-translate-y-px whitespace-nowrap cursor-pointer ${focusRing}`}
             >
               {copy.header.getStarted}
             </button>
@@ -114,7 +114,7 @@ export function LandingPage({
 
       <main className="relative z-10">
         <section className="bg-gradient-to-b from-indigo-50/45 via-transparent to-transparent dark:from-indigo-950/20 dark:via-transparent dark:to-transparent">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-12 sm:pt-20 pb-14 sm:pb-24 grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-12 items-center">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 sm:pt-16 pb-10 sm:pb-16 grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-12 items-center">
             <motion.div
               className="min-w-0 space-y-5 sm:space-y-6"
               initial={{ opacity: 0, y: 12 }}
@@ -135,7 +135,7 @@ export function LandingPage({
                 <button
                   type="button"
                   onClick={onOpenRegister}
-                  className={`min-h-[48px] inline-flex items-center justify-center gap-2 px-5 rounded-2xl bg-gradient-to-r from-indigo-600 via-indigo-600 to-emerald-500 hover:brightness-110 text-white text-sm font-extrabold shadow-lg shadow-indigo-600/25 motion-safe:transition-all motion-safe:duration-200 motion-safe:hover:-translate-y-0.5 cursor-pointer ${focusRing}`}
+                  className={`min-h-[48px] inline-flex items-center justify-center gap-2 px-5 rounded-2xl bg-gradient-to-r from-indigo-600 via-indigo-600 to-emerald-700 dark:to-emerald-500 hover:brightness-110 text-white text-sm font-extrabold shadow-lg shadow-indigo-600/25 motion-safe:transition-all motion-safe:duration-200 motion-safe:hover:-translate-y-0.5 cursor-pointer ${focusRing}`}
                 >
                   <span>{copy.hero.primaryCta}</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -179,7 +179,7 @@ export function LandingPage({
           </div>
         </section>
 
-        <section aria-labelledby="landing-demo-title" className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
+        <section aria-labelledby="landing-demo-title" className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
           <div className="max-w-2xl space-y-2 mb-6">
             <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
               {copy.demo.eyebrow}
@@ -261,7 +261,7 @@ export function LandingPage({
 
         <section
           aria-labelledby="landing-features-title"
-          className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24"
+          className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16"
         >
           <div className="max-w-2xl space-y-2 mb-6 sm:mb-8">
             <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
@@ -290,7 +290,7 @@ export function LandingPage({
                   viewport={{ once: true, amount: 'some' }}
                   transition={{ duration: 0.45, ease: 'easeOut', delay: index * 0.05 }}
                 >
-                  <article className="h-full rounded-3xl overflow-hidden thinkit-gradient-border thinkit-gradient-border-hover bg-gradient-to-br from-white via-white to-indigo-50/35 dark:from-slate-900/95 dark:via-slate-900/95 dark:to-slate-900/95 p-6 sm:p-7 shadow-md shadow-slate-900/5 dark:shadow-black/35 motion-safe:transition-[transform,box-shadow] motion-safe:duration-200 motion-safe:hover:-translate-y-1">
+                  <article className="h-full rounded-3xl overflow-hidden thinkit-gradient-border thinkit-gradient-border-hover bg-gradient-to-br from-white via-white to-white dark:from-slate-900/95 dark:via-slate-900/95 dark:to-slate-900/95 p-6 sm:p-7 shadow-[0_1px_3px_rgba(15,23,42,0.07),0_10px_24px_rgba(15,23,42,0.06)] dark:shadow-md dark:shadow-black/35 motion-safe:transition-[transform,box-shadow] motion-safe:duration-200 motion-safe:hover:-translate-y-1">
                     <div
                       className={`w-11 h-11 rounded-2xl thinkit-gradient-border bg-indigo-50/90 dark:bg-slate-950/80 flex items-center justify-center mb-4 ${
                         isEven ? 'text-indigo-600 dark:text-indigo-300' : 'text-emerald-600 dark:text-emerald-300'
@@ -311,9 +311,9 @@ export function LandingPage({
           </div>
         </section>
 
-        <section aria-labelledby="landing-preview-title" className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
+        <section aria-labelledby="landing-preview-title" className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
           <motion.div
-            className="rounded-3xl overflow-hidden thinkit-gradient-border-strong bg-gradient-to-br from-white via-indigo-50/35 to-emerald-50/30 dark:from-slate-900/95 dark:via-slate-900/95 dark:to-slate-900/95 p-6 sm:p-9 lg:p-10 shadow-xl shadow-slate-900/5 dark:shadow-black/40 grid grid-cols-1 lg:grid-cols-2 gap-8 items-center"
+            className="rounded-3xl overflow-hidden thinkit-gradient-border-strong bg-gradient-to-br from-white via-white to-indigo-50/35 dark:from-slate-900/95 dark:via-slate-900/95 dark:to-slate-900/95 p-6 sm:p-9 lg:p-10 shadow-xl shadow-slate-900/10 dark:shadow-black/40 grid grid-cols-1 lg:grid-cols-2 gap-8 items-center"
             initial={{ opacity: 0, y: 14 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 'some' }}
@@ -335,7 +335,7 @@ export function LandingPage({
               <button
                 type="button"
                 onClick={onOpenDemos}
-                className={`min-h-[44px] inline-flex items-center justify-center gap-2 px-4 rounded-xl bg-gradient-to-r from-indigo-600 via-indigo-600 to-emerald-500 hover:brightness-110 text-white text-xs font-extrabold shadow-md shadow-indigo-600/25 motion-safe:transition-all motion-safe:duration-200 motion-safe:hover:-translate-y-0.5 cursor-pointer ${focusRing}`}
+                className={`min-h-[44px] inline-flex items-center justify-center gap-2 px-4 rounded-xl bg-gradient-to-r from-indigo-600 via-indigo-600 to-emerald-700 dark:to-emerald-500 hover:brightness-110 text-white text-xs font-extrabold shadow-md shadow-indigo-600/25 motion-safe:transition-all motion-safe:duration-200 motion-safe:hover:-translate-y-0.5 cursor-pointer ${focusRing}`}
               >
                 <span>{copy.preview.cta}</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -357,11 +357,11 @@ export function LandingPage({
         </section>
       </main>
 
-      <footer className="relative z-10 border-t border-slate-200/80 dark:border-slate-800 bg-white/70 dark:bg-slate-950">
+      <footer className="relative z-10 border-t border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-950">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-2 max-w-sm">
             <Logo size="sm" showSlogan={false} />
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
               {copy.footer.tagline}
             </p>
           </div>

@@ -170,7 +170,7 @@ export const FeedbackSection: React.FC<Props> = ({
         </p>
       </div>
 
-      <section className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 shadow-xs space-y-4">
+      <section className="rounded-3xl border border-slate-300/75 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.06),0_4px_12px_rgba(15,23,42,0.04)] dark:shadow-xs space-y-4">
         <h3 className="text-sm font-black font-heading text-slate-900 dark:text-white">
           {isEn ? 'Send a message' : 'Enviar un mensaje'}
         </h3>
@@ -279,7 +279,7 @@ export const FeedbackSection: React.FC<Props> = ({
                 autoComplete="email"
                 value={contactEmail}
                 onChange={(e) => setContactEmail(e.target.value)}
-                placeholder="tu@correo.com"
+                placeholder={isEn ? 'you@example.com' : 'tu@correo.com'}
                 className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
               />
               <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
@@ -308,7 +308,7 @@ export const FeedbackSection: React.FC<Props> = ({
         )}
       </section>
 
-      <section className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 shadow-xs space-y-4">
+      <section className="rounded-3xl border border-slate-300/75 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.06),0_4px_12px_rgba(15,23,42,0.04)] dark:shadow-xs space-y-4">
         <h3 className="text-sm font-black font-heading text-slate-900 dark:text-white">
           {isEn ? 'Blocked & muted accounts' : 'Cuentas bloqueadas y silenciadas'}
         </h3>
@@ -323,7 +323,7 @@ export const FeedbackSection: React.FC<Props> = ({
             <button
               type="button"
               onClick={onOpenAuthModal}
-              className="min-h-[44px] px-4 rounded-xl bg-slate-900 dark:bg-indigo-600 text-white text-xs font-bold inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+              className="min-h-[44px] px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-600 text-white text-xs font-bold inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer"
             >
               <LogIn className="w-3.5 h-3.5" />
               <span>{isEn ? 'Sign in' : 'Iniciar sesión'}</span>

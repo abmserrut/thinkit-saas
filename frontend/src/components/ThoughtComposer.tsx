@@ -360,7 +360,7 @@ export const ThoughtComposer: React.FC<Props> = ({
   };
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-3xl thinkit-gradient-border shadow-sm dark:shadow-lg dark:shadow-black/20 transition-colors">
+    <div className="bg-white dark:bg-slate-900 rounded-3xl thinkit-gradient-border shadow-[0_1px_2px_rgba(15,23,42,0.06),0_6px_16px_rgba(15,23,42,0.05)] dark:shadow-lg dark:shadow-black/20 transition-colors">
       <form onSubmit={handlePublish} className="p-3.5 sm:p-5 space-y-3.5">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -681,19 +681,19 @@ export const ThoughtComposer: React.FC<Props> = ({
         )}
 
         {synthesizedResult && (
-          <div className="bg-gradient-to-br from-indigo-50/90 via-slate-50 to-emerald-50/70 dark:from-slate-950 dark:via-slate-950 dark:to-slate-950 text-slate-800 dark:text-slate-100 p-3.5 rounded-2xl space-y-2 border border-indigo-200/70 dark:border-slate-800">
+          <div className="bg-gradient-to-br from-indigo-100/80 via-indigo-50/65 to-emerald-100/70 dark:from-slate-950 dark:via-slate-950 dark:to-slate-950 text-slate-900 dark:text-slate-100 p-3.5 rounded-2xl space-y-2 border border-indigo-300/75 dark:border-slate-800">
             <div className="flex items-center justify-between text-xs">
               <span className="font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5 uppercase tracking-wider text-[11px]">
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>{t.composer.aiResultTitle}</span>
               </span>
-              <span className="text-[10px] text-slate-500 dark:text-slate-400">{t.composer.aiEditableHint}</span>
+              <span className="text-[10px] text-slate-600 dark:text-slate-400">{t.composer.aiEditableHint}</span>
             </div>
             <textarea
               rows={4}
               value={synthesizedResult}
               onChange={(e) => setSynthesizedResult(e.target.value)}
-              className="w-full bg-white/90 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl p-3 text-base md:text-xs text-slate-800 dark:text-slate-100 leading-relaxed focus:outline-none focus:ring-1 focus:ring-indigo-400 dark:focus:ring-emerald-400 resize-none"
+              className="w-full bg-white dark:bg-slate-800/80 border border-slate-300/80 dark:border-slate-700 rounded-xl p-3 text-base md:text-xs text-slate-800 dark:text-slate-100 leading-relaxed focus:outline-none focus:ring-1 focus:ring-indigo-400 dark:focus:ring-emerald-400 resize-none"
             />
           </div>
         )}
@@ -893,7 +893,7 @@ export const ThoughtComposer: React.FC<Props> = ({
           <button
             type="submit"
             disabled={!thoughtText.trim() || isPublishing || videoBusy}
-            className="px-4 sm:px-5 py-2 bg-gradient-to-r from-indigo-600 to-emerald-500 hover:opacity-95 text-white font-extrabold text-[13.5px] sm:text-sm rounded-2xl shadow-md shadow-indigo-600/20 transition flex items-center gap-1.5 disabled:opacity-40 cursor-pointer shrink-0"
+            className="px-4 sm:px-5 py-2 bg-gradient-to-r from-indigo-600 to-emerald-700 dark:to-emerald-500 hover:opacity-95 text-white font-extrabold text-[13.5px] sm:text-sm rounded-2xl shadow-md shadow-indigo-600/20 transition flex items-center gap-1.5 disabled:opacity-55 cursor-pointer shrink-0"
           >
             <span>{isPublishing ? t.composer.publishingBtn : t.composer.publishBtn}</span>
             <ArrowRight className="w-4 h-4" />
