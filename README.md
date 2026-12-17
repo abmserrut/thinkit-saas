@@ -62,16 +62,16 @@ Access **[thinkit-saas.vercel.app](https://thinkit-saas.vercel.app/)** or instal
 ## <a id="architecture"></a>System Architecture & Engineering Rigor
 
 - **3-Layer Decoupled Deployment:** React 19 + TypeScript PWA (`Vercel`) -> Async FastAPI (`Render`) -> PostgreSQL 16 + `pgvector` + Storage (`Supabase`).
-- **Dual Cloud / Local AI Parity:** Unified `THINKIT_AI_PROVIDER` routing between **Groq** cloud inference and **QLoRA fine-tuned Qwen 2.5 7B** (`q4_k_m.gguf`) running on **Ollama**.
-- **Database & Security Isolation:** PgBouncer-compatible async pooling (`statement_cache_size=0`), JWT + `bcrypt`, server-enforced `is_demo` restrictions, and sliding-window rate limiting.
-- **Verification & Agentic Ops:** Validated via `pytest`, `tsc --noEmit`, `oxlint`, `ruff`, and documented in `.skills/thinkit-lifecycle/SKILL.md`.
+- **Dual Cloud / Local AI Parity:** Unified `AI_PROVIDER` routing between **Groq** cloud inference and **QLoRA fine-tuned Qwen 2.5 7B** (`q4_k_m.gguf`) running on **Ollama**. *(Note: `pgvector` embeddings power semantic search over `idea_dataset` when `EMBEDDING_PROVIDER` is `hf` or `local`, with lexical `lite` fallback; `thoughts.embedding` is stored when enabled and is not yet queried.)*
+- **Database & Security Isolation:** PgBouncer-compatible async pooling (`statement_cache_size=0`), JWT + **Argon2id** (`pwdlib`, transparent legacy `bcrypt` upgrade), Supabase RLS migrations (`database/01..09`), server-enforced `is_demo` restrictions, sliding-window rate limiting, allowlisted media URLs, and CSP/security headers on Vercel.
+- **Verification & Agentic Ops:** Validated via `pytest` and `tsc --noEmit` (automated CI with `oxlint`, `ruff`, and `vitest` tracked in `docs/GUIA_MAESTRA.md`).
 <p align="center"><img src=".github/assets/divider-thinkit.svg" width="100%" height="4" alt="Divider" /></p>
 
 ## Local Development
 
 Backend (`FastAPI` + `uv`):
 
-    cd backend && cp .env.example .env && uv sync
+    cd backend && cp .env.example .env && uv sync  # add --extra local-ai for local Whisper & embeddings
     uv run uvicorn app.main:app --reload --port 8000
 
 Frontend (`Vite` + `React 19`):

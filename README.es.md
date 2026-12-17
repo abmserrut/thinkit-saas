@@ -172,7 +172,7 @@ En el corazón de la app vive el ciclo de 5 pasos con los estados de ánimo, emo
 | :--- | :--- |
 | **FastAPI + `uv`** | API REST asíncrona con validación Pydantic y Rate Limiting |
 | **SQLAlchemy Async + `asyncpg`** | Acceso a PostgreSQL/pgvector y consultas de red/feed |
-| **JWT + `bcrypt`** | Autenticación segura, privacidad de perfiles y borrado en cascada |
+| **JWT + Argon2id (`pwdlib`)** | Autenticación segura (actualización transparente desde `bcrypt` legado), RLS en Supabase y borrado en cascada |
 | **Whisper + Pillow + Tesseract** | Transcripción de voz, validación de imágenes y extracción OCR |
 
 </details>
@@ -187,7 +187,7 @@ En el corazón de la app vive el ciclo de 5 pasos con los estados de ánimo, emo
 | Tecnología | Uso en Think it |
 | :--- | :--- |
 | **PostgreSQL + `pgvector` (Supabase)** | Almacenamiento relacional e índices HNSW por similitud coseno |
-| **Sentence Transformers (384d)** | Embeddings semánticos para cruces y búsqueda en el Banco Think it |
+| **Sentence Transformers (384d)** | Embeddings semánticos en `idea_dataset` con `EMBEDDING_PROVIDER=local`/`hf` (en `lite` usa coincidencia léxica; `thoughts.embedding` se guarda pero aún no se consulta) |
 | **Qwen 2.5 7B + Unsloth (QLoRA)** | Entrenamiento fino de los 5 formatos de síntesis de Think it |
 | **Ollama (`Modelfile`)** | Inferencia optimizada del modelo cuantizado (`q4_k_m`) |
 
@@ -261,7 +261,7 @@ thinkit-saas/
 ├── .github/assets/   # 🎨 Logo, botones CTA, pills de stack/menú, divisores y avatars
 ├── ai_pipeline/      # 🧬 Notebook QLoRA (Unsloth) y Modelfile de Ollama
 ├── backend/          # ⚙️ API FastAPI (api, core, data, models, schemas, services)
-├── database/         # 🗄️ 01_schema.sql y 02_seed_dataset.sql (48 chispas)
+├── database/         # 🗄️ 01_schema.sql .. 09_auth_tokens_and_verification.sql (esquema, seed, RLS y tokens)
 ├── frontend/         # 🎨 SPA React 19 + TypeScript + Tailwind v4 + PWA
 └── LICENSE           # 📄 Licencia MIT
 ```
@@ -288,7 +288,7 @@ thinkit-saas/
 ```bash
 cd backend
 cp .env.example .env   # Configurar DATABASE_URL, JWT_SECRET y OLLAMA_URL
-uv sync
+uv sync                # o `uv sync --extra local-ai` para Whisper y embeddings locales
 uv run uvicorn app.main:app --reload --port 8000
 ```
 

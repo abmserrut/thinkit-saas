@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     SUPABASE_URL: str = ""
     SUPABASE_SERVICE_KEY: str = ""
     SUPABASE_BUCKET: str = "thinkit-uploads"
+    DISABLE_DOCS: bool = False
 
     EMAIL_PROVIDER: str = "console"
     EMAIL_FROM: str = ""
