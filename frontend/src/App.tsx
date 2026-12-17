@@ -34,6 +34,7 @@ const FeedbackSection = lazy(() =>
   import('./components/FeedbackSection').then((m) => ({ default: m.FeedbackSection })),
 );
 const LegalModal = lazy(() => import('./components/LegalModal').then((m) => ({ default: m.LegalModal })));
+const LandingPage = lazy(() => import('./components/LandingPage').then((m) => ({ default: m.LandingPage })));
 const SafetyReportModal = lazy(() =>
   import('./components/SafetyReportModal').then((m) => ({ default: m.SafetyReportModal })),
 );
@@ -103,6 +104,9 @@ export default function App() {
     initialRoute,
     activeTab,
     setActiveTab,
+    isLanding,
+    enterLanding,
+    exitLanding,
     viewingProfile,
     setViewingProfile,
     pendingProfileHandle,
@@ -140,6 +144,14 @@ export default function App() {
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
   const { lang, toggleLang, t } = useI18n();
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState<'login' | 'register'>('login');
+  const [hasStoredToken] = useState<boolean>(() => Boolean(ThinkItService.getToken()));
+  const [authResolved, setAuthResolved] = useState<boolean>(
+    () => !(initialRoute.kind === 'landing' && Boolean(ThinkItService.getToken())),
+  );
+  const hasLoadedAppDataRef = useRef(false);
+  const hasLoadedCapabilitiesRef = useRef(false);
+  const hasLoadedMediaCapabilitiesRef = useRef(false);
   const [sharePost, setSharePost] = useState<ThoughtPost | null>(null);
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   const [safetyNotice, setSafetyNotice] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
@@ -153,6 +165,7 @@ export default function App() {
   const [showAppleInstallHint, setShowAppleInstallHint] = useState<boolean>(false);
 
   useEffect(() => {
+    if (isLanding || !authResolved) return;
     if (initialRoute.kind !== 'tab' || initialRoute.tab !== 'feed') return;
     try {
       const seen = localStorage.getItem('thinkit_mvp_tour_seen_v1');
@@ -163,7 +176,7 @@ export default function App() {
     } catch {
       // ignore storage errors
     }
-  }, [initialRoute]);
+  }, [initialRoute, isLanding, authResolved]);
 
   const handleCloseTour = () => {
     setIsTourOpen(false);
@@ -267,6 +280,7 @@ export default function App() {
         ThinkItService.getThoughts(true, { limit: FEED_PAGE_SIZE, offset: 0 }),
       ]);
       if (epoch !== loadEpochRef.current) return;
+      setAuthResolved(true);
 
       if (dsRes.status === 'fulfilled') setDatasetItems(dsRes.value);
       if (trRes.status === 'fulfilled') setTrends(trRes.value);
@@ -327,8 +341,27 @@ export default function App() {
   };
 
   useEffect(() => {
-    loadAllData();
+    if (!isLanding || hasStoredToken) {
+      hasLoadedAppDataRef.current = true;
+      void loadAllData();
+    }
+    // Mount-only bootstrap: later landing-to-app transitions are handled below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (!isLanding && !hasLoadedAppDataRef.current) {
+      hasLoadedAppDataRef.current = true;
+      void loadAllData();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLanding]);
+
+  useEffect(() => {
+    if (isLanding && currentUser) {
+      exitLanding({ replace: true, tab: 'feed' });
+    }
+  }, [isLanding, currentUser, exitLanding]);
 
   useEffect(() => {
     if (!isLoadingThoughts) {
@@ -349,6 +382,7 @@ export default function App() {
       setLoadingMoreFeed({ regular: false, following: false, zero: false });
       resetFollowingPagination();
       setUnreadCount(0);
+      setAuthResolved(true);
       setViewingProfile(null);
       setActiveTab((prev) => (prev === 'profile' ? 'feed' : prev));
       setIsAuthModalOpen(true);
@@ -364,12 +398,18 @@ export default function App() {
     setMyThoughts([]);
     setFollowingPosts([]);
     setUnreadCount(0);
+    setAuthResolved(true);
     if (activeTab === 'profile') setActiveTab('feed');
     if (viewingThoughtId) {
       setRouteThought(null);
       retryRouteThought();
     }
-    loadAllData();
+    if (!viewingThoughtId && activeTab !== 'demos') {
+      hasLoadedAppDataRef.current = false;
+      enterLanding({ replace: true });
+    } else {
+      void loadAllData();
+    }
   };
 
   const updateAllLists = (updater: (list: ThoughtPost[]) => ThoughtPost[]) => {
@@ -615,15 +655,26 @@ export default function App() {
   }, [safetyNotice]);
 
   useEffect(() => {
-    if (handledAuthLinkRef.current) return;
-    handledAuthLinkRef.current = true;
-
+    if (isLanding && !isAuthModalOpen && !pendingResetToken) return;
+    if (hasLoadedCapabilitiesRef.current) return;
+    hasLoadedCapabilitiesRef.current = true;
     ThinkItService.getAuthCapabilities()
       .then((cap) => setEmailEnabled(cap.email_enabled))
       .catch(() => setEmailEnabled(false));
+  }, [isLanding, isAuthModalOpen, pendingResetToken]);
+
+  useEffect(() => {
+    if (isLanding) return;
+    if (hasLoadedMediaCapabilitiesRef.current) return;
+    hasLoadedMediaCapabilitiesRef.current = true;
     ThinkItService.getMediaCapabilities()
       .then((cap) => setMediaCapabilities(cap))
       .catch(() => setMediaCapabilities(DEFAULT_MEDIA_CAPABILITIES));
+  }, [isLanding]);
+
+  useEffect(() => {
+    if (handledAuthLinkRef.current) return;
+    handledAuthLinkRef.current = true;
 
     const params = new URLSearchParams(window.location.search);
     const resetToken = params.get('reset_token');
@@ -758,6 +809,37 @@ export default function App() {
 
   return (
     <div className="min-h-screen w-full overflow-x-clip bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 selection:bg-indigo-500 selection:text-white transition-colors duration-200">
+      {isLanding && !hasRouteOverlay ? (
+        !authResolved || currentUser ? (
+          <div
+            role="status"
+            aria-label={lang === 'en' ? 'Loading Think it' : 'Cargando Think it'}
+            className="min-h-screen w-full bg-slate-50 dark:bg-slate-950 flex items-center justify-center"
+          >
+            <Logo size="md" showSlogan={false} />
+          </div>
+        ) : (
+          <LazyBoundary variant="page" resetKey="landing">
+            <LandingPage
+              isDark={isDark}
+              onToggleTheme={toggleTheme}
+              onOpenApp={() => exitLanding({ tab: 'feed' })}
+              onOpenDemos={() => exitLanding({ tab: 'demos' })}
+              onOpenSignIn={() => {
+                setAuthModalMode('login');
+                setIsAuthModalOpen(true);
+              }}
+              onOpenRegister={() => {
+                setAuthModalMode('register');
+                setIsAuthModalOpen(true);
+              }}
+              onOpenLegal={(doc) => setLegalDoc(doc)}
+              onOpenFeedback={() => exitLanding({ tab: 'feedback' })}
+            />
+          </LazyBoundary>
+        )
+      ) : (
+        <>
       <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-12 min-h-screen">
         <Sidebar
           currentUser={currentUser}
@@ -1459,6 +1541,8 @@ export default function App() {
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
       />
+        </>
+      )}
 
       <LazyBoundary
         variant="modal"
@@ -1493,18 +1577,21 @@ export default function App() {
         }}
         onSuccess={(user) => {
           setCurrentUser(user);
-          loadAllData();
+          setAuthResolved(true);
+          hasLoadedAppDataRef.current = true;
+          if (isLanding) exitLanding({ replace: true, tab: 'feed' });
+          void loadAllData();
         }}
         onOpenLegal={(doc) => setLegalDoc(doc)}
         onOpenFeedback={() => {
           setIsAuthModalOpen(false);
           setPendingResetToken(null);
-          setViewingProfile(null);
-          setActiveTab('feedback');
+          exitLanding({ tab: 'feedback' });
         }}
         resetToken={pendingResetToken}
         onClearResetToken={() => setPendingResetToken(null)}
         emailEnabled={emailEnabled}
+        initialMode={authModalMode}
       />}
         {sharePost && <ShareModal
         post={sharePost}
@@ -1534,8 +1621,7 @@ export default function App() {
           setLegalDoc(null);
           setIsAuthModalOpen(false);
           setIsMobileMenuOpen(false);
-          setViewingProfile(null);
-          setActiveTab('feedback');
+          exitLanding({ tab: 'feedback' });
         }}
       />}
       </LazyBoundary>

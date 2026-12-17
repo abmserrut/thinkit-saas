@@ -86,6 +86,7 @@ export const ThoughtCard: React.FC<Props> = ({
   const [showComments, setShowComments] = useState(false);
   const [commentText, setCommentText] = useState('');
   const [copiedAi, setCopiedAi] = useState(false);
+  const [playingVideoUrl, setPlayingVideoUrl] = useState<string | null>(null);
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmBlock, setConfirmBlock] = useState(false);
@@ -95,6 +96,7 @@ export const ThoughtCard: React.FC<Props> = ({
   const displayAuthorHandle = isAnonymousPost ? t.card.anonymousHandle : post.author.handle;
   const displayAiOutput = post.aiSynthesizedOutput ? stripLeadingAiLensTitle(post.aiSynthesizedOutput) : '';
   const videoDurationLabel = formatVideoDuration(post.videoDurationSec);
+  const isVideoPlaying = Boolean(post.videoUrl && playingVideoUrl === post.videoUrl);
   const canTargetAuthor = Boolean(!post.isMine && !isAnonymousPost);
   const canModerateOther = Boolean(!post.isMine && (onReportThought || (canTargetAuthor && (onMuteUser || onBlockUser))));
   const [isEditing, setIsEditing] = useState(false);
@@ -542,7 +544,7 @@ export const ThoughtCard: React.FC<Props> = ({
           )}
 
           {post.videoUrl && (
-            <div className="rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-800 bg-slate-950 relative">
+            <div className="rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-800 bg-slate-950 ring-1 ring-inset ring-white/5 relative flex justify-center">
               <video
                 src={post.videoUrl}
                 poster={post.videoPosterUrl || undefined}
@@ -550,10 +552,12 @@ export const ThoughtCard: React.FC<Props> = ({
                 playsInline
                 preload={post.videoPosterUrl ? 'none' : 'metadata'}
                 controlsList="nodownload"
-                className="w-full max-w-full max-h-[65dvh] block mx-auto bg-slate-950"
+                onPlay={() => setPlayingVideoUrl(post.videoUrl ?? null)}
+                onEnded={() => setPlayingVideoUrl(null)}
+                className="block w-fit max-w-full max-h-[520px] mx-auto bg-slate-950 object-contain"
               />
-              {videoDurationLabel && (
-                <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-full bg-slate-950/70 px-2 py-0.5 text-[10px] font-bold text-white">
+              {videoDurationLabel && !isVideoPlaying && (
+                <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-slate-950/70 px-2.5 py-0.5 backdrop-blur-xs text-[10px] font-bold text-white">
                   {videoDurationLabel}
                 </span>
               )}

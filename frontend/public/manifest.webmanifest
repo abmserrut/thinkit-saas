@@ -8,6 +8,22 @@
   "display": "standalone",
   "background_color": "#0f172a",
   "theme_color": "#4f46e5",
+  "screenshots": [
+    {
+      "src": "/landing-hero.png",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Think it landing page with calm messaging and getting started actions"
+    },
+    {
+      "src": "/landing-preview.png",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Think it interface preview with bilingual thoughts and AI crosses"
+    }
+  ],
   "icons": [
     {
       "src": "/icon-192.png",

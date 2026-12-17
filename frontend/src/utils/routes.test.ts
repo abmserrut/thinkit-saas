@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { buildRoutePath, parseRoute } from './routes';
 
 describe('routes', () => {
-  it('parses root and /app paths (including trailing slashes) as feed', () => {
-    expect(parseRoute('/')).toEqual({ kind: 'tab', tab: 'feed' });
+  it('parses the root path as landing and /app paths (including trailing slashes) as feed', () => {
+    expect(parseRoute('/')).toEqual({ kind: 'landing' });
     expect(parseRoute('/app')).toEqual({ kind: 'tab', tab: 'feed' });
     expect(parseRoute('/app/')).toEqual({ kind: 'tab', tab: 'feed' });
     expect(parseRoute('/APP///')).toEqual({ kind: 'tab', tab: 'feed' });
@@ -47,8 +47,8 @@ describe('routes', () => {
     expect(parseRoute('/app/unknown')).toEqual({ kind: 'tab', tab: 'feed' });
   });
 
-  it('builds canonical paths with legal > thought > profile > tab priority', () => {
-    expect(buildRoutePath({ activeTab: 'feed' })).toBe('/');
+  it('builds canonical paths with legal > thought > profile > landing/tab priority', () => {
+    expect(buildRoutePath({ activeTab: 'feed' })).toBe('/app');
     expect(buildRoutePath({ activeTab: 'demos' })).toBe('/demos');
     expect(buildRoutePath({ activeTab: 'feedback' })).toBe('/feedback');
     expect(buildRoutePath({ activeTab: 'daily' })).toBe('/app/daily');
@@ -64,5 +64,11 @@ describe('routes', () => {
         legalDoc: 'privacy',
       }),
     ).toBe('/privacy');
+  });
+
+  it('builds the landing path when isLanding is set unless a higher-priority overlay exists', () => {
+    expect(buildRoutePath({ activeTab: 'feed', isLanding: true })).toBe('/');
+    expect(buildRoutePath({ activeTab: 'feed', isLanding: true, legalDoc: 'privacy' })).toBe('/privacy');
+    expect(buildRoutePath({ activeTab: 'feed', isLanding: true, viewingThoughtId: 'abc-123' })).toBe('/t/abc-123');
   });
 });

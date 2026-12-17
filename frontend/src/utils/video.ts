@@ -31,6 +31,20 @@ export function formatVideoDuration(seconds?: number | null): string | null {
   return `${minutes}:${String(remainder).padStart(2, '0')}`;
 }
 
+export function resolveLandingDemoVideoUrl(raw?: string | null): string | null {
+  const trimmed = raw?.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password) {
+      return null;
+    }
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
 function normalizeMimeType(type: string): string {
   return type.split(';')[0].trim().toLowerCase();
 }
@@ -201,7 +215,7 @@ export function captureVideoPoster(file: File, maxWidth = 1280): Promise<Blob | 
       }
     };
 
-    timer = setTimeout(() => finish(null), 10_000);
+    timer = setTimeout(() => finish(null), 4_000);
 
     video.preload = 'auto';
     video.muted = true;

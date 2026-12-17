@@ -24,6 +24,7 @@ export function useRouteNavigation({
   const [activeTab, setActiveTab] = useState<AppTab>(() =>
     initialRoute.kind === 'tab' ? initialRoute.tab : 'feed',
   );
+  const [isLanding, setIsLanding] = useState<boolean>(() => initialRoute.kind === 'landing');
   const [viewingProfile, setViewingProfileState] = useState<ThinkerUser | null>(null);
   const [pendingProfileHandle, setPendingProfileHandle] = useState<string | null>(() =>
     initialRoute.kind === 'profile' ? initialRoute.handle : null,
@@ -41,6 +42,7 @@ export function useRouteNavigation({
     initialRoute.kind === 'legal' ? initialRoute.doc : null,
   );
 
+  const replaceNextRouteRef = useRef(false);
   const setViewingProfile = useCallback(
     (next: ThinkerUser | null | ((prev: ThinkerUser | null) => ThinkerUser | null)) => {
       setViewingProfileState(next);
@@ -51,6 +53,7 @@ export function useRouteNavigation({
         setRouteThought(null);
         setRouteThoughtError(null);
         setRouteThoughtRetry(0);
+        if (next) setIsLanding(false);
       }
     },
     [],
@@ -64,7 +67,38 @@ export function useRouteNavigation({
     setRouteThought(post);
     setRouteThoughtError(null);
     setRouteThoughtRetry(0);
+    setIsLanding(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const enterLanding = useCallback((options?: { replace?: boolean }) => {
+    setViewingProfileState(null);
+    setPendingProfileHandle(null);
+    setProfileRouteError(null);
+    setViewingThoughtId(null);
+    setRouteThought(null);
+    setRouteThoughtError(null);
+    setRouteThoughtRetry(0);
+    setLegalDoc(null);
+    setIsLanding(true);
+    if (options?.replace) replaceNextRouteRef.current = true;
+  }, []);
+
+  const exitLanding = useCallback((options?: { replace?: boolean; tab?: AppTab }) => {
+    setViewingProfileState(null);
+    setPendingProfileHandle(null);
+    setProfileRouteError(null);
+    setViewingThoughtId(null);
+    setRouteThought(null);
+    setRouteThoughtError(null);
+    setRouteThoughtRetry(0);
+    setIsLanding(false);
+    if (options?.tab) setActiveTab(options.tab);
+    if (options?.replace) {
+      replaceNextRouteRef.current = true;
+    } else {
+      window.scrollTo({ top: 0 });
+    }
   }, []);
 
   const isApplyingPopstateRef = useRef(false);
@@ -88,7 +122,17 @@ export function useRouteNavigation({
       const parsed = parseRoute(window.location.pathname);
       isApplyingPopstateRef.current = true;
       setLegalDoc(parsed.kind === 'legal' ? parsed.doc : null);
-      if (parsed.kind === 'thought') {
+      if (parsed.kind === 'landing') {
+        setViewingProfileState(null);
+        setPendingProfileHandle(null);
+        setProfileRouteError(null);
+        setViewingThoughtId(null);
+        setRouteThought(null);
+        setRouteThoughtError(null);
+        setRouteThoughtRetry(0);
+        setIsLanding(true);
+      } else if (parsed.kind === 'thought') {
+        setIsLanding(false);
         setViewingProfileState(null);
         setPendingProfileHandle(null);
         setProfileRouteError(null);
@@ -96,6 +140,7 @@ export function useRouteNavigation({
         setRouteThoughtError(null);
         setRouteThoughtRetry(0);
       } else if (parsed.kind === 'profile') {
+        setIsLanding(false);
         setViewingThoughtId(null);
         setRouteThought(null);
         setRouteThoughtError(null);
@@ -106,6 +151,7 @@ export function useRouteNavigation({
         );
         setPendingProfileHandle(parsed.handle);
       } else if (parsed.kind === 'tab') {
+        setIsLanding(false);
         setViewingProfileState(null);
         setPendingProfileHandle(null);
         setProfileRouteError(null);
@@ -133,20 +179,27 @@ export function useRouteNavigation({
       pendingProfileHandle,
       viewingThoughtId,
       legalDoc,
+      isLanding,
     });
     const currentPath = normalizePathname(window.location.pathname);
+    const shouldReplace = replaceNextRouteRef.current;
+    replaceNextRouteRef.current = false;
     if (isApplyingPopstateRef.current) {
       isApplyingPopstateRef.current = false;
-      if (currentPath !== targetPath && !(currentPath.toLowerCase() === '/app' && targetPath === '/')) {
+      if (currentPath !== targetPath) {
         window.history.replaceState({}, '', targetPath);
         lastPathnameRef.current = targetPath;
       }
       return;
     }
-    if (currentPath === targetPath || (currentPath.toLowerCase() === '/app' && targetPath === '/')) return;
-    window.history.pushState({}, '', targetPath);
+    if (currentPath === targetPath) return;
+    if (shouldReplace) {
+      window.history.replaceState({}, '', targetPath);
+    } else {
+      window.history.pushState({}, '', targetPath);
+    }
     lastPathnameRef.current = targetPath;
-  }, [activeTab, viewingProfileHandle, pendingProfileHandle, viewingThoughtId, legalDoc]);
+  }, [activeTab, viewingProfileHandle, pendingProfileHandle, viewingThoughtId, legalDoc, isLanding]);
 
   useEffect(() => {
     // profileRouteRetry intentionally re-triggers the lookup when the user retries.
@@ -247,6 +300,9 @@ export function useRouteNavigation({
     initialRoute,
     activeTab,
     setActiveTab,
+    isLanding,
+    enterLanding,
+    exitLanding,
     viewingProfile,
     setViewingProfile,
     pendingProfileHandle,

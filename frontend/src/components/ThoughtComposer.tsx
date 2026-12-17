@@ -461,18 +461,20 @@ export const ThoughtComposer: React.FC<Props> = ({
         )}
 
         {(video.previewUrl || video.status === 'error') && (
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 overflow-hidden">
+          <div className="my-1 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
             {video.previewUrl && (
-              <video
-                src={video.previewUrl}
-                controls
-                playsInline
-                muted
-                preload="metadata"
-                className="w-full max-w-full max-h-72 block bg-slate-950"
-              />
+              <div className="bg-slate-950 flex justify-center overflow-hidden">
+                <video
+                  src={video.previewUrl}
+                  controls
+                  playsInline
+                  muted
+                  preload="metadata"
+                  className="block w-fit max-w-full max-h-[420px] mx-auto bg-slate-950 object-contain"
+                />
+              </div>
             )}
-            <div className="p-2.5 bg-white/95 dark:bg-slate-900/95 border-t border-slate-200 dark:border-slate-700 space-y-2">
+            <div className="px-3.5 py-2.5 bg-white/95 dark:bg-slate-900/95 border-t border-slate-200 dark:border-slate-700 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0 flex-1 space-y-1">
                   {videoStatusLabel && (
