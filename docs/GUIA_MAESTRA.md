@@ -36,8 +36,8 @@ Convertir Think it en un SaaS listo para testers reales sin perder lo que ya fun
 - **PR #4:** resiliencia de cliente — `getMe()` solo degrada ante `401`, parseo de `422`, timeout con `AbortController`, skeleton y `ErrorBoundary`. (completado, mergeado en 1c88ed2)
 - **PR #5a:** backend + SQL de seguridad y feedback (`database/08_safety_and_feedback.sql` con RLS, `block`/`mute`, `reports`, `feedback`). (completado, mergeado en 85df712; SQL 08 ejecutado en Supabase y endpoints verificados en Render)
 - **PR #5b:** UI de reportar/bloquear/silenciar, aviso "no es terapia", Términos y Privacidad (Ley 81 de Panamá y RGPD) y módulo de Feedback y Contacto. (completado, mergeado en 114370d)
-- **PR #6a:** migración `passlib` → `pwdlib[argon2,bcrypt]` (Argon2id + re-hash transparente), adaptador `email_service` HTTPS (`console`/`resend`/`brevo`), `database/09_auth_tokens_and_verification.sql` con RLS y endpoints de recuperación/verificación sin filtrar `409`. (en curso; ejecutar SQL 09 en Supabase antes del merge)
-- **PR #6b:** UI en `AuthModal` (recuperación, aviso honesto si `email_enabled=false`, verificación), lectura de `?reset_token=`/`?verify_token=` y banner de verificación.
+- **PR #6a:** migración `passlib` → `pwdlib[argon2,bcrypt]` (Argon2id + re-hash transparente), adaptador `email_service` HTTPS (`console`/`resend`/`brevo`), `database/09_auth_tokens_and_verification.sql` con RLS y endpoints de recuperación/verificación sin filtrar `409`. (completado, mergeado en b86f009; SQL 09 ejecutado en Supabase y `/api/auth/capabilities` verificado en Render)
+- **PR #6b:** UI en `AuthModal` (recuperación, aviso honesto si `email_enabled=false`, verificación), lectura de `?reset_token=`/`?verify_token=` y banner de verificación. (en curso)
 
 ### Fase 2 — P1A, rendimiento y CI/CD
 

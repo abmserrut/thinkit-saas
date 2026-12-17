@@ -61,6 +61,9 @@ export default function App() {
   const [legalDoc, setLegalDoc] = useState<LegalDoc | null>(null);
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   const [safetyNotice, setSafetyNotice] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
+  const [emailEnabled, setEmailEnabled] = useState<boolean | null>(null);
+  const [pendingResetToken, setPendingResetToken] = useState<string | null>(null);
+  const handledAuthLinkRef = useRef(false);
   const [isTourOpen, setIsTourOpen] = useState<boolean>(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
   const [installPrompt, setInstallPrompt] = useState<Event & { prompt: () => Promise<void> } | null>(null);
@@ -476,6 +479,44 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [safetyNotice]);
 
+  useEffect(() => {
+    if (handledAuthLinkRef.current) return;
+    handledAuthLinkRef.current = true;
+
+    ThinkItService.getAuthCapabilities()
+      .then((cap) => setEmailEnabled(cap.email_enabled))
+      .catch(() => setEmailEnabled(false));
+
+    const params = new URLSearchParams(window.location.search);
+    const resetToken = params.get('reset_token');
+    const verifyToken = params.get('verify_token');
+    if (resetToken || verifyToken) {
+      params.delete('reset_token');
+      params.delete('verify_token');
+      const nextSearch = params.toString();
+      const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`;
+      window.history.replaceState({}, '', nextUrl);
+    }
+
+    if (resetToken) {
+      setPendingResetToken(resetToken);
+      setIsAuthModalOpen(true);
+    } else if (verifyToken) {
+      ThinkItService.verifyEmail(verifyToken)
+        .then((res) => {
+          setSafetyNotice({ tone: 'ok', text: res.message });
+          if (!ThinkItService.getToken()) setIsAuthModalOpen(true);
+          else void loadAllData();
+        })
+        .catch((err) => {
+          setSafetyNotice({
+            tone: 'err',
+            text: err instanceof Error ? err.message : 'El enlace de verificación es inválido o ha expirado.',
+          });
+        });
+    }
+  }, []);
+
   const removeUserFromFeeds = (userId: string) => {
     const keep = (p: ThoughtPost) => Boolean(p.isAnonymous || p.author.id !== userId);
     setPosts((prev) => prev.filter(keep));
@@ -657,6 +698,35 @@ export default function App() {
               )}
             </div>
           </div>
+
+          {emailEnabled === true && currentUser && currentUser.emailVerified === false && (
+            <div className="mx-3.5 mt-3 sm:mx-6 flex items-center justify-between gap-3 flex-wrap rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/90 dark:bg-amber-950/40 px-4 py-2.5 text-xs text-amber-900 dark:text-amber-200">
+              <span>
+                {lang === 'en'
+                  ? 'Please verify your email address using the link we sent you.'
+                  : 'Confirma tu correo electrónico con el enlace que te enviamos.'}
+              </span>
+              {currentUser.email && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      const res = await ThinkItService.resendVerification(currentUser.email!, lang);
+                      setSafetyNotice({ tone: 'ok', text: res.message });
+                    } catch (err) {
+                      setSafetyNotice({
+                        tone: 'err',
+                        text: err instanceof Error ? err.message : lang === 'en' ? 'Could not resend email.' : 'No se pudo reenviar el correo.',
+                      });
+                    }
+                  }}
+                  className="min-h-[40px] px-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold transition cursor-pointer shrink-0"
+                >
+                  {lang === 'en' ? 'Resend link' : 'Reenviar enlace'}
+                </button>
+              )}
+            </div>
+          )}
 
           {viewingProfile ? (
             <ProfileView
@@ -1149,12 +1219,24 @@ export default function App() {
 
       <AuthModal
         isOpen={isAuthModalOpen}
-        onClose={() => setIsAuthModalOpen(false)}
+        onClose={() => {
+          setIsAuthModalOpen(false);
+          setPendingResetToken(null);
+        }}
         onSuccess={(user) => {
           setCurrentUser(user);
           loadAllData();
         }}
         onOpenLegal={(doc) => setLegalDoc(doc)}
+        onOpenFeedback={() => {
+          setIsAuthModalOpen(false);
+          setPendingResetToken(null);
+          setViewingProfile(null);
+          setActiveTab('feedback');
+        }}
+        resetToken={pendingResetToken}
+        onClearResetToken={() => setPendingResetToken(null)}
+        emailEnabled={emailEnabled}
       />
 
       <ShareModal
