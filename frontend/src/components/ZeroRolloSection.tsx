@@ -5,7 +5,7 @@ import { ThoughtCard } from './ThoughtCard';
 import { EmojiPickerButton } from './EmojiPickerButton';
 import { SupportNotice } from './SupportNotice';
 import { useI18n } from '../i18n/I18nContext';
-import { ShieldCheck, Sparkles, Lock, Eye, ArrowRight } from 'lucide-react';
+import { ShieldCheck, Sparkles, Lock, Eye, ArrowRight, RefreshCw } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 interface Props {
@@ -31,6 +31,10 @@ interface Props {
   onReportThought?: (post: ThoughtPost) => void;
   onMuteUser?: (user: ThinkerUser) => void;
   onBlockUser?: (user: ThinkerUser) => void;
+  hasMore?: boolean;
+  isLoadingMore?: boolean;
+  loadMoreError?: string | null;
+  onLoadMore?: () => void;
 }
 
 export const ZeroRolloSection: React.FC<Props> = ({
@@ -52,6 +56,10 @@ export const ZeroRolloSection: React.FC<Props> = ({
   onReportThought,
   onMuteUser,
   onBlockUser,
+  hasMore = false,
+  isLoadingMore = false,
+  loadMoreError = null,
+  onLoadMore,
 }) => {
   const { t, lang } = useI18n();
   const [text, setText] = useState('');
@@ -169,7 +177,8 @@ export const ZeroRolloSection: React.FC<Props> = ({
         {zeroRolloPosts.length === 0 ? (
           <p className="text-center text-xs text-slate-400 py-10">{t.zeroRollo.empty}</p>
         ) : (
-          zeroRolloPosts.map((post) => (
+          <>
+            {zeroRolloPosts.map((post) => (
             <ThoughtCard
               key={post.id}
               post={post}
@@ -188,7 +197,26 @@ export const ZeroRolloSection: React.FC<Props> = ({
               onMuteUser={onMuteUser}
               onBlockUser={onBlockUser}
             />
-          ))
+          ))}
+            {hasMore && onLoadMore && (
+              <div className="flex flex-col items-center gap-2 pt-2">
+                {loadMoreError && (
+                  <p role="alert" className="text-xs text-rose-600 dark:text-rose-400 text-center">
+                    {loadMoreError}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  onClick={onLoadMore}
+                  disabled={isLoadingMore}
+                  className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-200 text-xs font-bold shadow-sm transition inline-flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                >
+                  {isLoadingMore && <RefreshCw className="w-3.5 h-3.5 motion-safe:animate-spin" aria-hidden="true" />}
+                  <span>{isLoadingMore ? t.feed.loadingMore : t.feed.loadMore}</span>
+                </button>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>

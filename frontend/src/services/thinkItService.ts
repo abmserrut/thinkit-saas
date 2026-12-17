@@ -512,8 +512,16 @@ export const ThinkItService = {
     return rows.map((t) => ({ ...t, user: normalizeUser(t.user) }));
   },
 
-  async getConversation(otherId: string): Promise<DirectMessageItem[]> {
-    const res = await fetchWithTimeout(`${API_URL}/api/messages/${otherId}`, { headers: getAuthHeaders(false) });
+  async getConversation(
+    otherId: string,
+    opts?: { limit?: number; before?: string },
+  ): Promise<DirectMessageItem[]> {
+    const params = new URLSearchParams();
+    if (opts?.limit !== undefined) params.set('limit', String(opts.limit));
+    if (opts?.before) params.set('before', opts.before);
+    const qs = params.toString();
+    const url = qs ? `${API_URL}/api/messages/${otherId}?${qs}` : `${API_URL}/api/messages/${otherId}`;
+    const res = await fetchWithTimeout(url, { headers: getAuthHeaders(false) });
     return parseResponse(res);
   },
 
