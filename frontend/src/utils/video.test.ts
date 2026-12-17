@@ -3,6 +3,7 @@ import {
   DEFAULT_MEDIA_CAPABILITIES,
   formatBytes,
   formatVideoDuration,
+  resolveLandingDemoVideoUrl,
   validateVideoDuration,
   validateVideoSelection,
 } from './video';
@@ -105,5 +106,30 @@ describe('validateVideoDuration', () => {
       code: 'too_long',
       roundedSec: 60,
     });
+  });
+});
+
+describe('resolveLandingDemoVideoUrl', () => {
+  it('accepts a trimmed https URL without credentials', () => {
+    expect(resolveLandingDemoVideoUrl('  https://example.com/demo.mp4  ')).toBe(
+      'https://example.com/demo.mp4',
+    );
+    expect(resolveLandingDemoVideoUrl('https://cdn.example.com/videos/demo.webm')).toBe(
+      'https://cdn.example.com/videos/demo.webm',
+    );
+  });
+
+  it('rejects missing, empty, relative, malformed, non-https, and credential-bearing values', () => {
+    expect(resolveLandingDemoVideoUrl(undefined)).toBeNull();
+    expect(resolveLandingDemoVideoUrl(null)).toBeNull();
+    expect(resolveLandingDemoVideoUrl('')).toBeNull();
+    expect(resolveLandingDemoVideoUrl('   ')).toBeNull();
+    expect(resolveLandingDemoVideoUrl('http://example.com/demo.mp4')).toBeNull();
+    expect(resolveLandingDemoVideoUrl('javascript:alert(1)')).toBeNull();
+    expect(resolveLandingDemoVideoUrl('data:video/mp4;base64,AAAA')).toBeNull();
+    expect(resolveLandingDemoVideoUrl('/landing-video-poster.png')).toBeNull();
+    expect(resolveLandingDemoVideoUrl('https://user:pass@example.com/demo.mp4')).toBeNull();
+    expect(resolveLandingDemoVideoUrl('https://user@example.com/demo.mp4')).toBeNull();
+    expect(resolveLandingDemoVideoUrl('not a valid url')).toBeNull();
   });
 });

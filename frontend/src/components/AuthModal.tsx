@@ -28,6 +28,7 @@ interface Props {
   resetToken?: string | null;
   onClearResetToken?: () => void;
   emailEnabled?: boolean | null;
+  initialMode?: 'login' | 'register';
 }
 
 export const AuthModal: React.FC<Props> = ({
@@ -39,6 +40,7 @@ export const AuthModal: React.FC<Props> = ({
   resetToken,
   onClearResetToken,
   emailEnabled = null,
+  initialMode = 'login',
 }) => {
   const { t, lang } = useI18n();
   const isEn = lang === 'en';
@@ -61,7 +63,7 @@ export const AuthModal: React.FC<Props> = ({
 
   useEffect(() => {
     if (!isOpen) return;
-    setMode(resetToken ? 'reset' : 'login');
+    setMode(resetToken ? 'reset' : initialMode);
     setError(null);
     setInfo(null);
     setLoading(false);
@@ -70,7 +72,7 @@ export const AuthModal: React.FC<Props> = ({
     setPassword('');
     setNewPassword('');
     setConfirmPassword('');
-  }, [isOpen, resetToken]);
+  }, [isOpen, resetToken, initialMode]);
 
   if (!isOpen) return null;
 

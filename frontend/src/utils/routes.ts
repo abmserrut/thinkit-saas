@@ -2,6 +2,7 @@ import type { AppTab } from '../components/Sidebar';
 import type { LegalDoc } from '../components/LegalModal';
 
 export type ParsedRoute =
+  | { kind: 'landing' }
   | { kind: 'tab'; tab: AppTab }
   | { kind: 'thought'; thoughtId: string }
   | { kind: 'profile'; handle: string }
@@ -9,6 +10,7 @@ export type ParsedRoute =
 
 export interface RouteState {
   activeTab: AppTab;
+  isLanding?: boolean;
   viewingProfileHandle?: string | null;
   pendingProfileHandle?: string | null;
   viewingThoughtId?: string | null;
@@ -19,7 +21,7 @@ const SAFE_THOUGHT_ID_RE = /^[a-zA-Z0-9_-]{1,100}$/;
 const SAFE_HANDLE_RE = /^[a-zA-Z0-9._-]{1,60}$/;
 
 const TAB_TO_PATH: Record<AppTab, string> = {
-  feed: '/',
+  feed: '/app',
   'cruce-ia': '/app/ai-cross',
   'cero-rollo': '/app/zero-fluff',
   daily: '/app/daily',
@@ -58,7 +60,10 @@ export function normalizePathname(pathname: string): string {
 
 export function parseRoute(pathname: string): ParsedRoute {
   const normalized = normalizePathname(pathname);
-  if (normalized === '/' || normalized.toLowerCase() === '/app') {
+  if (normalized === '/') {
+    return { kind: 'landing' };
+  }
+  if (normalized.toLowerCase() === '/app') {
     return { kind: 'tab', tab: 'feed' };
   }
 
@@ -114,5 +119,8 @@ export function buildRoutePath(state: RouteState): string {
   if (rawHandle && SAFE_HANDLE_RE.test(rawHandle)) {
     return `/u/${encodeURIComponent(rawHandle)}`;
   }
-  return TAB_TO_PATH[state.activeTab] ?? '/';
+  if (state.isLanding) {
+    return '/';
+  }
+  return TAB_TO_PATH[state.activeTab] ?? '/app';
 }
