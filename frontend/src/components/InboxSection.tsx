@@ -4,7 +4,7 @@ import { ThinkItService } from '../services/thinkItService';
 import { Avatar } from './Avatar';
 import { EmojiPickerButton } from './EmojiPickerButton';
 import { useI18n } from '../i18n/I18nContext';
-import { MessageSquare, Send, LogIn, Sparkles, RefreshCw, ArrowLeft } from 'lucide-react';
+import { MessageSquare, Send, LogIn, Sparkles, RefreshCw, ArrowLeft, Video } from 'lucide-react';
 
 interface Props {
   currentUser: ThinkerUser | null;
@@ -346,6 +346,27 @@ export const InboxSection: React.FC<Props> = ({ currentUser, onOpenAuthModal, on
                             <p className="line-clamp-3">"{m.sharedThought.originalThought}"</p>
                             {m.sharedThought.aiSynthesizedOutput && (
                               <p className="mt-1 italic opacity-90 line-clamp-2">{m.sharedThought.aiSynthesizedOutput}</p>
+                            )}
+                            {m.sharedThought.videoUrl && (
+                              m.sharedThought.videoPosterUrl ? (
+                                <div className="relative mt-1.5 rounded-lg overflow-hidden border border-slate-200/60 dark:border-slate-700/60 bg-slate-950">
+                                  <img
+                                    src={m.sharedThought.videoPosterUrl}
+                                    alt={t.card.videoLabel}
+                                    loading="lazy"
+                                    className="w-full max-h-40 object-cover block"
+                                  />
+                                  <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-slate-950/75 px-2 py-0.5 text-[10px] font-bold text-white">
+                                    <Video className="w-3 h-3" aria-hidden="true" />
+                                    <span>{t.card.videoLabel}</span>
+                                  </span>
+                                </div>
+                              ) : (
+                                <p className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-semibold opacity-80">
+                                  <Video className="w-3.5 h-3.5" aria-hidden="true" />
+                                  <span>{t.card.videoLabel}</span>
+                                </p>
+                              )
                             )}
                           </div>
                         )}

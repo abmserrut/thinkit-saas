@@ -47,6 +47,9 @@ export interface ThoughtPost {
   aiSynthesizedOutput?: string;
   outputFormat?: AIOutputFormat;
   imageUrl?: string;
+  videoUrl?: string | null;
+  videoPosterUrl?: string | null;
+  videoDurationSec?: number | null;
   sparksCount: number;
   sparkers?: ThinkerUser[];
   bouncesCount: number;
@@ -90,6 +93,8 @@ export interface SharedThoughtPreview {
   originalThought: string;
   aiSynthesizedOutput?: string;
   imageUrl?: string;
+  videoUrl?: string | null;
+  videoPosterUrl?: string | null;
   authorName: string;
   authorHandle: string;
   isAnonymous?: boolean;
@@ -127,6 +132,33 @@ export interface SafetyRelations {
 
 export interface AuthCapabilities {
   email_enabled: boolean;
+}
+
+export interface MediaCapabilities {
+  video_enabled: boolean;
+  provider: 'supabase' | 'none' | string;
+  max_video_bytes: number;
+  max_video_duration_sec: number;
+  allowed_mime_types: string[];
+  public_only: boolean;
+}
+
+export interface VideoUploadInitResponse {
+  asset_id: string;
+  upload_url: string;
+  method: string;
+  headers: Record<string, string>;
+  public_url: string;
+  max_bytes: number;
+  expires_in_sec: number;
+}
+
+export interface VideoUploadCompleteResponse {
+  asset_id: string;
+  video_url: string;
+  poster_url?: string | null;
+  duration_sec?: number | null;
+  status: string;
 }
 
 export type RegisterResult =

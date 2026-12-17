@@ -31,6 +31,7 @@ import { fireConfetti } from '../utils/confetti';
 import { ThinkItService } from '../services/thinkItService';
 import { Translations, useI18n } from '../i18n/I18nContext';
 import { formatRelativeOrLocalDate, pluralize, stripLeadingAiLensTitle } from '../utils/formatters';
+import { formatVideoDuration } from '../utils/video';
 
 interface Props {
   post: ThoughtPost;
@@ -40,7 +41,7 @@ interface Props {
   onOpenProfile: (user: ThinkerUser) => void;
   onOpenThought?: (post: ThoughtPost) => void;
   onShareThought?: (post: ThoughtPost) => void;
-  onEditThought?: (postId: string, text: string, imageUrl?: string) => Promise<void>;
+  onEditThought?: (postId: string, text: string, imageUrl?: string, removeVideo?: boolean) => Promise<void>;
   onArchiveThought?: (postId: string, archive: boolean) => Promise<void>;
   onDeleteThought?: (postId: string) => Promise<void>;
   onSparkNeuron?: (thoughtId: string, neuronId: string) => Promise<void>;
@@ -93,11 +94,13 @@ export const ThoughtCard: React.FC<Props> = ({
   const displayAuthorName = isAnonymousPost ? t.card.anonymousName : post.author.name;
   const displayAuthorHandle = isAnonymousPost ? t.card.anonymousHandle : post.author.handle;
   const displayAiOutput = post.aiSynthesizedOutput ? stripLeadingAiLensTitle(post.aiSynthesizedOutput) : '';
+  const videoDurationLabel = formatVideoDuration(post.videoDurationSec);
   const canTargetAuthor = Boolean(!post.isMine && !isAnonymousPost);
   const canModerateOther = Boolean(!post.isMine && (onReportThought || (canTargetAuthor && (onMuteUser || onBlockUser))));
   const [isEditing, setIsEditing] = useState(false);
   const [editText, setEditText] = useState(post.originalThought);
   const [editImageUrl, setEditImageUrl] = useState(post.imageUrl || '');
+  const [removeVideo, setRemoveVideo] = useState(false);
   const [uploadingEditImg, setUploadingEditImg] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
   const [editCropFile, setEditCropFile] = useState<File | null>(null);
@@ -170,7 +173,8 @@ export const ThoughtCard: React.FC<Props> = ({
     if (!editText.trim() || !onEditThought || uploadingEditImg) return;
     const prevImg = post.imageUrl || '';
     const changedImg = editImageUrl !== prevImg ? editImageUrl : undefined;
-    await onEditThought(post.id, editText.trim(), changedImg);
+    await onEditThought(post.id, editText.trim(), changedImg, removeVideo || undefined);
+    setRemoveVideo(false);
     setIsEditing(false);
   };
 
@@ -302,6 +306,7 @@ export const ThoughtCard: React.FC<Props> = ({
                         setIsEditing(true);
                         setEditText(post.originalThought);
                         setEditImageUrl(post.imageUrl || '');
+                        setRemoveVideo(false);
                         setEditError(null);
                         setMenuOpen(false);
                       }}
@@ -425,7 +430,31 @@ export const ThoughtCard: React.FC<Props> = ({
             className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-3 text-base md:text-sm text-slate-800 dark:text-slate-100 focus:outline-none"
           />
 
-          {editImageUrl ? (
+          {post.videoUrl && !removeVideo && (
+            <div className="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-950">
+              <video
+                src={post.videoUrl}
+                poster={post.videoPosterUrl || undefined}
+                controls
+                playsInline
+                preload={post.videoPosterUrl ? 'none' : 'metadata'}
+                controlsList="nodownload"
+                className="w-full max-h-56 block bg-slate-950"
+              />
+              <div className="flex items-center justify-end gap-2 p-2 bg-slate-900/80">
+                <button
+                  type="button"
+                  onClick={() => setRemoveVideo(true)}
+                  className="inline-flex items-center gap-1 min-h-[44px] px-3 rounded-lg bg-rose-600/90 hover:bg-rose-600 text-white text-xs font-bold cursor-pointer transition"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>{t.card.removeVideo}</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {(!post.videoUrl || removeVideo) && (editImageUrl ? (
             <div className="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-950">
               <div className="max-h-72 overflow-y-auto">
                 <img src={editImageUrl} alt={t.card.previewAlt} className="w-full h-auto object-contain block" />
@@ -455,14 +484,17 @@ export const ThoughtCard: React.FC<Props> = ({
                 <input type="file" accept="image/*" onChange={handleEditImageChange} className="hidden" disabled={uploadingEditImg} />
               </label>
             </div>
-          )}
+          ))}
 
           {editError && <p className="text-xs font-semibold text-rose-500">{editError}</p>}
 
           <div className="flex justify-end gap-2">
             <button
               type="button"
-              onClick={() => setIsEditing(false)}
+              onClick={() => {
+                setRemoveVideo(false);
+                setIsEditing(false);
+              }}
               className="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer"
             >
               {t.card.cancel}
@@ -506,6 +538,25 @@ export const ThoughtCard: React.FC<Props> = ({
               >
                 <Maximize2 className="w-4 h-4" />
               </button>
+            </div>
+          )}
+
+          {post.videoUrl && (
+            <div className="rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-800 bg-slate-950 relative">
+              <video
+                src={post.videoUrl}
+                poster={post.videoPosterUrl || undefined}
+                controls
+                playsInline
+                preload={post.videoPosterUrl ? 'none' : 'metadata'}
+                controlsList="nodownload"
+                className="w-full max-w-full max-h-[65dvh] block mx-auto bg-slate-950"
+              />
+              {videoDurationLabel && (
+                <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-full bg-slate-950/70 px-2 py-0.5 text-[10px] font-bold text-white">
+                  {videoDurationLabel}
+                </span>
+              )}
             </div>
           )}
         </div>

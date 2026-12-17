@@ -56,8 +56,8 @@ Convertir Think it en un SaaS listo para testers reales sin perder lo que ya fun
 
 ### Fase 4 — P1C, videos, landing y E2E
 
-- **PR #13a:** backend + SQL (`database/10_video_media_assets.sql`) y adaptador `storage_service` sobre Supabase Storage: subidas firmadas directas, tope 15 MB / 60 s, `video/mp4` + `video/webm`, pensamientos públicos únicamente (sin video en pensamientos privados). (en curso)
-- **PR #13b:** frontend — subida directa con XHR + progreso, portada, reproductor `preload="none"`, guard de privacidad, `connect-src` en CSP y 2 correcciones pequeñas de seguimiento de PR #12.
+- **PR #13a:** backend + SQL (`database/10_video_media_assets.sql`) y adaptador `storage_service` sobre Supabase Storage: subidas firmadas directas, tope 15 MB / 60 s, `video/mp4` + `video/webm`, pensamientos públicos únicamente (sin video en pensamientos privados). (completado, mergeado en 7a8d81a; CI en verde; Render en vivo: `/api/media/capabilities` con `video_enabled: true`, `15 MB` / `60 s` y `public_only: true`; `/api/thoughts` responde 200 con claves de video)
+- **PR #13b:** frontend — subida directa con XHR + progreso, portada, reproductor `preload="none"`, guard de privacidad, `connect-src` en CSP y 2 correcciones pequeñas de seguimiento de PR #12. (en curso)
 - **PR #14:** landing dedicada en `/` dentro de `frontend/` con `React.lazy`, `robots.txt`, `sitemap.xml`, `og-image.png` nuevo de `1200x630` y `@fontsource`.
 - **PR #15:** Playwright E2E + `axe-core` en `1280x800` y `360x800`, `locale: 'es-PA'`, integrado en CI.
 

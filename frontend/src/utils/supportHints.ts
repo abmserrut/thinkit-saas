@@ -1,13 +1,14 @@
 const NON_CRISIS_PATTERNS: RegExp[] = [
-  /\b(?:me )?muero de (?:la )?risa\b/,
-  /\bme muero de hambre\b/,
-  /\bme muero de sueno\b/,
-  /\bcortarme (?:el pelo|el cabello|las unas|el flequillo)\b/,
-  /\bkilling it\b/,
-  /\bdead tired\b/,
-  /\bdying of laughter\b/,
-  /\bdying to see\b/,
-  /\b(?:dont|do not|not) want to die\b/,
+  /\b(?:me )?muero de (?:la )?risa\b/g,
+  /\bme muero de hambre\b/g,
+  /\bme muero de sueno\b/g,
+  /\bcortarme (?:el pelo|el cabello|las unas|el flequillo)\b/g,
+  /\bkilling it\b/g,
+  /\bdead tired\b/g,
+  /\bdying of laughter\b/g,
+  /\bdying to see\b/g,
+  /\b(?:dont|do not|not) want to die\b/g,
+  /\bmatarme de (?:la )?risa\b/g,
 ];
 
 const CRISIS_PATTERNS: RegExp[] = [

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, lazy } from 'react';
-import { ThinkerUser, ThoughtPost, IdeaDatasetItem, TrendItem, CrossType, AIOutputFormat } from './types';
+import { ThinkerUser, ThoughtPost, IdeaDatasetItem, TrendItem, CrossType, AIOutputFormat, MediaCapabilities } from './types';
 import { Logo } from './components/Logo';
 import { Avatar } from './components/Avatar';
 import { DemoBadge, DemoAvatarWrap } from './components/DemoBadge';
@@ -13,6 +13,7 @@ import type { ReportTarget } from './components/SafetyReportModal';
 import { useTheme } from './hooks/useTheme';
 import { useInstallPrompt } from './hooks/useInstallPrompt';
 import { useRouteNavigation } from './hooks/useRouteNavigation';
+import { DEFAULT_MEDIA_CAPABILITIES } from './utils/video';
 
 const ProfileView = lazy(() => import('./components/ProfileView').then((m) => ({ default: m.ProfileView })));
 const DailyThinkSection = lazy(() =>
@@ -143,6 +144,7 @@ export default function App() {
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   const [safetyNotice, setSafetyNotice] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
   const [emailEnabled, setEmailEnabled] = useState<boolean | null>(null);
+  const [mediaCapabilities, setMediaCapabilities] = useState<MediaCapabilities>(DEFAULT_MEDIA_CAPABILITIES);
   const [pendingResetToken, setPendingResetToken] = useState<string | null>(null);
   const handledAuthLinkRef = useRef(false);
   const [isTourOpen, setIsTourOpen] = useState<boolean>(false);
@@ -484,10 +486,11 @@ export default function App() {
     );
   };
 
-  const handleEditThought = async (postId: string, text: string, imageUrl?: string) => {
+  const handleEditThought = async (postId: string, text: string, imageUrl?: string, removeVideo?: boolean) => {
     await ThinkItService.updateThought(postId, {
       original_thought: text,
       ...(imageUrl !== undefined ? { image_url: imageUrl } : {}),
+      ...(removeVideo ? { remove_video: true } : {}),
     });
     if (viewingThoughtId === postId) {
       ThinkItService.getThoughtById(postId).then(setRouteThought).catch(() => {});
@@ -580,6 +583,7 @@ export default function App() {
     transformed_output?: string;
     output_format: AIOutputFormat;
     image_url?: string;
+    video_asset_id?: string;
     is_private: boolean;
   }) => {
     await ThinkItService.createThought({ ...payload, is_zero_rollo: false, is_anonymous: false });
@@ -617,6 +621,9 @@ export default function App() {
     ThinkItService.getAuthCapabilities()
       .then((cap) => setEmailEnabled(cap.email_enabled))
       .catch(() => setEmailEnabled(false));
+    ThinkItService.getMediaCapabilities()
+      .then((cap) => setMediaCapabilities(cap))
+      .catch(() => setMediaCapabilities(DEFAULT_MEDIA_CAPABILITIES));
 
     const params = new URLSearchParams(window.location.search);
     const resetToken = params.get('reset_token');
@@ -1264,6 +1271,7 @@ export default function App() {
                   thinkers={thinkers}
                   datasetItems={datasetItems}
                   posts={posts}
+                  mediaCapabilities={mediaCapabilities}
                   onPublish={handlePublishThought}
                   onRequireAuth={() => setIsAuthModalOpen(true)}
                 />
