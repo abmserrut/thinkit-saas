@@ -49,8 +49,9 @@ Convertir Think it en un SaaS listo para testers reales sin perder lo que ya fun
 ### Fase 3 — P1B, UX mobile-first, demo, i18n, routing y a11y
 
 - **PR #9:** usuarios demo en su propia sección del menú, fuera de sugeridos y del feed real. (completado, mergeado en a0effba; CI en verde; verificado en vivo en Render: `/api/thinkers` 8/0, `?demo_only=true` 0/5, `/api/thoughts` 24/0, `?demo_only=true` 0/10, `zero_rollo` 1/0 y 0/2; bundle Vercel con `Espacio de ejemplos` y `Demo showcase`)
-- **PR #10:** i18n — pluralización, fechas ISO a hora local, `trends`/anónimo/`Light-Dark`, stopwords, idioma explícito a la IA, quitar título duplicado de IA. (en curso)
-- **PR #11:** routing real `/app`, `/t/:id`, `/u/:handle`, `/demos`, `/feedback`, `/privacy`, `/terms`; descomposición incremental de `App.tsx` y `ThoughtComposer.tsx` hacia `src/hooks/*` + `LazyBoundary`.
+- **PR #10:** i18n — pluralización, fechas ISO a hora local, `trends`/anónimo/`Light-Dark`, stopwords, idioma explícito a la IA, quitar título duplicado de IA. (completado, mergeado en b94e36e; CI en verde; verificado en vivo en Render `/api/trends` y `/api/thinkers` ISO, y bundle Vercel con `Anonymous Thinker`, `#FirstSparks`, `es-PA` y `Panamá — INSAM:`)
+- **PR #11a:** `React.lazy` + `LazyBoundary` + `canvas-confetti` dinámico (resolver aviso de chunk `>500 kB`), routing History API (`/app`, `/t/:id`, `/u/:handle`, `/demos`, `/feedback`, `/privacy`, `/terms`), `GET /api/users/by-handle/{handle}` y `GET /api/thoughts/{thought_id}` con visibilidad estricta y `ShareModal` con enlace `/t/:id`. (en curso)
+- **PR #11b:** descomposición incremental de `App.tsx` y `ThoughtComposer.tsx` hacia `src/hooks/*`.
 - **PR #12:** a11y — `useDialog`, `minLength={8}`, contraste, targets táctiles `>= 44px`, quitar `animate-pulse` continuos en `ThoughtCard.tsx`/`Logo.tsx`, `MotionConfig reducedMotion`; PWA con `viewport-fit=cover`, iconos `maskable`, `sw.js`, `html.dark` y scrollbar oscuro.
 
 ### Fase 4 — P1C, videos, landing y E2E

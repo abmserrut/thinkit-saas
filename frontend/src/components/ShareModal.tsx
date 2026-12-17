@@ -31,7 +31,7 @@ export const ShareModal: React.FC<Props> = ({
 
   if (!post) return null;
 
-  const shareText = `"${post.originalThought}"${post.aiSynthesizedOutput ? `\n\n${post.aiSynthesizedOutput}` : ''}\n— ${t.share.quoteSuffix} (${window.location.origin})`;
+  const shareText = `"${post.originalThought}"${post.aiSynthesizedOutput ? `\n\n${post.aiSynthesizedOutput}` : ''}\n— ${t.share.quoteSuffix} (${window.location.origin}/t/${encodeURIComponent(post.id)})`;
   const recipients = thinkers.filter((th) => th.id !== currentUser?.id);
 
   const handleCopy = () => {

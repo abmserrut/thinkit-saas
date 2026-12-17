@@ -20,7 +20,7 @@ from app.api import thoughts as thoughts_api
 from app.core import rate_limit
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.security import get_current_user, hash_password, verify_password
+from app.core.security import get_current_user, get_optional_user, hash_password, verify_password
 from app.main import app
 from app.models.models import Neuron, Profile, Thought
 from app.schemas.schemas import ProfileUpdate, RegisterRequest, SynthesizeRequest, ThoughtCreate
@@ -1000,3 +1000,59 @@ async def test_synthesize_passes_explicit_lang_strips_title_and_iso_joined(monke
     assert llm_service.strip_leading_lens_title("**⚖️ Contraste Crítico:** Otro ángulo.") == "Otro ángulo."
     assert llm_service.strip_leading_lens_title("⚡ Chispa de Perspectiva:") == "⚡ Chispa de Perspectiva:"
     assert serialize_profile(user)["joinedAt"] == "2026-11-01T02:00:00+00:00"
+
+
+@pytest.mark.asyncio
+async def test_deep_link_thought_and_handle_endpoints_enforce_visibility():
+    statements: list = []
+    viewer = _make_profile()
+    tid = uuid.uuid4()
+
+    def _override_db():
+        return _CapturingDB([_BatchResult([])], statements)
+
+    try:
+        app.dependency_overrides[get_db] = _override_db
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            statements.clear()
+            app.dependency_overrides[get_optional_user] = lambda: None
+            empty_handle = await client.get("/api/users/by-handle/@@@")
+            assert empty_handle.status_code == 404
+            assert len(statements) == 0
+
+            statements.clear()
+            missing_handle = await client.get("/api/users/by-handle/@Alice_Dev")
+            assert missing_handle.status_code == 404
+            assert len(statements) == 1
+            compiled_h = statements[0].compile(dialect=postgresql.dialect())
+            sql_h = " ".join(str(compiled_h).split()).lower()
+            flat_params = {
+                str(v)
+                for val in compiled_h.params.values()
+                for v in (val if isinstance(val, (list, tuple, set)) else [val])
+            }
+            assert "lower(profiles.username)" in sql_h
+            assert "alice_dev" in flat_params
+
+            statements.clear()
+            anon_thought = await client.get(f"/api/thoughts/{tid}")
+            assert anon_thought.status_code == 404
+            assert len(statements) == 1
+            sql_anon = " ".join(str(statements[0].compile(dialect=postgresql.dialect())).split()).lower()
+            assert "thoughts.is_archived = false" in sql_anon
+            assert "thoughts.is_private = false" in sql_anon
+            assert "user_relations" not in sql_anon
+
+            statements.clear()
+            app.dependency_overrides[get_optional_user] = lambda: viewer
+            auth_thought = await client.get(f"/api/thoughts/{tid}")
+            assert auth_thought.status_code == 404
+            assert len(statements) == 1
+            sql_auth = " ".join(str(statements[0].compile(dialect=postgresql.dialect())).split()).lower()
+            assert "thoughts.is_archived = false" in sql_auth
+            assert "thoughts.is_private = false or thoughts.user_id =" in sql_auth
+            assert "user_relations" in sql_auth
+            assert "not in" in sql_auth
+    finally:
+        rate_limit.reset_rate_limits()
+        app.dependency_overrides.clear()

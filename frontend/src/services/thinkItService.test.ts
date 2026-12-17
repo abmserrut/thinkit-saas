@@ -196,4 +196,31 @@ describe('ThinkItService', () => {
     expect(unauthorizedEvents).toBe(1);
     expect(localStorage.getItem('thinkit_token')).toBeNull();
   });
+
+  it('strips leading @ and encodes handle in getUserByHandle', async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({ id: 'u-1', name: 'Alice', handle: '@alice.dev' }),
+    );
+    const user = await ThinkItService.getUserByHandle('@@alice.dev ');
+    const [rawUrl] = fetchMock.mock.calls[0] as [string, RequestInit?];
+    expect(new URL(rawUrl).pathname).toBe('/api/users/by-handle/alice.dev');
+    expect(user.handle).toBe('@alice.dev');
+  });
+
+  it('encodes thought id and normalizes response in getThoughtById', async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        id: 't-42',
+        author: { id: 'u-1', name: 'Alice', handle: '@alice' },
+        originalThought: 'Calm idea',
+        sparkers: [],
+        comments: [],
+      }),
+    );
+    const post = await ThinkItService.getThoughtById('t-42');
+    const [rawUrl] = fetchMock.mock.calls[0] as [string, RequestInit?];
+    expect(new URL(rawUrl).pathname).toBe('/api/thoughts/t-42');
+    expect(post.id).toBe('t-42');
+    expect(post.author.isFollowing).toBe(false);
+  });
 });
