@@ -211,10 +211,11 @@ async def list_thinkers(
     q: str | None = Query(None),
     limit: int = Query(50, ge=1, le=100),
     offset: int = Query(0, ge=0),
+    demo_only: bool = Query(False),
     current_user: Profile | None = Depends(get_optional_user),
     db: AsyncSession = Depends(get_db),
 ):
-    stmt = select(Profile)
+    stmt = select(Profile).where(Profile.is_demo == demo_only)
     if q and q.strip():
         p = f"%{q.strip()}%"
         stmt = stmt.where(or_(Profile.full_name.ilike(p), Profile.username.ilike(p), Profile.bio.ilike(p), Profile.role_tag.ilike(p)))
@@ -288,7 +289,8 @@ async def get_trends(db: AsyncSession = Depends(get_db)):
     rows = (
         await db.execute(
             select(Thought.original_thought, Thought.mood_tag)
-            .where(Thought.is_private == False, Thought.is_archived == False)
+            .join(Profile, Thought.user_id == Profile.id)
+            .where(Thought.is_private == False, Thought.is_archived == False, Profile.is_demo == False)
             .order_by(desc(Thought.created_at))
             .limit(200)
         )
@@ -347,6 +349,7 @@ async def synthesize_thought(
 async def get_thoughts(
     zero_rollo: bool = Query(False),
     following_only: bool = Query(False),
+    demo_only: bool = Query(False),
     q: str | None = Query(None),
     limit: int = Query(60, ge=1, le=100),
     offset: int = Query(0, ge=0),
@@ -358,7 +361,12 @@ async def get_thoughts(
     stmt = (
         select(Thought, Profile)
         .join(Profile, Thought.user_id == Profile.id)
-        .where(Thought.is_private == False, Thought.is_archived == False, Thought.is_zero_rollo == zero_rollo)
+        .where(
+            Thought.is_private == False,
+            Thought.is_archived == False,
+            Thought.is_zero_rollo == zero_rollo,
+            Profile.is_demo == demo_only,
+        )
     )
     if current_user:
         hidden_users_subq = select(UserRelation.target_id).where(UserRelation.actor_id == current_user.id)

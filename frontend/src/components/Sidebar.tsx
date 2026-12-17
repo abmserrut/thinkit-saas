@@ -18,10 +18,11 @@ import {
   Moon,
   HelpCircle,
   Download,
+  FlaskConical,
   LifeBuoy,
 } from 'lucide-react';
 
-export type AppTab = 'feed' | 'cruce-ia' | 'cero-rollo' | 'daily' | 'thinkers' | 'inbox' | 'profile' | 'feedback';
+export type AppTab = 'feed' | 'cruce-ia' | 'cero-rollo' | 'daily' | 'thinkers' | 'inbox' | 'profile' | 'demos' | 'feedback';
 
 interface Props {
   currentUser: ThinkerUser | null;
@@ -116,6 +117,7 @@ export const Sidebar: React.FC<Props> = ({
             <UserIcon className={`w-5 h-5 ${activeTab === 'profile' ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400 dark:text-slate-500'}`} />
             <span>{t.nav.profile}</span>
           </button>
+          {navBtn('demos', t.nav.demos, FlaskConical)}
           {navBtn('feedback', lang === 'en' ? 'Feedback & Safety' : 'Feedback y Ayuda', LifeBuoy)}
         </nav>
 

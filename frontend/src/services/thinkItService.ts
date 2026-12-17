@@ -256,9 +256,15 @@ export const ThinkItService = {
     return parseResponse<TrendItem[]>(res);
   },
 
-  async getThinkers(q?: string, limit = 50): Promise<ThinkerUser[]> {
+  async getThinkers(
+    q?: string,
+    limit = 50,
+    opts?: { demoOnly?: boolean; offset?: number },
+  ): Promise<ThinkerUser[]> {
     const params = new URLSearchParams({ limit: String(limit) });
     if (q?.trim()) params.set('q', q.trim());
+    if (opts?.demoOnly) params.set('demo_only', 'true');
+    if (opts?.offset !== undefined) params.set('offset', String(opts.offset));
     const res = await fetchWithTimeout(`${API_URL}/api/thinkers?${params.toString()}`, { headers: getAuthHeaders(false) });
     const rows = await parseResponse<ThinkerUser[]>(res);
     return rows.map(normalizeUser);
@@ -285,7 +291,7 @@ export const ThinkItService = {
 
   async getThoughts(
     zeroRollo = false,
-    opts?: { followingOnly?: boolean; q?: string; limit?: number; offset?: number },
+    opts?: { followingOnly?: boolean; demoOnly?: boolean; q?: string; limit?: number; offset?: number },
   ): Promise<ThoughtPost[]> {
     const params = new URLSearchParams({
       zero_rollo: String(zeroRollo),
@@ -293,6 +299,7 @@ export const ThinkItService = {
       offset: String(opts?.offset ?? 0),
     });
     if (opts?.followingOnly) params.set('following_only', 'true');
+    if (opts?.demoOnly) params.set('demo_only', 'true');
     if (opts?.q?.trim()) params.set('q', opts.q.trim());
     const res = await fetchWithTimeout(`${API_URL}/api/thoughts?${params.toString()}`, {
       headers: getAuthHeaders(false),

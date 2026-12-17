@@ -91,6 +91,35 @@ describe('ThinkItService', () => {
     expect(parsed.searchParams.get('q')).toBe('calma');
     expect(parsed.searchParams.get('limit')).toBe('20');
     expect(parsed.searchParams.get('offset')).toBe('40');
+    expect(parsed.searchParams.has('demo_only')).toBe(false);
+  });
+
+  it('sets demo_only=true for getThoughts only when requested', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse([]));
+    await ThinkItService.getThoughts(false, { demoOnly: true, limit: 50 });
+    const [rawUrl] = fetchMock.mock.calls[0] as [string, RequestInit?];
+    const parsed = new URL(rawUrl);
+    expect(parsed.pathname).toBe('/api/thoughts');
+    expect(parsed.searchParams.get('demo_only')).toBe('true');
+    expect(parsed.searchParams.get('limit')).toBe('50');
+  });
+
+  it('passes optional demo_only and offset parameters for getThinkers', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse([]));
+    await ThinkItService.getThinkers();
+    const defaultUrl = new URL((fetchMock.mock.calls[0] as [string, RequestInit?])[0]);
+    expect(defaultUrl.pathname).toBe('/api/thinkers');
+    expect(defaultUrl.searchParams.get('limit')).toBe('50');
+    expect(defaultUrl.searchParams.has('demo_only')).toBe(false);
+    expect(defaultUrl.searchParams.has('offset')).toBe(false);
+
+    fetchMock.mockResolvedValueOnce(jsonResponse([]));
+    await ThinkItService.getThinkers('  ana  ', 25, { demoOnly: true, offset: 10 });
+    const demoUrl = new URL((fetchMock.mock.calls[1] as [string, RequestInit?])[0]);
+    expect(demoUrl.searchParams.get('q')).toBe('ana');
+    expect(demoUrl.searchParams.get('limit')).toBe('25');
+    expect(demoUrl.searchParams.get('demo_only')).toBe('true');
+    expect(demoUrl.searchParams.get('offset')).toBe('10');
   });
 
   it('omits query string for getConversation when no options are provided', async () => {
