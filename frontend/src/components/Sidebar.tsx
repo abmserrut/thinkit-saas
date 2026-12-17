@@ -93,7 +93,7 @@ export const Sidebar: React.FC<Props> = ({
   };
 
   return (
-    <aside className="hidden md:flex md:col-span-3 border-r border-slate-200/80 dark:border-slate-800 p-5 lg:p-6 flex-col justify-between gap-4 sticky top-0 h-screen overflow-y-auto bg-white dark:bg-slate-900 select-none transition-colors duration-200">
+    <aside className="hidden md:flex md:col-span-3 border-r border-slate-300/70 dark:border-slate-800 p-5 lg:p-6 flex-col justify-between gap-4 sticky top-0 h-screen overflow-y-auto bg-white dark:bg-slate-900 select-none transition-colors duration-200">
       <div className="space-y-6">
         <button
           type="button"
@@ -128,7 +128,7 @@ export const Sidebar: React.FC<Props> = ({
 
         <button
           onClick={onComposeClick}
-          className="w-full py-3.5 px-4 bg-gradient-to-r from-indigo-600 via-indigo-600 to-emerald-500 hover:opacity-95 text-white font-extrabold text-sm rounded-2xl shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-2 cursor-pointer"
+          className="w-full py-3.5 px-4 bg-gradient-to-r from-indigo-600 via-indigo-600 to-emerald-700 dark:to-emerald-500 hover:opacity-95 text-white font-extrabold text-sm rounded-2xl shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-2 cursor-pointer"
         >
           <Plus className="w-4 h-4 stroke-[3]" />
           <span>{t.sidebar.compose}</span>
@@ -207,7 +207,7 @@ export const Sidebar: React.FC<Props> = ({
         </div>
 
         {currentUser ? (
-          <div className="flex items-center justify-between p-2 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-800">
+          <div className="flex items-center justify-between p-2 rounded-2xl bg-slate-100/85 dark:bg-slate-800/70 border border-slate-200/90 dark:border-slate-800">
             <button
               type="button"
               onClick={() => onSelectTab('profile')}
@@ -238,7 +238,7 @@ export const Sidebar: React.FC<Props> = ({
         ) : (
           <button
             onClick={onOpenAuthModal}
-            className="w-full py-2.5 px-3 bg-slate-900 dark:bg-indigo-600 hover:opacity-90 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full py-2.5 px-3 bg-indigo-600 dark:bg-indigo-600 hover:opacity-90 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer"
           >
             <LogIn className="w-4 h-4" />
             <span>{t.sidebar.login}</span>

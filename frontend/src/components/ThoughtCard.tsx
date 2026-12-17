@@ -229,7 +229,7 @@ export const ThoughtCard: React.FC<Props> = ({
   const timestampLabel = `${formatRelativeOrLocalDate(post.createdAt, lang, t.card)} ${post.isArchived ? t.card.archivedBadge : ''}`;
 
   return (
-    <article className="min-w-0 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-3xl p-4 sm:p-5 md:p-6 shadow-sm hover:shadow-md transition-all duration-200 space-y-3.5 md:space-y-4">
+    <article className="min-w-0 bg-white dark:bg-slate-900 border border-slate-300/75 dark:border-slate-800 hover:border-slate-400/80 dark:hover:border-slate-700 rounded-3xl p-4 sm:p-5 md:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.06),0_4px_12px_rgba(15,23,42,0.04)] dark:shadow-sm hover:shadow-md transition-all duration-200 space-y-3.5 md:space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 min-w-0">
@@ -567,7 +567,7 @@ export const ThoughtCard: React.FC<Props> = ({
       )}
 
       {post.crossedWith && (
-        <div className="relative rounded-2xl p-4 bg-gradient-to-r from-indigo-50/80 via-slate-50 to-emerald-50/50 dark:from-indigo-950/40 dark:via-slate-800/50 dark:to-emerald-950/30 border border-indigo-100/80 dark:border-indigo-900/50 space-y-2">
+        <div className="relative rounded-2xl p-4 bg-gradient-to-r from-indigo-100/75 via-slate-100/85 to-emerald-100/55 dark:from-indigo-950/40 dark:via-slate-800/50 dark:to-emerald-950/30 border border-indigo-200/90 dark:border-indigo-900/50 space-y-2">
           <div className="flex items-center justify-between text-[13px] md:text-xs font-bold text-indigo-700 dark:text-indigo-300">
             <span className="flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400 shrink-0" />
@@ -584,22 +584,22 @@ export const ThoughtCard: React.FC<Props> = ({
         <div
           className={`rounded-2xl p-4 md:p-5 relative shadow-xs dark:shadow-inner space-y-2 ${
             post.outputFormat === 'contrast'
-              ? 'thinkit-gradient-border-contrast bg-gradient-to-br from-rose-50/95 via-white to-indigo-50/75 dark:from-slate-900 dark:via-rose-950/70 dark:to-slate-950 text-slate-800 dark:text-slate-100'
-              : 'thinkit-gradient-border bg-gradient-to-br from-indigo-50/90 via-slate-50 to-emerald-50/70 dark:from-slate-950 dark:via-slate-950 dark:to-slate-950 text-slate-800 dark:text-slate-100'
+              ? 'thinkit-gradient-border-contrast bg-gradient-to-br from-rose-100/85 via-rose-50/70 to-indigo-100/70 dark:from-slate-900 dark:via-rose-950/70 dark:to-slate-950 text-slate-900 dark:text-slate-100'
+              : 'thinkit-gradient-border bg-gradient-to-br from-indigo-100/80 via-indigo-50/65 to-emerald-100/70 dark:from-slate-950 dark:via-slate-950 dark:to-slate-950 text-slate-900 dark:text-slate-100'
           }`}
         >
           <div className="flex items-center justify-between">
             <span
               className={`inline-flex items-center gap-1 text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
                 post.outputFormat === 'contrast'
-                  ? 'text-rose-800 bg-rose-100/90 border-rose-200/90 dark:text-rose-300 dark:bg-rose-950/80 dark:border-rose-800/70'
-                  : 'text-emerald-800 bg-emerald-100/90 border-emerald-200/90 dark:text-emerald-400 dark:bg-emerald-950/70 dark:border-emerald-800/60'
+                  ? 'text-white bg-rose-700 border-rose-700 shadow-xs dark:shadow-none dark:text-rose-300 dark:bg-rose-950/80 dark:border-rose-800/70'
+                  : 'text-white bg-emerald-700 border-emerald-700 shadow-xs dark:shadow-none dark:text-emerald-400 dark:bg-emerald-950/70 dark:border-emerald-800/60'
               }`}
             >
               <Sparkles
                 aria-hidden="true"
                 className={`w-3 h-3 ${
-                  post.outputFormat === 'contrast' ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'
+                  post.outputFormat === 'contrast' ? 'text-rose-100 dark:text-rose-400' : 'text-emerald-100 dark:text-emerald-400'
                 }`}
               />
               <span>
@@ -609,12 +609,12 @@ export const ThoughtCard: React.FC<Props> = ({
             <button
               onClick={copyAiOutput}
               title={t.card.copyAiTitle}
-              className="text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition p-1 cursor-pointer"
+              className="text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white transition p-1 cursor-pointer"
             >
               {copiedAi ? <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
             </button>
           </div>
-          <p className="text-[14px] md:text-sm text-slate-700 dark:text-slate-200 whitespace-pre-line leading-relaxed font-normal break-words">
+          <p className="text-[14px] md:text-sm text-slate-800 dark:text-slate-200 whitespace-pre-line leading-relaxed font-normal break-words">
             {displayAiOutput}
           </p>
         </div>
@@ -776,7 +776,7 @@ export const ThoughtCard: React.FC<Props> = ({
                       onClick={() => onOpenProfile(neuron.author)}
                       className="w-7 h-7 rounded-xl cursor-pointer hover:opacity-80 transition shrink-0 mt-0.5"
                     />
-                    <div className="bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex-1 min-w-0 shadow-xs space-y-1.5">
+                    <div className="bg-slate-50/90 dark:bg-slate-900 p-3 rounded-2xl border border-slate-300/75 dark:border-slate-800 flex-1 min-w-0 shadow-xs space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0">
                           <span

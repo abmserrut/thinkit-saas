@@ -808,13 +808,13 @@ export default function App() {
   const privatePosts = myThoughts.filter((p) => p.isPrivate && !p.isArchived);
 
   return (
-    <div className="min-h-screen w-full overflow-x-clip bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 selection:bg-indigo-500 selection:text-white transition-colors duration-200">
+    <div className="min-h-screen w-full overflow-x-clip bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 selection:bg-indigo-500 selection:text-white transition-colors duration-200">
       {isLanding && !hasRouteOverlay ? (
         !authResolved || currentUser ? (
           <div
             role="status"
             aria-label={lang === 'en' ? 'Loading Think it' : 'Cargando Think it'}
-            className="min-h-screen w-full bg-slate-50 dark:bg-slate-950 flex items-center justify-center"
+            className="min-h-screen w-full bg-slate-100 dark:bg-slate-950 flex items-center justify-center"
           >
             <Logo size="md" showSlogan={false} />
           </div>
@@ -868,7 +868,7 @@ export default function App() {
           onOpenLegal={(doc) => setLegalDoc(doc)}
         />
 
-        <main className={`col-span-1 md:col-span-9 ${activeTab === 'inbox' && !hasRouteOverlay ? 'md:h-screen md:overflow-hidden' : 'lg:col-span-6 border-r border-slate-200/80 dark:border-slate-800 min-h-screen pb-24 md:pb-12'} min-w-0 bg-white dark:bg-slate-900 transition-colors duration-200`}>
+        <main className={`col-span-1 md:col-span-9 ${activeTab === 'inbox' && !hasRouteOverlay ? 'md:h-screen md:overflow-hidden' : 'lg:col-span-6 border-r border-slate-300/70 dark:border-slate-800 min-h-screen pb-24 md:pb-12'} min-w-0 bg-slate-100 dark:bg-slate-900 transition-colors duration-200`}>
           <div className="md:hidden sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 px-4 py-2.5 flex items-center justify-between gap-3">
             <button
               type="button"
@@ -1252,7 +1252,7 @@ export default function App() {
                             </button>
                             <DemoBadge isDemo={th.isDemo} compact />
                           </div>
-                          <p className="text-[13px] md:text-xs text-slate-400 truncate">{th.handle}</p>
+                          <p className="text-[13px] md:text-xs text-slate-600 dark:text-slate-400 truncate">{th.handle}</p>
                           {th.roleTag && (
                             <span className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-full font-semibold inline-block mt-0.5">
                               {getRoleTagLabel(th.roleTag, lang)}
@@ -1264,7 +1264,7 @@ export default function App() {
                       <p className="text-[13.5px] md:text-xs text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">{th.bio}</p>
 
                       <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-[13px] md:text-xs">
-                        <span className="text-slate-400 font-medium">{th.followersCount} {pluralize(th.followersCount, t.profile.statThinkerSingular, t.profile.statThinkers)}</span>
+                        <span className="text-slate-600 dark:text-slate-400 font-medium">{th.followersCount} {pluralize(th.followersCount, t.profile.statThinkerSingular, t.profile.statThinkers)}</span>
                         <button
                           onClick={() => handleToggleFollow(th.id)}
                           className={`px-3 py-1.5 rounded-xl font-bold transition flex items-center gap-1 cursor-pointer ${
@@ -1292,7 +1292,7 @@ export default function App() {
                     className={`pb-1 transition font-heading cursor-pointer ${
                       feedSubTab === 'para-ti'
                         ? 'text-indigo-600 dark:text-indigo-400 border-b-2 border-indigo-600 dark:border-indigo-400 font-extrabold'
-                        : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                     }`}
                   >
                     {t.feed.forYou}
@@ -1308,7 +1308,7 @@ export default function App() {
                     className={`pb-1 transition font-heading cursor-pointer ${
                       feedSubTab === 'siguiendo'
                         ? 'text-indigo-600 dark:text-indigo-400 border-b-2 border-indigo-600 dark:border-indigo-400 font-extrabold'
-                        : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                     }`}
                   >
                     {t.feed.following}
@@ -1686,13 +1686,13 @@ export default function App() {
                       <Avatar src={currentUser.avatar} name={currentUser.name} className="w-10 h-10 rounded-xl shrink-0" />
                       <div className="min-w-0">
                         <p className="text-sm font-black text-slate-900 dark:text-white truncate">{currentUser.name}</p>
-                        <p className="text-[11px] text-slate-400 truncate">{currentUser.handle}</p>
+                        <p className="text-[11px] text-slate-600 dark:text-slate-400 truncate">{currentUser.handle}</p>
                       </div>
                     </>
                   ) : (
                     <div>
                       <p className="text-sm font-black text-slate-900 dark:text-white">{t.drawer.guestName}</p>
-                      <p className="text-[11px] text-slate-400">{t.drawer.guestSub}</p>
+                      <p className="text-[11px] text-slate-600 dark:text-slate-400">{t.drawer.guestSub}</p>
                     </div>
                   )}
                 </div>
