@@ -582,10 +582,10 @@ export const ThoughtCard: React.FC<Props> = ({
 
       {post.aiSynthesizedOutput && (
         <div
-          className={`border rounded-2xl p-4 md:p-5 relative shadow-inner space-y-2 ${
+          className={`rounded-2xl p-4 md:p-5 relative shadow-inner space-y-2 ${
             post.outputFormat === 'contrast'
-              ? 'bg-gradient-to-br from-slate-900 via-rose-950/40 to-slate-950 border-rose-900/60 text-slate-100'
-              : 'bg-slate-900 dark:bg-slate-950 border-slate-800 text-slate-100'
+              ? 'thinkit-gradient-border-contrast bg-gradient-to-br from-slate-900 via-rose-950/40 to-slate-950 text-slate-100'
+              : 'thinkit-gradient-border bg-slate-900 dark:bg-slate-950 text-slate-100'
           }`}
         >
           <div className="flex items-center justify-between">

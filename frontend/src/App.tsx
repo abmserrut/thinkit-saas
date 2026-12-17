@@ -882,7 +882,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => { setViewingProfile(null); setActiveTab('inbox'); }}
-                className="relative min-h-[44px] min-w-[44px] flex items-center justify-center p-2 rounded-xl text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer"
+                className="relative min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
                 title={t.header.messages}
                 aria-label={t.header.messages}
               >
@@ -894,25 +894,36 @@ export default function App() {
                 )}
               </button>
               {currentUser ? (
-                <button
-                  type="button"
-                  onClick={() => setIsMobileMenuOpen(true)}
-                  aria-label={t.drawer.menuLabel}
-                  className="min-h-[44px] min-w-[44px] flex items-center justify-center gap-1.5 pl-1 pr-2 py-1 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 cursor-pointer"
-                >
-                  <Avatar
-                    src={currentUser.avatar}
-                    name={currentUser.name}
-                    className="w-7 h-7 rounded-xl ring-2 ring-indigo-500/20"
-                  />
-                  <Menu className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => { setViewingProfile(null); setActiveTab('profile'); }}
+                    aria-label={t.nav.profile}
+                    title={t.nav.profile}
+                    className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
+                  >
+                    <Avatar
+                      src={currentUser.avatar}
+                      name={currentUser.name}
+                      className="w-9 h-9 rounded-full ring-1 ring-slate-200 dark:ring-slate-700 hover:ring-indigo-400/70 transition"
+                    />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsMobileMenuOpen(true)}
+                    aria-label={t.drawer.menuLabel}
+                    aria-expanded={isMobileMenuOpen}
+                    className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
+                  >
+                    <Menu className="w-4 h-4" />
+                  </button>
+                </>
               ) : (
                 <>
                   <button
                     type="button"
-                    onClick={() => setIsAuthModalOpen(true)}
-                    className="min-h-[44px] min-w-[44px] justify-center px-3.5 py-2 md:py-1.5 rounded-xl text-[13px] md:text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-1.5 cursor-pointer"
+                    onClick={() => { setAuthModalMode('login'); setIsAuthModalOpen(true); }}
+                    className="min-h-[44px] min-w-[44px] justify-center px-3.5 py-2 md:py-1.5 rounded-xl text-[13px] md:text-xs font-bold bg-gradient-to-r from-indigo-600 to-emerald-500 hover:brightness-110 shadow-sm shadow-indigo-600/20 text-white flex items-center gap-1.5 cursor-pointer"
                   >
                     <LogIn className="w-3.5 h-3.5" />
                     <span>{t.header.login}</span>
@@ -921,7 +932,8 @@ export default function App() {
                     type="button"
                     onClick={() => setIsMobileMenuOpen(true)}
                     aria-label={t.drawer.menuLabel}
-                    className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-2 rounded-xl text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 cursor-pointer"
+                    aria-expanded={isMobileMenuOpen}
+                    className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
                   >
                     <Menu className="w-4 h-4" />
                   </button>
@@ -1660,7 +1672,12 @@ export default function App() {
             if (e.target === e.currentTarget) setIsMobileMenuOpen(false);
           }}
         >
-          <div className="relative z-10 w-80 max-w-[85vw] h-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between overflow-y-auto shadow-2xl">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={t.drawer.menuLabel}
+            className="relative z-10 w-80 max-w-[85vw] h-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between overflow-y-auto shadow-2xl"
+          >
             <div className="space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-2.5 min-w-0">

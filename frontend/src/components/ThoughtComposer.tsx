@@ -360,7 +360,7 @@ export const ThoughtComposer: React.FC<Props> = ({
   };
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm transition-colors">
+    <div className="bg-white dark:bg-slate-900 rounded-3xl thinkit-gradient-border shadow-sm dark:shadow-lg dark:shadow-black/20 transition-colors">
       <form onSubmit={handlePublish} className="p-3.5 sm:p-5 space-y-3.5">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -526,7 +526,7 @@ export const ThoughtComposer: React.FC<Props> = ({
         )}
 
         {(showAiPanel || isSynthesizing || synthesizedResult) && (
-          <div className="bg-gradient-to-r from-indigo-50/70 via-slate-50 to-emerald-50/40 dark:from-indigo-950/40 dark:via-slate-800/50 dark:to-emerald-950/30 rounded-2xl p-3.5 border border-indigo-100/80 dark:border-indigo-900/50 space-y-3">
+          <div className="bg-gradient-to-r from-indigo-50/70 via-slate-50 to-emerald-50/40 dark:from-indigo-950/40 dark:via-slate-800/50 dark:to-emerald-950/30 rounded-2xl p-3.5 thinkit-gradient-border-strong space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
                 <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
@@ -881,7 +881,7 @@ export const ThoughtComposer: React.FC<Props> = ({
               onClick={() => setShowAiPanel((v) => !v)}
               title={t.composer.aiToggleTitle}
               className={`min-h-[44px] min-w-[44px] justify-center px-2.5 py-1.5 rounded-xl text-[13px] md:text-xs font-bold flex items-center gap-1 transition cursor-pointer ${
-                showAiPanel ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                showAiPanel ? 'thinkit-gradient-border bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
               <Sparkles className="w-4 h-4 text-indigo-500" />

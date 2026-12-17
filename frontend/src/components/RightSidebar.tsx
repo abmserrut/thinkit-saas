@@ -58,7 +58,7 @@ export const RightSidebar: React.FC<Props> = ({
         />
       </div>
 
-      <div className="bg-gradient-to-br from-indigo-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-5 shadow-lg relative overflow-hidden group">
+      <div className="bg-gradient-to-br from-indigo-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-5 shadow-lg relative overflow-hidden group thinkit-gradient-border-strong thinkit-gradient-border-hover">
         <div className="absolute -top-10 -right-10 w-32 h-32 bg-emerald-400/20 rounded-full blur-xl group-hover:scale-125 transition-transform duration-500 pointer-events-none" />
         <div className="relative z-10 space-y-2">
           <span className="text-[10px] font-black tracking-wider uppercase text-emerald-300 bg-emerald-950/80 px-2 py-0.5 rounded-md inline-block border border-emerald-800/50">
@@ -68,7 +68,7 @@ export const RightSidebar: React.FC<Props> = ({
           <p className="text-xs text-slate-300 leading-relaxed">{t.rightSidebar.inviteDesc}</p>
           <button
             onClick={onOpenInviteModal}
-            className="w-full mt-2 bg-gradient-to-r from-emerald-400 to-emerald-500 hover:from-emerald-300 hover:to-emerald-400 text-slate-950 font-black py-2.5 px-3 rounded-xl text-xs transition shadow-md shadow-emerald-500/20 flex items-center justify-center gap-1.5 cursor-pointer"
+            className="w-full mt-2 bg-gradient-to-r from-emerald-400 to-emerald-500 hover:from-emerald-300 hover:to-emerald-400 text-slate-950 font-black py-2.5 px-3 rounded-xl text-xs transition shadow-md shadow-emerald-500/20 flex items-center justify-center gap-1.5 cursor-pointer motion-safe:hover:-translate-y-px"
           >
             <Share2 className="w-3.5 h-3.5" />
             <span>{t.rightSidebar.copyInviteBtn}</span>
