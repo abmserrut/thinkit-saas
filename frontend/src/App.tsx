@@ -16,13 +16,14 @@ import { AuthModal } from './components/AuthModal';
 import { ShareModal } from './components/ShareModal';
 import { MobileNav } from './components/MobileNav';
 import { OnboardingTourModal } from './components/OnboardingTourModal';
+import { DemoSection } from './components/DemoSection';
 import { FeedbackSection } from './components/FeedbackSection';
 import { LegalDoc, LegalModal } from './components/LegalModal';
 import { ReportTarget, SafetyReportModal } from './components/SafetyReportModal';
 import { ThinkItService } from './services/thinkItService';
 import { useI18n } from './i18n/I18nContext';
 import { getRoleTagLabel } from './data/roleTags';
-import { Sparkles, UserCheck, UserPlus, RefreshCw, LogIn, MessageSquare, HelpCircle, Menu, X, Sun, Moon, Globe, LogOut, Download, Users, User, Search, LifeBuoy, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Sparkles, UserCheck, UserPlus, RefreshCw, LogIn, MessageSquare, HelpCircle, Menu, X, Sun, Moon, Globe, LogOut, Download, Users, User, Search, FlaskConical, LifeBuoy, CheckCircle2, AlertCircle } from 'lucide-react';
 
 type FeedKind = 'regular' | 'following' | 'zero';
 
@@ -715,6 +716,7 @@ export default function App() {
   const activeFeedKind: FeedKind = activeTab === 'feed' && feedSubTab === 'siguiendo' ? 'following' : 'regular';
   const feedSource = activeFeedKind === 'following' ? followingPosts : posts;
   const displayedPosts = feedSource.filter((post) => {
+    if (post.author.isDemo) return false;
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       const matchThought = post.originalThought.toLowerCase().includes(q);
@@ -923,7 +925,7 @@ export default function App() {
           ) : activeTab === 'cero-rollo' ? (
             <ZeroRolloSection
               currentUser={currentUser}
-              zeroRolloPosts={zeroRolloPosts}
+              zeroRolloPosts={zeroRolloPosts.filter((p) => !p.author.isDemo)}
               onAddZeroRolloPost={handleAddZeroRolloPost}
               onRequireAuth={() => setIsAuthModalOpen(true)}
               onSpark={handleSpark}
@@ -952,6 +954,17 @@ export default function App() {
               onThreadsUpdated={refreshUnread}
               initialUser={inboxTargetUser}
               onInitialUserConsumed={() => setInboxTargetUser(null)}
+            />
+          ) : activeTab === 'demos' ? (
+            <DemoSection
+              key={currentUser?.id ?? 'anon'}
+              currentUser={currentUser}
+              onRequireAuth={() => setIsAuthModalOpen(true)}
+              onOpenProfile={(u) => setViewingProfile(u)}
+              onShareThought={(p) => setSharePost(p)}
+              onReportThought={handleReportThought}
+              onMuteUser={handleMuteUser}
+              onBlockUser={handleBlockUser}
             />
           ) : activeTab === 'feedback' ? (
             <FeedbackSection
@@ -1006,7 +1019,7 @@ export default function App() {
               {(() => {
                 const q = thinkersSearch.trim().toLowerCase();
                 const visibleDirThinkers = thinkers.filter((th) => {
-                  if (th.id === currentUser?.id) return false;
+                  if (th.id === currentUser?.id || th.isDemo) return false;
                   const cname = (th.name || '').trim().toLowerCase();
                   const chandle = (th.handle || '').trim().toLowerCase();
                   if (!cname || cname === 'string' || chandle === '@string' || chandle === 'string') return false;
@@ -1523,6 +1536,15 @@ export default function App() {
                 >
                   <HelpCircle className="w-4 h-4 text-indigo-500" />
                   <span>{t.sidebar.tour}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => { setIsMobileMenuOpen(false); setViewingProfile(null); setActiveTab('demos'); }}
+                  className="w-full min-h-[44px] flex items-center gap-3 px-3.5 py-3 rounded-2xl text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  <FlaskConical className="w-4 h-4 text-indigo-500" />
+                  <span>{t.nav.demos}</span>
                 </button>
 
                 <button

@@ -28,7 +28,7 @@ export const RightSidebar: React.FC<Props> = ({
   const { t } = useI18n();
   const visibleThinkers = suggestedThinkers
     .filter((th) => {
-      if (th.id === currentUserId) return false;
+      if (th.id === currentUserId || th.isDemo) return false;
       const cleanName = (th.name || '').trim().toLowerCase();
       const cleanHandle = (th.handle || '').trim().toLowerCase();
       if (!cleanName || cleanName === 'string' || cleanHandle === '@string' || cleanHandle === 'string') {
@@ -88,7 +88,6 @@ export const RightSidebar: React.FC<Props> = ({
               <div key={thinker.id} className="flex items-center justify-between gap-2">
                 <div
                   onClick={() => onOpenProfile(thinker)}
-                  title={thinker.isDemo ? t.demo.tooltip : undefined}
                   className="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0 group"
                 >
                   <Avatar src={thinker.avatar} name={thinker.name} className="w-9 h-9 rounded-xl shrink-0 ring-1 ring-slate-200 dark:ring-slate-700 group-hover:ring-indigo-500 transition" />

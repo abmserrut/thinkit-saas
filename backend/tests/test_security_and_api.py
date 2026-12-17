@@ -899,3 +899,34 @@ def test_hardening_settings_dockerfile_avatars_and_vercel_headers():
     assert global_headers["X-Frame-Options"] == "DENY"
     assert global_headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
     assert "microphone=(self)" in global_headers["Permissions-Policy"]
+
+
+@pytest.mark.asyncio
+async def test_demo_content_isolation_in_thoughts_thinkers_and_trends():
+    statements: list = []
+
+    def _override_db():
+        return _CapturingDB([_BatchResult([])], statements)
+
+    cases = [
+        ("/api/thoughts", {}, "profiles.is_demo = false", False),
+        ("/api/thoughts", {"demo_only": "true", "zero_rollo": "true"}, "profiles.is_demo = true", False),
+        ("/api/thinkers", {}, "profiles.is_demo = false", False),
+        ("/api/thinkers", {"demo_only": "true"}, "profiles.is_demo = true", False),
+        ("/api/trends", {}, "profiles.is_demo = false", True),
+    ]
+    try:
+        app.dependency_overrides[get_db] = _override_db
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            for path, params, expected_clause, require_join in cases:
+                statements.clear()
+                res = await client.get(path, params=params)
+                assert res.status_code == 200, (path, params, res.text)
+                assert len(statements) == 1, (path, params, len(statements))
+                sql = " ".join(str(statements[0].compile(dialect=postgresql.dialect())).split()).lower()
+                assert expected_clause in sql, (path, params, sql)
+                if require_join:
+                    assert "join profiles" in sql, (path, params, sql)
+    finally:
+        rate_limit.reset_rate_limits()
+        app.dependency_overrides.clear()

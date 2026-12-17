@@ -12,6 +12,7 @@ const TRANSLATIONS = {
       thinkers: 'Mis Thinkers',
       inbox: 'Mensajes',
       profile: 'Mi Perfil',
+      demos: 'Ejemplos',
     },
     mobileNav: {
       feed: 'Feed',
@@ -353,6 +354,18 @@ const TRANSLATIONS = {
     demo: {
       badge: 'Ejemplo',
       tooltip: 'Perfil de ejemplo didáctico para mostrar ideas, cruces con IA y sparks. No es un usuario real.',
+      sectionTitle: 'Espacio de ejemplos',
+      sectionSubtitle: 'Perfiles y pensamientos ilustrativos para explorar cómo funcionan los cruces con IA, las chispas y Cero Rollo. Están separados del feed y de los perfiles reales.',
+      profilesHeading: 'Perfiles de ejemplo',
+      postsHeading: 'Publicaciones de ejemplo',
+      allPostsTab: 'Publicaciones',
+      zeroRolloTab: 'Cero Rollo',
+      viewProfile: 'Ver perfil',
+      loading: 'Cargando ejemplos...',
+      emptyProfiles: 'No hay perfiles de ejemplo disponibles ahora mismo.',
+      emptyPosts: 'No hay publicaciones de ejemplo en esta vista todavía.',
+      loadError: 'No se pudo cargar la sección de ejemplos.',
+      retry: 'Reintentar',
     },
     profile: {
       networkFollowersTitle: 'Thinkers que siguen este perfil',
@@ -473,6 +486,7 @@ const TRANSLATIONS = {
       thinkers: 'My Thinkers',
       inbox: 'Messages',
       profile: 'My Profile',
+      demos: 'Demos',
     },
     mobileNav: {
       feed: 'Feed',
@@ -814,6 +828,18 @@ const TRANSLATIONS = {
     demo: {
       badge: 'Demo',
       tooltip: 'Illustrative example profile showing ideas, AI crosses, and sparks. Not a real user account.',
+      sectionTitle: 'Demo showcase',
+      sectionSubtitle: 'Illustrative profiles and thoughts to explore how AI crosses, sparks, and Zero Fluff work. Kept separate from the real feed and profiles.',
+      profilesHeading: 'Example profiles',
+      postsHeading: 'Example posts',
+      allPostsTab: 'Posts',
+      zeroRolloTab: 'Zero Fluff',
+      viewProfile: 'View profile',
+      loading: 'Loading demos...',
+      emptyProfiles: 'No example profiles available right now.',
+      emptyPosts: 'No example posts in this view yet.',
+      loadError: 'Could not load the demo showcase.',
+      retry: 'Retry',
     },
     profile: {
       networkFollowersTitle: 'Thinkers following this profile',
