@@ -23,6 +23,8 @@ import {
   Check,
 } from 'lucide-react';
 import { fireConfetti } from '../utils/confetti';
+import { appendTranscription, useVoiceRecorder } from '../hooks/useVoiceRecorder';
+import { useSynthesize } from '../hooks/useSynthesize';
 
 interface Props {
   currentUser: ThinkerUser | null;
@@ -82,16 +84,6 @@ export const ThoughtComposer: React.FC<Props> = ({
   const [showImageMenu, setShowImageMenu] = useState(false);
   const [showAiPanel, setShowAiPanel] = useState(defaultExpandAi);
 
-  const [isSynthesizing, setIsSynthesizing] = useState(false);
-  const [synthSeconds, setSynthSeconds] = useState(0);
-  const synthAbortRef = useRef<AbortController | null>(null);
-  const synthTimerRef = useRef<number | null>(null);
-
-  const [isRecording, setIsRecording] = useState(false);
-  const [isTranscribing, setIsTranscribing] = useState(false);
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
-
   const [imageUrl, setImageUrl] = useState('');
   const [imagePreview, setImagePreview] = useState('');
   const [pendingCropFile, setPendingCropFile] = useState<File | null>(null);
@@ -104,6 +96,27 @@ export const ThoughtComposer: React.FC<Props> = ({
   const thoughtInputRef = useRef<HTMLTextAreaElement>(null);
   const moodMenuRef = useRef<HTMLDivElement>(null);
   const imageMenuRef = useRef<HTMLDivElement>(null);
+
+  const { isSynthesizing, synthSeconds, synthesize, stopSynthesize } = useSynthesize({
+    lang,
+    isAuthenticated: Boolean(currentUser),
+    onRequireAuth,
+    onError: setErrorMsg,
+    onResult: setSynthesizedResult,
+    errWriteFirst: t.composer.errWriteFirst,
+    errAiCancelled: t.composer.errAiCancelled,
+    errAiConnect: t.composer.errAiConnect,
+  });
+
+  const { isRecording, isTranscribing, startRecording, stopRecording } = useVoiceRecorder({
+    isAuthenticated: Boolean(currentUser),
+    onRequireAuth,
+    onError: setErrorMsg,
+    onTranscription: (text) => setThoughtText((prev) => appendTranscription(prev, text)),
+    errMicDenied: t.composer.errMicDenied,
+    errAudioClear: t.composer.errAudioClear,
+    errAudioTrans: t.composer.errAudioTrans,
+  });
 
   useEffect(() => {
     const closeMenus = (e: MouseEvent) => {
@@ -155,44 +168,6 @@ export const ThoughtComposer: React.FC<Props> = ({
   }, [crossType, activeThinkerId, posts]);
 
   const activeThinkerPost = thinkerPosts.length > 0 ? thinkerPosts[selectedThinkerPostIdx % thinkerPosts.length] : null;
-
-  const startRecording = async () => {
-    setErrorMsg('');
-    if (!currentUser) return onRequireAuth();
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mr = new MediaRecorder(stream);
-      chunksRef.current = [];
-      mr.ondataavailable = (ev) => { if (ev.data.size > 0) chunksRef.current.push(ev.data); };
-      mr.onstop = async () => {
-        stream.getTracks().forEach((tr) => tr.stop());
-        const blob = new Blob(chunksRef.current, { type: 'audio/webm' });
-        if (blob.size < 500) return;
-        setIsTranscribing(true);
-        try {
-          const { transcription: text } = await ThinkItService.uploadAudio(blob);
-          if (text) setThoughtText((prev) => (prev ? `${prev.trim()} ${text}` : text));
-          else setErrorMsg(t.composer.errAudioClear);
-        } catch (err) {
-          setErrorMsg(err instanceof Error ? err.message : t.composer.errAudioTrans);
-        } finally {
-          setIsTranscribing(false);
-        }
-      };
-      mr.start();
-      mediaRecorderRef.current = mr;
-      setIsRecording(true);
-    } catch {
-      setErrorMsg(t.composer.errMicDenied);
-    }
-  };
-
-  const stopRecording = () => {
-    if (mediaRecorderRef.current && isRecording) {
-      mediaRecorderRef.current.stop();
-      setIsRecording(false);
-    }
-  };
 
   const triggerImageUpload = (withOcr: boolean) => {
     setShowImageMenu(false);
@@ -259,47 +234,14 @@ export const ThoughtComposer: React.FC<Props> = ({
     setFocusOpen(true);
   };
 
-  const handleStopSynthesize = () => {
-    synthAbortRef.current?.abort();
-    if (synthTimerRef.current) {
-      window.clearInterval(synthTimerRef.current);
-      synthTimerRef.current = null;
-    }
-    setIsSynthesizing(false);
-  };
-
-  const handleSynthesize = async () => {
-    setErrorMsg('');
-    if (!currentUser) return onRequireAuth();
-    if (!thoughtText.trim()) return setErrorMsg(t.composer.errWriteFirst);
+  const handleSynthesize = () => {
     const meta = getCrossMetadata();
-    const controller = new AbortController();
-    synthAbortRef.current = controller;
-    setIsSynthesizing(true);
-    setSynthSeconds(0);
-    if (synthTimerRef.current) window.clearInterval(synthTimerRef.current);
-    synthTimerRef.current = window.setInterval(() => setSynthSeconds((s) => s + 1), 1000);
-
-    try {
-      const res = await ThinkItService.synthesizeThought(
-        {
-          thought: thoughtText.trim(),
-          cross_source: meta.source,
-          cross_quote: meta.quote,
-          format: aiFormat,
-          lang,
-        },
-        controller.signal
-      );
-      setSynthesizedResult(res.synthesized_output);
-    } catch (err) {
-      setErrorMsg((err as Error)?.name === 'AbortError' ? t.composer.errAiCancelled : err instanceof Error ? err.message : t.composer.errAiConnect);
-    } finally {
-      if (synthTimerRef.current) window.clearInterval(synthTimerRef.current);
-      synthTimerRef.current = null;
-      synthAbortRef.current = null;
-      setIsSynthesizing(false);
-    }
+    void synthesize({
+      thought: thoughtText,
+      crossSource: meta.source,
+      crossQuote: meta.quote,
+      format: aiFormat,
+    });
   };
 
   const handlePublish = async (e: React.FormEvent) => {
@@ -555,7 +497,7 @@ export const ThoughtComposer: React.FC<Props> = ({
                     </span>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{t.composer.aiPatience}</p>
                   </div>
-                  <button type="button" onClick={handleStopSynthesize} className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 cursor-pointer">
+                  <button type="button" onClick={stopSynthesize} className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 cursor-pointer">
                     <Square className="w-3 h-3 fill-current" />
                     <span>{t.composer.stopBtn}</span>
                   </button>
