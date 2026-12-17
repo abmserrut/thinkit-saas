@@ -37,6 +37,7 @@ async def _serialize_messages_batch(db: AsyncSession, rows: Sequence[DirectMessa
                     "imageUrl": th.image_url,
                     "authorName": "Thinker Anónimo" if th.is_anonymous else author.full_name,
                     "authorHandle": "@mente_en_paz" if th.is_anonymous else f"@{author.username.lstrip('@')}",
+                    "isAnonymous": bool(th.is_anonymous),
                 }
 
     return [

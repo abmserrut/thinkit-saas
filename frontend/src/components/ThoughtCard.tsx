@@ -29,7 +29,8 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { ThinkItService } from '../services/thinkItService';
-import { Lang, Translations, useI18n } from '../i18n/I18nContext';
+import { Translations, useI18n } from '../i18n/I18nContext';
+import { formatRelativeOrLocalDate, pluralize, stripLeadingAiLensTitle } from '../utils/formatters';
 
 interface Props {
   post: ThoughtPost;
@@ -47,17 +48,6 @@ interface Props {
   onReportThought?: (post: ThoughtPost) => void;
   onMuteUser?: (user: ThinkerUser) => void;
   onBlockUser?: (user: ThinkerUser) => void;
-}
-
-function formatThoughtDate(iso: string, lang: Lang, t: Translations): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  const diffMin = Math.floor((Date.now() - date.getTime()) / 60000);
-  if (diffMin < 1) return t.card.justNow;
-  if (diffMin < 60) return `${t.card.minAgoPrefix}${diffMin}${t.card.minAgoSuffix}`;
-  const diffH = Math.floor(diffMin / 60);
-  if (diffH < 24) return `${t.card.hourAgoPrefix}${diffH}${t.card.hourAgoSuffix}`;
-  return date.toLocaleDateString(lang === 'en' ? 'en-US' : 'es-ES', { day: 'numeric', month: 'short' });
 }
 
 function getMoodLabel(moodTag: string, t: Translations): string {
@@ -97,7 +87,11 @@ export const ThoughtCard: React.FC<Props> = ({
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmBlock, setConfirmBlock] = useState(false);
   const canManageOwn = Boolean(post.isMine && (onEditThought || onArchiveThought || onDeleteThought));
-  const canTargetAuthor = Boolean(!post.isMine && !post.isAnonymous && post.author.id !== 'anon');
+  const isAnonymousPost = Boolean(post.isAnonymous || post.author.id === 'anon');
+  const displayAuthorName = isAnonymousPost ? t.card.anonymousName : post.author.name;
+  const displayAuthorHandle = isAnonymousPost ? t.card.anonymousHandle : post.author.handle;
+  const displayAiOutput = post.aiSynthesizedOutput ? stripLeadingAiLensTitle(post.aiSynthesizedOutput) : '';
+  const canTargetAuthor = Boolean(!post.isMine && !isAnonymousPost);
   const canModerateOther = Boolean(!post.isMine && (onReportThought || (canTargetAuthor && (onMuteUser || onBlockUser))));
   const [isEditing, setIsEditing] = useState(false);
   const [editText, setEditText] = useState(post.originalThought);
@@ -187,7 +181,7 @@ export const ThoughtCard: React.FC<Props> = ({
 
   const copyAiOutput = () => {
     if (post.aiSynthesizedOutput) {
-      navigator.clipboard.writeText(post.aiSynthesizedOutput);
+      navigator.clipboard.writeText(displayAiOutput || post.aiSynthesizedOutput);
       setCopiedAi(true);
       setTimeout(() => setCopiedAi(false), 2000);
     }
@@ -202,16 +196,16 @@ export const ThoughtCard: React.FC<Props> = ({
           className={`flex items-center gap-3 min-w-0 select-none group ${post.isAnonymous ? '' : 'cursor-pointer'}`}
         >
           <DemoAvatarWrap isDemo={!post.isAnonymous && post.author.isDemo}>
-            <Avatar src={post.author.avatar} name={post.author.name} className="w-11 h-11 rounded-2xl shrink-0 ring-2 ring-indigo-500/10 group-hover:ring-indigo-500/40 transition" />
+            <Avatar src={post.author.avatar} name={displayAuthorName} className="w-11 h-11 rounded-2xl shrink-0 ring-2 ring-indigo-500/10 group-hover:ring-indigo-500/40 transition" />
           </DemoAvatarWrap>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
               <span className="font-heading font-black text-[15.5px] md:text-sm text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition truncate">
-                {post.author.name}
+                {displayAuthorName}
               </span>
               <DemoBadge isDemo={!post.isAnonymous && post.author.isDemo} compact />
               <span className="text-[13px] md:text-xs text-slate-400 dark:text-slate-500 font-medium truncate">
-                {post.author.handle}
+                {displayAuthorHandle}
               </span>
               {post.author.roleTag && !post.isAnonymous && (
                 <span className="text-[11px] md:text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-full font-semibold">
@@ -220,7 +214,7 @@ export const ThoughtCard: React.FC<Props> = ({
               )}
             </div>
             <span className="text-[12px] md:text-[11px] text-slate-400 dark:text-slate-500 block mt-0.5">
-              {formatThoughtDate(post.createdAt, lang, t)} {post.isArchived ? t.card.archivedBadge : ''}
+              {formatRelativeOrLocalDate(post.createdAt, lang, t.card)} {post.isArchived ? t.card.archivedBadge : ''}
             </span>
           </div>
         </div>
@@ -522,7 +516,7 @@ export const ThoughtCard: React.FC<Props> = ({
             </button>
           </div>
           <p className="text-[14px] md:text-sm text-slate-200 whitespace-pre-line leading-relaxed font-normal break-words">
-            {post.aiSynthesizedOutput}
+            {displayAiOutput}
           </p>
         </div>
       )}
@@ -542,7 +536,7 @@ export const ThoughtCard: React.FC<Props> = ({
             title={t.card.sparkTitle}
           >
             <Heart className={`w-[18px] h-[18px] md:w-4 md:h-4 transition-transform active:scale-125 ${post.hasSparked ? 'fill-rose-500 text-rose-500' : ''}`} />
-            <span>{post.sparksCount} {t.card.sparksWord}</span>
+            <span>{post.sparksCount} {pluralize(post.sparksCount, t.card.sparkSingular, t.card.sparksWord)}</span>
           </button>
 
           {post.sparkers && post.sparkers.length > 0 && (
@@ -617,7 +611,7 @@ export const ThoughtCard: React.FC<Props> = ({
           }`}
         >
           <MessageCircle className="w-[18px] h-[18px] md:w-4 md:h-4" />
-          <span>{post.comments.length} {t.card.neuronsWord}</span>
+          <span>{post.comments.length} {pluralize(post.comments.length, t.card.neuronSingular, t.card.neuronsWord)}</span>
         </button>
 
         <button
@@ -631,7 +625,7 @@ export const ThoughtCard: React.FC<Props> = ({
         >
           <Repeat2 className="w-[18px] h-[18px] md:w-4 md:h-4" />
           <span>
-            {post.bouncesCount} {post.hasBounced ? t.card.bouncedWord : t.card.bounceWord}
+            {post.bouncesCount} {pluralize(post.bouncesCount, t.card.bounceSingular, t.card.bouncePlural)}
           </span>
         </button>
 
@@ -694,7 +688,7 @@ export const ThoughtCard: React.FC<Props> = ({
                           </span>
                           <DemoBadge isDemo={neuron.author.isDemo} compact />
                           <span className="text-[10px] text-slate-400 dark:text-slate-500 shrink-0">
-                            {formatThoughtDate(neuron.createdAt, lang, t)}
+                            {formatRelativeOrLocalDate(neuron.createdAt, lang, t.card)}
                           </span>
                         </div>
 

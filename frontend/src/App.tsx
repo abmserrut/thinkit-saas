@@ -23,6 +23,7 @@ import { ReportTarget, SafetyReportModal } from './components/SafetyReportModal'
 import { ThinkItService } from './services/thinkItService';
 import { useI18n } from './i18n/I18nContext';
 import { getRoleTagLabel } from './data/roleTags';
+import { pluralize } from './utils/formatters';
 import { Sparkles, UserCheck, UserPlus, RefreshCw, LogIn, MessageSquare, HelpCircle, Menu, X, Sun, Moon, Globe, LogOut, Download, Users, User, Search, FlaskConical, LifeBuoy, CheckCircle2, AlertCircle } from 'lucide-react';
 
 type FeedKind = 'regular' | 'following' | 'zero';
@@ -1072,7 +1073,7 @@ export default function App() {
                       <p className="text-[13.5px] md:text-xs text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">{th.bio}</p>
 
                       <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-[13px] md:text-xs">
-                        <span className="text-slate-400 font-medium">{th.followersCount} Thinkers</span>
+                        <span className="text-slate-400 font-medium">{th.followersCount} {pluralize(th.followersCount, t.profile.statThinkerSingular, t.profile.statThinkers)}</span>
                         <button
                           onClick={() => handleToggleFollow(th.id)}
                           className={`px-3 py-1.5 rounded-xl font-bold transition flex items-center gap-1 cursor-pointer ${
@@ -1597,7 +1598,7 @@ export default function App() {
                   className="flex items-center justify-center gap-1.5 px-3 py-3 rounded-2xl text-sm font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer"
                 >
                   {isDark ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-indigo-500" />}
-                  <span>{isDark ? 'Light' : 'Dark'}</span>
+                  <span>{isDark ? t.drawer.light : t.drawer.dark}</span>
                 </button>
               </div>
             </div>

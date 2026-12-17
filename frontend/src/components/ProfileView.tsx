@@ -4,6 +4,7 @@ import { ThinkItService } from '../services/thinkItService';
 import { BRAND_CARTOON_AVATARS } from '../data/brandAvatars';
 import { ROLE_TAG_PRESETS, getRoleTagLabel } from '../data/roleTags';
 import { Avatar } from './Avatar';
+import { formatJoinedDate, pluralize } from '../utils/formatters';
 import { DemoBadge, DemoAvatarWrap } from './DemoBadge';
 import { ImageCropModal } from './ImageCropModal';
 import { ImageLightboxModal } from './ImageLightboxModal';
@@ -616,7 +617,7 @@ export const ProfileView: React.FC<Props> = ({
               <div className="flex items-center gap-4 mt-3 text-[13px] md:text-xs text-slate-400 dark:text-slate-500">
                 <span className="flex items-center gap-1">
                   <Calendar className="w-3.5 h-3.5" />
-                  <span>{t.profile.joinedPrefix} {displayUser.joinedAt || '2026'}</span>
+                  <span>{t.profile.joinedPrefix} {formatJoinedDate(displayUser.joinedAt, lang)}</span>
                 </span>
               </div>
 
@@ -643,12 +644,16 @@ export const ProfileView: React.FC<Props> = ({
                   }`}
                 >
                   <strong className="text-slate-900 dark:text-white font-bold">{displayUser.followersCount}</strong>{' '}
-                  <span className="text-slate-500 dark:text-slate-400">{t.profile.statThinkers}</span>
+                  <span className="text-slate-500 dark:text-slate-400">
+                    {pluralize(displayUser.followersCount, t.profile.statThinkerSingular, t.profile.statThinkers)}
+                  </span>
                 </button>
                 <div className="flex items-center gap-1 px-2 py-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-amber-500" />
                   <strong className="text-slate-900 dark:text-white font-bold">{displayUser.sparksReceived}</strong>{' '}
-                  <span className="text-slate-500 dark:text-slate-400">{t.profile.statSparks}</span>
+                  <span className="text-slate-500 dark:text-slate-400">
+                    {pluralize(displayUser.sparksReceived, t.profile.statSparkSingular, t.profile.statSparks)}
+                  </span>
                 </div>
               </div>
 

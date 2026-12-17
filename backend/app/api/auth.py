@@ -89,7 +89,7 @@ def serialize_profile(
         "sparksReceived": sparks_received,
         "isFollowing": is_following,
         "isDemo": bool(getattr(p, "is_demo", False)),
-        "joinedAt": p.created_at.strftime("%B %Y"),
+        "joinedAt": p.created_at.isoformat(),
     }
     if include_email:
         data["email"] = p.email

@@ -62,7 +62,7 @@ export const ThoughtComposer: React.FC<Props> = ({
   onPublish,
   onRequireAuth,
 }) => {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [thoughtText, setThoughtText] = useState('');
   const [moodKey, setMoodKey] = useState<(typeof MOOD_KEYS)[number]['key']>('duda');
   const [crossType, setCrossType] = useState<CrossType>('none');
@@ -287,6 +287,7 @@ export const ThoughtComposer: React.FC<Props> = ({
           cross_source: meta.source,
           cross_quote: meta.quote,
           format: aiFormat,
+          lang,
         },
         controller.signal
       );

@@ -342,7 +342,7 @@ export const InboxSection: React.FC<Props> = ({ currentUser, onOpenAuthModal, on
                                 : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
                             }`}
                           >
-                            <p className="font-bold opacity-80 mb-1">{m.sharedThought.authorName}:</p>
+                            <p className="font-bold opacity-80 mb-1">{m.sharedThought.isAnonymous || m.sharedThought.authorHandle === '@mente_en_paz' ? t.card.anonymousName : m.sharedThought.authorName}:</p>
                             <p className="line-clamp-3">"{m.sharedThought.originalThought}"</p>
                             {m.sharedThought.aiSynthesizedOutput && (
                               <p className="mt-1 italic opacity-90 line-clamp-2">{m.sharedThought.aiSynthesizedOutput}</p>

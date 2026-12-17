@@ -89,16 +89,20 @@ export const ZeroRolloSection: React.FC<Props> = ({
     try {
       const res = await ThinkItService.synthesizeThought({
         thought: text.trim(),
-        cross_source: 'Espacio Cero Rollo • Resolución Humana',
-        cross_quote: 'No puedes controlar cómo reaccionan los demás, solo cómo decides cuidar tu propia energía.',
+        cross_source: lang === 'en' ? 'Zero Fluff Space • Grounded Clarity' : 'Espacio Cero Rollo • Resolución Humana',
+        cross_quote:
+          lang === 'en'
+            ? 'You cannot control how others react, only how you choose to protect your own energy.'
+            : 'No puedes controlar cómo reaccionan los demás, solo cómo decides cuidar tu propia energía.',
         format: 'action',
+        lang,
       });
       aiSynthesis = res.synthesized_output;
     } catch {
       aiSynthesis =
         lang === 'en'
-          ? '🛡️ Grounded Step: Take a brief pause, focus on what is within your control today, and take one concrete step.'
-          : '🛡️ Paso Realista: Haz una pausa breve, identifica qué sí está bajo tu control hoy y da el primer paso concreto.';
+          ? 'Take a brief pause, focus on what is within your control today, and take one concrete step.'
+          : 'Haz una pausa breve, identifica qué sí está bajo tu control hoy y da el primer paso concreto.';
     }
 
     try {
