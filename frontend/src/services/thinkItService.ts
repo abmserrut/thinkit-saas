@@ -12,6 +12,8 @@ import {
   ReportReason,
   FeedbackCategory,
   SafetyRelations,
+  AuthCapabilities,
+  RegisterResult,
 } from '../types';
 
 const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/$/, '');
@@ -24,6 +26,7 @@ function normalizeUser(raw: Partial<ThinkerUser> & { id: string; name: string; h
   return {
     id: raw.id,
     email: raw.email,
+    emailVerified: raw.emailVerified,
     name: raw.name,
     handle: raw.handle,
     avatar: raw.avatar || '',
@@ -158,15 +161,41 @@ export const ThinkItService = {
     localStorage.removeItem(TOKEN_KEY);
   },
 
-  async register(payload: { email: string; password: string; username: string; full_name: string }): Promise<ThinkerUser> {
+  async getAuthCapabilities(): Promise<AuthCapabilities> {
+    const res = await fetchWithTimeout(`${API_URL}/api/auth/capabilities`, {}, 10_000);
+    return parseResponse<AuthCapabilities>(res, false);
+  },
+
+  async register(payload: {
+    email: string;
+    password: string;
+    username: string;
+    full_name: string;
+    lang?: 'es' | 'en';
+  }): Promise<RegisterResult> {
     const res = await fetchWithTimeout(`${API_URL}/api/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
-    const data = await parseResponse<{ access_token: string; user: ThinkerUser }>(res, false);
+    const data = await parseResponse<{
+      access_token?: string;
+      user?: ThinkerUser;
+      requires_verification?: boolean;
+      message?: string;
+    }>(res, false);
+    if (data.requires_verification || !data.access_token || !data.user) {
+      return {
+        requiresVerification: true,
+        message:
+          data.message ||
+          (payload.lang === 'en'
+            ? 'Check your inbox to confirm your account.'
+            : 'Revisa tu bandeja de entrada para confirmar tu cuenta.'),
+      };
+    }
     localStorage.setItem(TOKEN_KEY, data.access_token);
-    return normalizeUser(data.user);
+    return { requiresVerification: false, user: normalizeUser(data.user) };
   },
 
   async login(payload: { email: string; password: string }): Promise<ThinkerUser> {
@@ -572,5 +601,41 @@ export const ThinkItService = {
       body: JSON.stringify(payload),
     });
     return parseResponse(res);
+  },
+
+  async forgotPassword(email: string, lang: 'es' | 'en'): Promise<{ message: string }> {
+    const res = await fetchWithTimeout(`${API_URL}/api/auth/forgot-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, lang }),
+    });
+    return parseResponse(res, false);
+  },
+
+  async resetPassword(token: string, new_password: string): Promise<{ message: string }> {
+    const res = await fetchWithTimeout(`${API_URL}/api/auth/reset-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token, new_password }),
+    });
+    return parseResponse(res, false);
+  },
+
+  async verifyEmail(token: string): Promise<{ message: string }> {
+    const res = await fetchWithTimeout(`${API_URL}/api/auth/verify-email`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token }),
+    });
+    return parseResponse(res, false);
+  },
+
+  async resendVerification(email: string, lang: 'es' | 'en'): Promise<{ message: string }> {
+    const res = await fetchWithTimeout(`${API_URL}/api/auth/resend-verification`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, lang }),
+    });
+    return parseResponse(res, false);
   },
 };

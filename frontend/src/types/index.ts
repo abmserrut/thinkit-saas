@@ -1,6 +1,7 @@
 export interface ThinkerUser {
   id: string;
   email?: string;
+  emailVerified?: boolean;
   name: string;
   handle: string;
   avatar: string;
@@ -120,3 +121,11 @@ export interface SafetyRelations {
   blocked: ThinkerUser[];
   muted: ThinkerUser[];
 }
+
+export interface AuthCapabilities {
+  email_enabled: boolean;
+}
+
+export type RegisterResult =
+  | { requiresVerification: true; message: string }
+  | { requiresVerification: false; user: ThinkerUser };
