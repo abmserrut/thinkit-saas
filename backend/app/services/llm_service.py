@@ -95,48 +95,79 @@ async def synthesize_with_ollama(
     if settings.AI_PROVIDER.lower() == "groq":
         if not settings.GROQ_API_KEY:
             raise HTTPException(status_code=500, detail="GROQ_API_KEY no configurada en el servidor.")
+        body: dict[str, object] = {
+            "model": settings.GROQ_MODEL,
+            "messages": [
+                {"role": "system", "content": system_msg},
+                {"role": "user", "content": user_msg},
+            ],
+            "temperature": 0.82,
+            "top_p": 0.92,
+            "max_tokens": 600,
+        }
+        added_reasoning_keys = _apply_groq_reasoning_params(body, settings.GROQ_MODEL)
+        headers = {"Authorization": f"Bearer {settings.GROQ_API_KEY}"}
         try:
             async with httpx.AsyncClient(timeout=60.0) as client:
                 res = await client.post(
                     "https://api.groq.com/openai/v1/chat/completions",
-                    headers={"Authorization": f"Bearer {settings.GROQ_API_KEY}"},
-                    json={
-                        "model": settings.GROQ_MODEL,
-                        "messages": [
-                            {"role": "system", "content": system_msg},
-                            {"role": "user", "content": user_msg},
-                        ],
-                        "temperature": 0.82,
-                        "top_p": 0.92,
-                        "max_tokens": 600,
-                    },
+                    headers=headers,
+                    json=body,
                 )
+                if res.status_code == 400 and added_reasoning_keys:
+                    for key in added_reasoning_keys:
+                        body.pop(key, None)
+                    res = await client.post(
+                        "https://api.groq.com/openai/v1/chat/completions",
+                        headers=headers,
+                        json=body,
+                    )
                 res.raise_for_status()
         except httpx.HTTPStatusError as exc:
             raise HTTPException(status_code=502, detail=f"Error del proveedor IA ({exc.response.status_code}).")
         except httpx.RequestError:
             raise HTTPException(status_code=504, detail="Tiempo de espera agotado al conectar con la IA.")
-        content = res.json()["choices"][0]["message"]["content"]
+        content = res.json()["choices"][0]["message"].get("content") or ""
         return re.sub(r"<think>.*?</think>\s*", "", content, flags=re.DOTALL).strip()
 
-    async with httpx.AsyncClient(timeout=120.0) as client:
-        res = await client.post(
-            f"{settings.OLLAMA_URL}/api/chat",
-            json={
-                "model": settings.OLLAMA_MODEL,
-                "messages": [
-                    {"role": "system", "content": system_msg},
-                    {"role": "user", "content": user_msg},
-                ],
-                "stream": False,
-                "options": {
-                    "temperature": 0.82,
-                    "top_p": 0.92,
-                    "top_k": 50,
-                    "repeat_penalty": 1.22,
-                    "repeat_last_n": 128,
+    try:
+        async with httpx.AsyncClient(timeout=120.0) as client:
+            res = await client.post(
+                f"{settings.OLLAMA_URL}/api/chat",
+                json={
+                    "model": settings.OLLAMA_MODEL,
+                    "messages": [
+                        {"role": "system", "content": system_msg},
+                        {"role": "user", "content": user_msg},
+                    ],
+                    "stream": False,
+                    "options": {
+                        "temperature": 0.82,
+                        "top_p": 0.92,
+                        "top_k": 50,
+                        "repeat_penalty": 1.22,
+                        "repeat_last_n": 128,
+                    },
                 },
-            },
-        )
-        res.raise_for_status()
-        return res.json()["message"]["content"].strip()
+            )
+            res.raise_for_status()
+    except httpx.HTTPStatusError as exc:
+        raise HTTPException(status_code=502, detail=f"Error del proveedor IA local ({exc.response.status_code}).")
+    except httpx.RequestError:
+        raise HTTPException(status_code=504, detail="No se pudo conectar con Ollama.")
+    return (res.json().get("message", {}).get("content") or "").strip()
+
+
+def _apply_groq_reasoning_params(body: dict[str, object], model: str) -> list[str]:
+    m = model.strip().lower()
+    if "qwen3" in m:
+        body["reasoning_format"] = "hidden"
+        body["reasoning_effort"] = "none"
+        return ["reasoning_format", "reasoning_effort"]
+    if "qwq" in m or "deepseek-r1" in m:
+        body["reasoning_format"] = "hidden"
+        return ["reasoning_format"]
+    if "gpt-oss" in m:
+        body["include_reasoning"] = False
+        return ["include_reasoning"]
+    return []

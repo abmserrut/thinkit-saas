@@ -357,7 +357,10 @@ async def test_synthesize_user_rate_limits(monkeypatch):
 @pytest.mark.asyncio
 async def test_thought_create_rate_limit(monkeypatch):
     user = _make_profile()
-    monkeypatch.setattr(thoughts_api, "calcular_embedding", lambda _text: None)
+    async def _no_embedding(_text: str):
+        return None
+
+    monkeypatch.setattr(thoughts_api, "calcular_embedding_async", _no_embedding)
     try:
         app.dependency_overrides[get_current_user] = lambda: user
         app.dependency_overrides[get_db] = lambda: _FakeDB([])
@@ -709,3 +712,134 @@ async def test_verify_email_flow_and_unverified_login_block(monkeypatch):
     finally:
         rate_limit.reset_rate_limits()
         app.dependency_overrides.clear()
+
+
+class _BatchResult:
+    def __init__(self, rows=None):
+        self._rows = list(rows or [])
+
+    def all(self):
+        return self._rows
+
+    def scalars(self):
+        return self
+
+    def scalar(self):
+        return self._rows[0] if self._rows else None
+
+    def scalar_one_or_none(self):
+        return self._rows[0] if self._rows else None
+
+
+@pytest.mark.asyncio
+async def test_serialize_thoughts_batch_avoids_n_plus_1():
+    now = datetime.now(timezone.utc)
+    authors = [_make_profile() for _ in range(10)]
+    for a in authors:
+        a.created_at = now
+    items = []
+    for i in range(20):
+        author = authors[i % len(authors)]
+        th = Thought(
+            id=uuid.uuid4(),
+            user_id=author.id,
+            original_thought=f"Thought {i}",
+            is_anonymous=False,
+            is_private=False,
+            is_archived=False,
+            is_zero_rollo=False,
+            created_at=now - timedelta(minutes=i),
+        )
+        items.append((th, author))
+
+    statements = []
+    db = _CapturingDB([_BatchResult([]) for _ in range(12)], statements)
+    out = await thoughts_api._serialize_thoughts_batch(db, items, current_user=None)
+    assert len(out) == 20
+    assert len(statements) == 7
+
+
+@pytest.mark.asyncio
+async def test_get_conversation_returns_newest_in_chronological_order():
+    from app.models.models import DirectMessage
+
+    me = _make_profile()
+    other = _make_profile()
+    now = datetime.now(timezone.utc)
+    m1 = DirectMessage(id=uuid.uuid4(), sender_id=me.id, receiver_id=other.id, content="first", is_read=True, created_at=now - timedelta(minutes=3))
+    m2 = DirectMessage(id=uuid.uuid4(), sender_id=other.id, receiver_id=me.id, content="second", is_read=True, created_at=now - timedelta(minutes=2))
+    m3 = DirectMessage(id=uuid.uuid4(), sender_id=me.id, receiver_id=other.id, content="third", is_read=False, created_at=now - timedelta(minutes=1))
+
+    statements = []
+    try:
+        app.dependency_overrides[get_current_user] = lambda: me
+        app.dependency_overrides[get_db] = lambda: _CapturingDB([_BatchResult([]), _BatchResult([m3, m2, m1])], statements)
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            res = await client.get(f"/api/messages/{other.id}", params={"limit": 50})
+            assert res.status_code == 200
+            assert [m["content"] for m in res.json()] == ["first", "second", "third"]
+
+        select_sql = " ".join(str(statements[1].compile(dialect=postgresql.dialect())).split()).lower()
+        assert "order by direct_messages.created_at desc" in select_sql
+
+        statements.clear()
+        app.dependency_overrides[get_db] = lambda: _CapturingDB([_BatchResult([m1])], statements)
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            res_old = await client.get(f"/api/messages/{other.id}", params={"before": m2.created_at.isoformat()})
+            assert res_old.status_code == 200
+            assert len(statements) == 1
+            old_sql = " ".join(str(statements[0].compile(dialect=postgresql.dialect())).split()).lower()
+            assert "direct_messages.created_at <" in old_sql
+    finally:
+        app.dependency_overrides.clear()
+
+
+@pytest.mark.asyncio
+async def test_llm_service_groq_reasoning_params_and_ollama_errors(monkeypatch):
+    import httpx as _httpx
+    from fastapi import HTTPException
+    from app.services import llm_service
+
+    b_qwen: dict[str, object] = {}
+    assert llm_service._apply_groq_reasoning_params(b_qwen, "qwen/qwen3.8-27b") == ["reasoning_format", "reasoning_effort"]
+    assert b_qwen == {"reasoning_format": "hidden", "reasoning_effort": "none"}
+
+    b_llama: dict[str, object] = {}
+    assert llm_service._apply_groq_reasoning_params(b_llama, "llama-3.3-70b-versatile") == []
+    assert b_llama == {}
+
+    b_oss: dict[str, object] = {}
+    assert llm_service._apply_groq_reasoning_params(b_oss, "openai/gpt-oss-120b") == ["include_reasoning"]
+    assert b_oss == {"include_reasoning": False}
+
+    class _FailClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def post(self, *args, **kwargs):
+            raise _httpx.ConnectError("offline")
+
+    monkeypatch.setattr(settings, "AI_PROVIDER", "ollama")
+    monkeypatch.setattr(llm_service.httpx, "AsyncClient", _FailClient)
+    with pytest.raises(HTTPException) as exc_info:
+        await llm_service.synthesize_with_ollama("hola", None, None, "insight")
+    assert exc_info.value.status_code == 504
+
+
+@pytest.mark.asyncio
+async def test_vector_service_lite_async_and_db_ssl(monkeypatch):
+    from app.services.vector_service import calcular_embedding_async
+    from app.core.database import _build_connect_args
+
+    monkeypatch.setattr(settings, "EMBEDDING_PROVIDER", "lite")
+    assert await calcular_embedding_async("hola mundo") is None
+
+    assert _build_connect_args("require") == {"statement_cache_size": 0, "ssl": "require"}
+    assert _build_connect_args("disable") == {"statement_cache_size": 0}
+    assert _build_connect_args("false") == {"statement_cache_size": 0}

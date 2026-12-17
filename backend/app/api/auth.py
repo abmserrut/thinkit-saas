@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+from typing import Sequence
 from urllib.parse import quote
 import uuid
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -96,37 +97,101 @@ def serialize_profile(
     return data
 
 
-async def build_profile_with_stats(p: Profile, db: AsyncSession, viewer_id=None, include_email: bool = False) -> dict:
-    following_count = (
-        await db.execute(select(func.count()).select_from(Follow).where(Follow.follower_id == p.id))
-    ).scalar() or 0
-    followers_count = (
-        await db.execute(select(func.count()).select_from(Follow).where(Follow.following_id == p.id))
-    ).scalar() or 0
-    sparks_received = (
-        await db.execute(
-            select(func.count())
-            .select_from(Spark)
-            .join(Thought, Spark.thought_id == Thought.id)
-            .where(Thought.user_id == p.id, Thought.is_private == False)
-        )
-    ).scalar() or 0
-    if getattr(p, "is_demo", False):
-        following_count += int(getattr(p, "demo_following_count", 0) or 0)
-        followers_count += int(getattr(p, "demo_followers_count", 0) or 0)
-        sparks_received += int(
-            (await db.execute(select(func.coalesce(func.sum(Thought.demo_sparks_count), 0)).where(Thought.user_id == p.id))).scalar() or 0
-        )
-    is_following = False
-    if viewer_id and viewer_id != p.id:
-        is_following = bool(
-            (
+async def build_profiles_with_stats_batch(
+    profiles: Sequence[Profile],
+    db: AsyncSession,
+    viewer_id=None,
+    include_email: bool = False,
+) -> dict[uuid.UUID, dict]:
+    if not profiles:
+        return {}
+    unique = {p.id: p for p in profiles}
+    ids = list(unique.keys())
+
+    following_map = {
+        uid: int(cnt)
+        for uid, cnt in (
+            await db.execute(
+                select(Follow.follower_id, func.count())
+                .where(Follow.follower_id.in_(ids))
+                .group_by(Follow.follower_id)
+            )
+        ).all()
+    }
+    followers_map = {
+        uid: int(cnt)
+        for uid, cnt in (
+            await db.execute(
+                select(Follow.following_id, func.count())
+                .where(Follow.following_id.in_(ids))
+                .group_by(Follow.following_id)
+            )
+        ).all()
+    }
+    sparks_map = {
+        uid: int(cnt)
+        for uid, cnt in (
+            await db.execute(
+                select(Thought.user_id, func.count())
+                .select_from(Spark)
+                .join(Thought, Spark.thought_id == Thought.id)
+                .where(Thought.user_id.in_(ids), Thought.is_private == False)
+                .group_by(Thought.user_id)
+            )
+        ).all()
+    }
+
+    demo_ids = [uid for uid, prof in unique.items() if getattr(prof, "is_demo", False)]
+    demo_sparks_map: dict[uuid.UUID, int] = {}
+    if demo_ids:
+        demo_sparks_map = {
+            uid: int(total or 0)
+            for uid, total in (
                 await db.execute(
-                    select(Follow).where(Follow.follower_id == viewer_id, Follow.following_id == p.id)
+                    select(Thought.user_id, func.coalesce(func.sum(Thought.demo_sparks_count), 0))
+                    .where(Thought.user_id.in_(demo_ids))
+                    .group_by(Thought.user_id)
                 )
-            ).scalar_one_or_none()
+            ).all()
+        }
+
+    viewer_following: set[uuid.UUID] = set()
+    if viewer_id:
+        other_ids = [uid for uid in ids if uid != viewer_id]
+        if other_ids:
+            viewer_following = set(
+                (
+                    await db.execute(
+                        select(Follow.following_id).where(
+                            Follow.follower_id == viewer_id,
+                            Follow.following_id.in_(other_ids),
+                        )
+                    )
+                ).scalars().all()
+            )
+
+    result: dict[uuid.UUID, dict] = {}
+    for uid, prof in unique.items():
+        following_count = following_map.get(uid, 0)
+        followers_count = followers_map.get(uid, 0)
+        sparks_received = sparks_map.get(uid, 0)
+        if getattr(prof, "is_demo", False):
+            following_count += int(getattr(prof, "demo_following_count", 0) or 0)
+            followers_count += int(getattr(prof, "demo_followers_count", 0) or 0)
+            sparks_received += demo_sparks_map.get(uid, 0)
+        result[uid] = serialize_profile(
+            prof,
+            following_count,
+            followers_count,
+            sparks_received,
+            is_following=(uid in viewer_following),
+            include_email=include_email,
         )
-    return serialize_profile(p, following_count, followers_count, sparks_received, is_following, include_email=include_email)
+    return result
+
+
+async def build_profile_with_stats(p: Profile, db: AsyncSession, viewer_id=None, include_email: bool = False) -> dict:
+    return (await build_profiles_with_stats_batch([p], db, viewer_id, include_email=include_email))[p.id]
 
 
 @router.get("/capabilities")

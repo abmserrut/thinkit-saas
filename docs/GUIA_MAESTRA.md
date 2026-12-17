@@ -37,11 +37,12 @@ Convertir Think it en un SaaS listo para testers reales sin perder lo que ya fun
 - **PR #5a:** backend + SQL de seguridad y feedback (`database/08_safety_and_feedback.sql` con RLS, `block`/`mute`, `reports`, `feedback`). (completado, mergeado en 85df712; SQL 08 ejecutado en Supabase y endpoints verificados en Render)
 - **PR #5b:** UI de reportar/bloquear/silenciar, aviso "no es terapia", Términos y Privacidad (Ley 81 de Panamá y RGPD) y módulo de Feedback y Contacto. (completado, mergeado en 114370d)
 - **PR #6a:** migración `passlib` → `pwdlib[argon2,bcrypt]` (Argon2id + re-hash transparente), adaptador `email_service` HTTPS (`console`/`resend`/`brevo`), `database/09_auth_tokens_and_verification.sql` con RLS y endpoints de recuperación/verificación sin filtrar `409`. (completado, mergeado en b86f009; SQL 09 ejecutado en Supabase y `/api/auth/capabilities` verificado en Render)
-- **PR #6b:** UI en `AuthModal` (recuperación, aviso honesto si `email_enabled=false`, verificación), lectura de `?reset_token=`/`?verify_token=` y banner de verificación. (en curso)
+- **PR #6b:** UI en `AuthModal` (recuperación, aviso honesto si `email_enabled=false`, verificación), lectura de `?reset_token=`/`?verify_token=` y banner de verificación. (completado, mergeado en 1a679c0)
 
 ### Fase 2 — P1A, rendimiento y CI/CD
 
-- **PR #7:** eliminar N+1 en `_serialize_thought`; arreglar DMs (límite de 30 usuarios y los 100 mensajes más antiguos); paginación "cargar más" en el feed; `calcular_embedding` async; `reasoning_format` y `try/except` de Ollama en `llm_service`; SSL configurable para PostgreSQL local.
+- **PR #7a:** eliminar N+1 en `_serialize_thoughts_batch` y `build_profiles_with_stats_batch`; arreglar DMs (`/threads` por conversaciones activas + bloqueo, `/{other_id}` más recientes con `before` y batch); `calcular_embedding_async` y `EMBEDDING_MODEL`; `reasoning_format` condicional + `try/except` de Ollama en `llm_service`; `DATABASE_SSL` configurable. (en curso; nota: `thoughts.embedding` se almacena si `hf`/`local`, pero aún no se consulta)
+- **PR #7b:** paginación "cargar más" en el feed (`limit`/`offset`) y "cargar mensajes anteriores" en `InboxSection` (`before`).
 - **PR #8:** `.github/workflows/ci.yml` con presupuesto `dist < 5 MB` y PostgreSQL en CI; `oxlint` + `ruff` reales; `vitest`; `Dockerfile` non-root con `uv.lock`; headers de seguridad en `vercel.json`; allowlist en lugar de `data:image/svg+xml` libre; alinear `README.md`.
 
 ### Fase 3 — P1B, UX mobile-first, demo, i18n, routing y a11y
