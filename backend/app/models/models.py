@@ -22,6 +22,7 @@ class Profile(Base):
     cover_url: Mapped[str] = mapped_column(String, default="")
     bio: Mapped[str] = mapped_column(Text, default="Un thinker curioso explorando ideas.")
     role_tag: Mapped[str] = mapped_column(String, default="Thinker")
+    email_verified: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     is_demo: Mapped[bool] = mapped_column(Boolean, default=False)
     demo_followers_count: Mapped[int] = mapped_column(Integer, default=0)
     demo_following_count: Mapped[int] = mapped_column(Integer, default=0)
@@ -148,4 +149,15 @@ class FeedbackMessage(Base):
     page_path: Mapped[str] = mapped_column(Text, default="")
     lang: Mapped[str] = mapped_column(Text, default="es")
     status: Mapped[str] = mapped_column(Text, default="new")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class AuthToken(Base):
+    __tablename__ = "auth_tokens"
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="CASCADE"))
+    purpose: Mapped[str] = mapped_column(Text, nullable=False)
+    token_hash: Mapped[str] = mapped_column(Text, unique=True, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
