@@ -49,4 +49,16 @@ describe('shouldShowSupportNotice', () => {
     expect(shouldShowSupportNotice('Quiero cortarme el pelo este fin de semana')).toBe(false);
     expect(shouldShowSupportNotice("I don't want to die, I just need rest")).toBe(false);
   });
+
+  it('removes every repeated non-crisis idiom before checking crisis patterns', () => {
+    expect(
+      shouldShowSupportNotice('voy a cortarme el pelo hoy y cortarme el pelo manana'),
+    ).toBe(false);
+    expect(shouldShowSupportNotice('Me voy a matarme de risa con esa película')).toBe(false);
+  });
+
+  it('still flags genuine crisis phrases that resemble idioms', () => {
+    expect(shouldShowSupportNotice('Quiero cortarme')).toBe(true);
+    expect(shouldShowSupportNotice('Pienso en matarme')).toBe(true);
+  });
 });

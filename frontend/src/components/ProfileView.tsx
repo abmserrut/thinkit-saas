@@ -45,7 +45,7 @@ interface Props {
   onAddNeuron: (postId: string, text: string) => void;
   onOpenProfile: (user: ThinkerUser) => void;
   onShareThought?: (post: ThoughtPost) => void;
-  onEditThought?: (postId: string, text: string, imageUrl?: string) => Promise<void>;
+  onEditThought?: (postId: string, text: string, imageUrl?: string, removeVideo?: boolean) => Promise<void>;
   onArchiveThought?: (postId: string, archive: boolean) => Promise<void>;
   onDeleteThought?: (postId: string) => Promise<void>;
   onSparkNeuron?: (thoughtId: string, neuronId: string) => Promise<void>;

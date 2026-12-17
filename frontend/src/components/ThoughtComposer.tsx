@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { ThinkerUser, ThoughtPost, CrossType, AIOutputFormat, IdeaDatasetItem } from '../types';
+import { ThinkerUser, ThoughtPost, CrossType, AIOutputFormat, IdeaDatasetItem, MediaCapabilities } from '../types';
 import { ThinkItService } from '../services/thinkItService';
 import { Avatar } from './Avatar';
 import { ImageCropModal } from './ImageCropModal';
@@ -10,6 +10,7 @@ import {
   Mic,
   Square,
   Image as ImageIcon,
+  Video,
   ArrowRight,
   RefreshCw,
   Lock,
@@ -27,6 +28,8 @@ import { shouldShowSupportNotice } from '../utils/supportHints';
 import { appendTranscription, useVoiceRecorder } from '../hooks/useVoiceRecorder';
 import { useSynthesize } from '../hooks/useSynthesize';
 import { useDialog } from '../hooks/useDialog';
+import { useVideoUpload } from '../hooks/useVideoUpload';
+import { DEFAULT_MEDIA_CAPABILITIES, formatBytes, formatVideoDuration } from '../utils/video';
 
 const SupportNotice = lazy(() =>
   import('./SupportNotice').then((module) => ({ default: module.SupportNotice })),
@@ -38,6 +41,7 @@ interface Props {
   datasetItems: IdeaDatasetItem[];
   posts?: ThoughtPost[];
   defaultExpandAi?: boolean;
+  mediaCapabilities?: MediaCapabilities;
   onPublish: (payload: {
     original_thought: string;
     mood_tag: string;
@@ -48,6 +52,7 @@ interface Props {
     output_format: AIOutputFormat;
     is_private: boolean;
     image_url?: string;
+    video_asset_id?: string;
   }) => Promise<void>;
   onRequireAuth: () => void;
 }
@@ -67,6 +72,7 @@ export const ThoughtComposer: React.FC<Props> = ({
   datasetItems,
   posts = [],
   defaultExpandAi = false,
+  mediaCapabilities = DEFAULT_MEDIA_CAPABILITIES,
   onPublish,
   onRequireAuth,
 }) => {
@@ -99,6 +105,7 @@ export const ThoughtComposer: React.FC<Props> = ({
   const [errorMsg, setErrorMsg] = useState('');
 
   const imageInputRef = useRef<HTMLInputElement>(null);
+  const videoInputRef = useRef<HTMLInputElement>(null);
   const thoughtInputRef = useRef<HTMLTextAreaElement>(null);
   const moodMenuRef = useRef<HTMLDivElement>(null);
   const imageMenuRef = useRef<HTMLDivElement>(null);
@@ -126,6 +133,27 @@ export const ThoughtComposer: React.FC<Props> = ({
     errAudioClear: t.composer.errAudioClear,
     errAudioTrans: t.composer.errAudioTrans,
   });
+
+  const videoMessages = {
+    unsupportedType: t.composer.errVideoType,
+    emptyFile: t.composer.errVideoEmpty,
+    tooLarge: (size: string, limit: string) =>
+      t.composer.errVideoTooLarge.replace('{size}', size).replace('{limit}', limit),
+    tooLong: (maxDurationSec: number) =>
+      t.composer.errVideoTooLong.replace('{seconds}', String(maxDurationSec)),
+    unreadable: t.composer.errVideoUnreadable,
+    uploadFailed: t.composer.errVideoUpload,
+    networkError: t.composer.errVideoNetwork,
+    aborted: t.composer.errVideoAborted,
+  };
+  const video = useVideoUpload({ capabilities: mediaCapabilities, messages: videoMessages });
+  const hasVideo = video.status !== 'idle' && video.status !== 'error';
+  const videoBusy =
+    video.status === 'preparing' || video.status === 'uploading' || video.status === 'verifying';
+
+  useEffect(() => {
+    if (hasVideo) setIsPrivate(false);
+  }, [hasVideo]);
 
   useEffect(() => {
     const closeMenus = (e: MouseEvent) => {
@@ -178,10 +206,35 @@ export const ThoughtComposer: React.FC<Props> = ({
 
   const activeThinkerPost = thinkerPosts.length > 0 ? thinkerPosts[selectedThinkerPostIdx % thinkerPosts.length] : null;
   const showSupportNotice = shouldShowSupportNotice(thoughtText);
+  const videoPickerDisabled = isPrivate || Boolean(imageUrl) || videoBusy;
+  const videoPickerTitle = isPrivate
+    ? t.composer.videoPublicHint
+    : imageUrl
+      ? t.composer.imageOrVideoHint
+      : videoBusy
+        ? t.composer.videoUploading
+        : t.composer.videoTitle;
+  const videoStatusLabel =
+    video.status === 'preparing'
+      ? t.composer.videoPreparing
+      : video.status === 'uploading'
+        ? `${t.composer.videoUploading} ${video.progress}%`
+        : video.status === 'verifying'
+          ? t.composer.videoVerifying
+          : video.status === 'ready'
+            ? [
+                t.composer.videoReady,
+                formatVideoDuration(video.durationSec),
+                video.fileSize ? formatBytes(video.fileSize) : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')
+            : null;
 
   const triggerImageUpload = (withOcr: boolean) => {
     setShowImageMenu(false);
     setErrorMsg('');
+    if (hasVideo) return;
     if (!currentUser) return onRequireAuth();
     setReadTextOnUpload(withOcr);
     imageInputRef.current?.click();
@@ -192,6 +245,23 @@ export const ThoughtComposer: React.FC<Props> = ({
     if (!file) return;
     e.target.value = '';
     setPendingCropFile(file);
+  };
+
+  const triggerVideoUpload = () => {
+    setErrorMsg('');
+    if (!mediaCapabilities.video_enabled) return;
+    if (!currentUser) return onRequireAuth();
+    videoInputRef.current?.click();
+  };
+
+  const handleVideoPicked = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (isPrivate || imageUrl) return;
+    if (!currentUser) return onRequireAuth();
+    setErrorMsg('');
+    void video.selectVideo(file);
   };
 
   const handleCropConfirmed = async (croppedFile: File) => {
@@ -258,6 +328,7 @@ export const ThoughtComposer: React.FC<Props> = ({
     e.preventDefault();
     setErrorMsg('');
     if (!currentUser) return onRequireAuth();
+    if (videoBusy) return;
     if (!thoughtText.trim()) return setErrorMsg(t.composer.errWriteBefore);
     setIsPublishing(true);
     try {
@@ -272,7 +343,9 @@ export const ThoughtComposer: React.FC<Props> = ({
         output_format: aiFormat,
         is_private: isPrivate,
         image_url: imageUrl || undefined,
+        video_asset_id: video.status === 'ready' && video.assetId ? video.assetId : undefined,
       });
+      video.resetAfterPublish();
       setThoughtText('');
       setSynthesizedResult('');
       setImageUrl('');
@@ -295,9 +368,12 @@ export const ThoughtComposer: React.FC<Props> = ({
             <div className="flex items-center gap-1.5 flex-wrap">
               <button
                 type="button"
-                onClick={() => setIsPrivate(!isPrivate)}
-                title={isPrivate ? t.composer.privateTitle : t.composer.publicTitle}
-                className={`inline-flex items-center gap-1 px-2.5 py-1.5 md:py-1 rounded-xl text-xs md:text-[11px] font-bold border transition cursor-pointer ${
+                onClick={() => {
+                  if (!hasVideo) setIsPrivate(!isPrivate);
+                }}
+                disabled={hasVideo}
+                title={hasVideo ? t.composer.videoPublicHint : isPrivate ? t.composer.privateTitle : t.composer.publicTitle}
+                className={`inline-flex items-center gap-1 px-2.5 py-1.5 md:py-1 rounded-xl text-xs md:text-[11px] font-bold border transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                   isPrivate
                     ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800'
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-700 hover:bg-slate-200/70 dark:hover:bg-slate-700'
@@ -382,6 +458,69 @@ export const ThoughtComposer: React.FC<Props> = ({
               </button>
             </div>
           </div>
+        )}
+
+        {(video.previewUrl || video.status === 'error') && (
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 overflow-hidden">
+            {video.previewUrl && (
+              <video
+                src={video.previewUrl}
+                controls
+                playsInline
+                muted
+                preload="metadata"
+                className="w-full max-w-full max-h-72 block bg-slate-950"
+              />
+            )}
+            <div className="p-2.5 bg-white/95 dark:bg-slate-900/95 border-t border-slate-200 dark:border-slate-700 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0 flex-1 space-y-1">
+                  {videoStatusLabel && (
+                    <p className="text-[11px] font-bold text-slate-700 dark:text-slate-200">
+                      {videoStatusLabel}
+                    </p>
+                  )}
+                  {videoBusy && (
+                    <div
+                      role="progressbar"
+                      aria-label={t.composer.videoUploading}
+                      aria-valuenow={video.progress}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden"
+                    >
+                      <div
+                        className="h-full bg-indigo-600 dark:bg-indigo-500 transition-all duration-200"
+                        style={{ width: `${video.progress}%` }}
+                      />
+                    </div>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={video.cancelOrRemove}
+                  className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg cursor-pointer"
+                  title={t.composer.videoCancelTitle}
+                  aria-label={t.composer.videoCancelTitle}
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              {video.error && (
+                <p className="text-[11px] font-semibold text-rose-600 dark:text-rose-400 flex items-start gap-1.5">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                  <span>{video.error}</span>
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+
+        {hasVideo && (
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+            <Globe className="w-3 h-3 shrink-0" />
+            <span>{t.composer.videoPublicHint}</span>
+          </p>
         )}
 
         {(showAiPanel || isSynthesizing || synthesizedResult) && (
@@ -685,9 +824,10 @@ export const ThoughtComposer: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={() => setShowImageMenu((v) => !v)}
-                disabled={isUploadingImage}
-                title={t.composer.imgTitle}
-                className="min-h-[44px] min-w-[44px] justify-center px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1 transition cursor-pointer"
+                disabled={isUploadingImage || hasVideo}
+                title={hasVideo ? t.composer.imageOrVideoHint : t.composer.imgTitle}
+                aria-label={hasVideo ? t.composer.imageOrVideoHint : t.composer.imgTitle}
+                className="min-h-[44px] min-w-[44px] justify-center px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <ImageIcon className="w-4 h-4 text-emerald-500" />
                 <span className="hidden sm:inline">{isUploadingImage ? t.composer.imgBusy : t.composer.imgIdle}</span>
@@ -708,6 +848,30 @@ export const ThoughtComposer: React.FC<Props> = ({
             </div>
 
             <input ref={imageInputRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={handleImagePicked} className="hidden" />
+
+            {mediaCapabilities.video_enabled && (
+              <>
+                <button
+                  type="button"
+                  onClick={triggerVideoUpload}
+                  disabled={videoPickerDisabled}
+                  title={videoPickerTitle}
+                  aria-label={videoPickerTitle}
+                  className="min-h-[44px] min-w-[44px] justify-center px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <Video className="w-4 h-4 text-indigo-500" />
+                  <span className="hidden sm:inline">{t.composer.videoIdle}</span>
+                </button>
+                <input
+                  ref={videoInputRef}
+                  type="file"
+                  accept="video/mp4,video/webm"
+                  onChange={handleVideoPicked}
+                  className="hidden"
+                />
+              </>
+            )}
+
             <EmojiPickerButton onSelect={insertEmojiAtCursor} align="left" direction="up" />
 
             <button
@@ -726,7 +890,7 @@ export const ThoughtComposer: React.FC<Props> = ({
 
           <button
             type="submit"
-            disabled={!thoughtText.trim() || isPublishing}
+            disabled={!thoughtText.trim() || isPublishing || videoBusy}
             className="px-4 sm:px-5 py-2 bg-gradient-to-r from-indigo-600 to-emerald-500 hover:opacity-95 text-white font-extrabold text-[13.5px] sm:text-sm rounded-2xl shadow-md shadow-indigo-600/20 transition flex items-center gap-1.5 disabled:opacity-40 cursor-pointer shrink-0"
           >
             <span>{isPublishing ? t.composer.publishingBtn : t.composer.publishBtn}</span>

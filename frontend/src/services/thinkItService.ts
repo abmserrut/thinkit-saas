@@ -14,6 +14,9 @@ import {
   SafetyRelations,
   AuthCapabilities,
   RegisterResult,
+  MediaCapabilities,
+  VideoUploadInitResponse,
+  VideoUploadCompleteResponse,
 } from '../types';
 
 const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/$/, '');
@@ -164,6 +167,11 @@ export const ThinkItService = {
   async getAuthCapabilities(): Promise<AuthCapabilities> {
     const res = await fetchWithTimeout(`${API_URL}/api/auth/capabilities`, {}, 10_000);
     return parseResponse<AuthCapabilities>(res, false);
+  },
+
+  async getMediaCapabilities(): Promise<MediaCapabilities> {
+    const res = await fetchWithTimeout(`${API_URL}/api/media/capabilities`, {}, 10_000);
+    return parseResponse<MediaCapabilities>(res, false);
   },
 
   async register(payload: {
@@ -364,6 +372,7 @@ export const ThinkItService = {
     transformed_output?: string;
     output_format: string;
     image_url?: string;
+    video_asset_id?: string;
     is_zero_rollo?: boolean;
     is_anonymous?: boolean;
     is_private?: boolean;
@@ -385,6 +394,7 @@ export const ThinkItService = {
       is_private?: boolean;
       is_archived?: boolean;
       image_url?: string;
+      remove_video?: boolean;
     },
   ): Promise<ThoughtPost> {
     const res = await fetchWithTimeout(`${API_URL}/api/thoughts/${thoughtId}`, {
@@ -495,6 +505,55 @@ export const ThinkItService = {
       UPLOAD_TIMEOUT_MS,
     );
     return parseResponse(res);
+  },
+
+  async createVideoUploadUrl(payload: {
+    mime_type: 'video/mp4' | 'video/webm';
+    size_bytes: number;
+    duration_sec?: number;
+  }): Promise<VideoUploadInitResponse> {
+    const res = await fetchWithTimeout(`${API_URL}/api/media/video/upload-url`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(payload),
+    });
+    return parseResponse<VideoUploadInitResponse>(res);
+  },
+
+  async uploadVideoPoster(assetId: string, blob: Blob): Promise<{ poster_url: string }> {
+    const form = new FormData();
+    const filename = blob.type === 'image/webp' ? 'poster.webp' : 'poster.jpg';
+    form.append('file', blob, filename);
+    const res = await fetchWithTimeout(
+      `${API_URL}/api/media/video/${encodeURIComponent(assetId)}/poster`,
+      {
+        method: 'POST',
+        headers: getAuthHeaders(false),
+        body: form,
+      },
+      UPLOAD_TIMEOUT_MS,
+    );
+    return parseResponse(res);
+  },
+
+  async completeVideoUpload(assetId: string): Promise<VideoUploadCompleteResponse> {
+    const res = await fetchWithTimeout(
+      `${API_URL}/api/media/video/${encodeURIComponent(assetId)}/complete`,
+      {
+        method: 'POST',
+        headers: getAuthHeaders(false),
+      },
+      30_000,
+    );
+    return parseResponse<VideoUploadCompleteResponse>(res);
+  },
+
+  async deleteVideoAsset(assetId: string): Promise<void> {
+    const res = await fetchWithTimeout(`${API_URL}/api/media/video/${encodeURIComponent(assetId)}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(false),
+    });
+    await parseResponse<void>(res);
   },
 
   async extractImageText(imageUrl: string): Promise<{ extracted_text: string }> {

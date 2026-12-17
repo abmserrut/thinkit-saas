@@ -79,7 +79,7 @@ export function useDialog({ isOpen, onClose, dialogRef }: UseDialogOptions): voi
       const active = document.activeElement;
 
       if (event.shiftKey) {
-        if (active === first || !container.contains(active)) {
+        if (active === first || active === container || !container.contains(active)) {
           event.preventDefault();
           last.focus();
         }
