@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { X, Flag, AlertCircle, Loader2 } from 'lucide-react';
 import { ReportReason, ReportTargetType } from '../types';
 import { ThinkItService } from '../services/thinkItService';
 import { useI18n } from '../i18n/I18nContext';
 import { SupportNotice } from './SupportNotice';
+import { useDialog } from '../hooks/useDialog';
 
 export interface ReportTarget {
   targetType: ReportTargetType;
@@ -33,6 +34,9 @@ export const SafetyReportModal: React.FC<Props> = ({ target, onClose, onSubmitte
   const [details, setDetails] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  useDialog({ isOpen: Boolean(target), onClose, dialogRef });
 
   useEffect(() => {
     if (!target) return;
@@ -40,13 +44,7 @@ export const SafetyReportModal: React.FC<Props> = ({ target, onClose, onSubmitte
     setDetails('');
     setError(null);
     setSubmitting(false);
-
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [target, onClose]);
+  }, [target]);
 
   if (!target) return null;
 
@@ -78,12 +76,16 @@ export const SafetyReportModal: React.FC<Props> = ({ target, onClose, onSubmitte
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4"
+      ref={dialogRef}
+      tabIndex={-1}
+      className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-labelledby="report-modal-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
-      <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs" onClick={onClose} />
       <div className="relative z-10 w-full max-w-md max-h-[90vh] flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl overflow-hidden">
         <div className="flex items-center justify-between gap-2 px-5 py-4 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-2 min-w-0">

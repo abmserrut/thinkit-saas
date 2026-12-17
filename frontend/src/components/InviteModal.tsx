@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { X, Copy, Check, Sparkles, Share2, Users } from 'lucide-react';
 import { ThinkerUser } from '../types';
 import { useI18n } from '../i18n/I18nContext';
+import { useDialog } from '../hooks/useDialog';
 
 interface Props {
   isOpen: boolean;
@@ -12,8 +13,11 @@ interface Props {
 export const InviteModal: React.FC<Props> = ({ isOpen, onClose, currentUser }) => {
   const { t } = useI18n();
   const [copied, setCopied] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const handleSlug = currentUser ? currentUser.handle.replace('@', '') : 'thinker';
   const inviteUrl = `${window.location.origin}/?by=${handleSlug}`;
+
+  useDialog({ isOpen, onClose, dialogRef });
 
   if (!isOpen) return null;
 
@@ -24,13 +28,24 @@ export const InviteModal: React.FC<Props> = ({ isOpen, onClose, currentUser }) =
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div
+      ref={dialogRef}
+      tabIndex={-1}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="invite-modal-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+    >
       <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 dark:border-slate-800 p-6 md:p-8 relative overflow-hidden">
         <div className="absolute -top-16 -right-16 w-40 h-40 bg-gradient-to-br from-indigo-500/20 to-emerald-400/20 rounded-full blur-2xl pointer-events-none" />
 
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-5 right-5 p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+          className="absolute top-5 right-5 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
           aria-label={t.invite.close}
         >
           <X className="w-5 h-5" />
@@ -44,7 +59,7 @@ export const InviteModal: React.FC<Props> = ({ isOpen, onClose, currentUser }) =
             <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
             <span>{t.invite.badge}</span>
           </span>
-          <h3 className="text-2xl font-black text-slate-900 dark:text-white font-heading">{t.invite.title}</h3>
+          <h3 id="invite-modal-title" className="text-2xl font-black text-slate-900 dark:text-white font-heading">{t.invite.title}</h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed max-w-sm mx-auto">{t.invite.subtitle}</p>
         </div>
 

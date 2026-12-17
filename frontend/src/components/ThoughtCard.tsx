@@ -189,46 +189,74 @@ export const ThoughtCard: React.FC<Props> = ({
     }
   };
 
+  const isDemoAuthor = !post.isAnonymous && post.author.isDemo;
+  const authorAvatar = (
+    <DemoAvatarWrap isDemo={isDemoAuthor}>
+      <Avatar
+        src={post.author.avatar}
+        name={displayAuthorName}
+        className={`w-11 h-11 rounded-2xl shrink-0 ring-2 ring-indigo-500/10 ${post.isAnonymous ? '' : 'group-hover:ring-indigo-500/40 transition'}`}
+      />
+    </DemoAvatarWrap>
+  );
+  const authorIdentity = (
+    <div className="min-w-0">
+      <div className="flex items-center gap-1.5 flex-wrap">
+        <span
+          className={`font-heading font-black text-[15.5px] md:text-sm text-slate-900 dark:text-white truncate ${
+            post.isAnonymous ? '' : 'group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition'
+          }`}
+        >
+          {displayAuthorName}
+        </span>
+        <span className="text-[13px] md:text-xs text-slate-500 dark:text-slate-400 font-medium truncate">
+          {displayAuthorHandle}
+        </span>
+        {post.author.roleTag && !post.isAnonymous && (
+          <span className="text-[11px] md:text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-full font-semibold">
+            {getRoleTagLabel(post.author.roleTag, lang)}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+  const timestampLabel = `${formatRelativeOrLocalDate(post.createdAt, lang, t.card)} ${post.isArchived ? t.card.archivedBadge : ''}`;
+
   return (
     <article className="min-w-0 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-3xl p-4 sm:p-5 md:p-6 shadow-sm hover:shadow-md transition-all duration-200 space-y-3.5 md:space-y-4">
       <div className="flex items-start justify-between gap-3">
-        <div
-          onClick={() => !post.isAnonymous && onOpenProfile(post.author)}
-          title={!post.isAnonymous && post.author.isDemo ? t.demo.tooltip : undefined}
-          className={`flex items-center gap-3 min-w-0 select-none group ${post.isAnonymous ? '' : 'cursor-pointer'}`}
-        >
-          <DemoAvatarWrap isDemo={!post.isAnonymous && post.author.isDemo}>
-            <Avatar src={post.author.avatar} name={displayAuthorName} className="w-11 h-11 rounded-2xl shrink-0 ring-2 ring-indigo-500/10 group-hover:ring-indigo-500/40 transition" />
-          </DemoAvatarWrap>
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="font-heading font-black text-[15.5px] md:text-sm text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition truncate">
-                {displayAuthorName}
-              </span>
-              <DemoBadge isDemo={!post.isAnonymous && post.author.isDemo} compact />
-              <span className="text-[13px] md:text-xs text-slate-400 dark:text-slate-500 font-medium truncate">
-                {displayAuthorHandle}
-              </span>
-              {post.author.roleTag && !post.isAnonymous && (
-                <span className="text-[11px] md:text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-full font-semibold">
-                  {getRoleTagLabel(post.author.roleTag, lang)}
-                </span>
-              )}
-            </div>
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5 min-w-0">
+            {!post.isAnonymous ? (
+              <button
+                type="button"
+                onClick={() => onOpenProfile(post.author)}
+                title={post.author.isDemo ? t.demo.tooltip : undefined}
+                className="flex items-center gap-3 min-w-0 select-none group text-left cursor-pointer rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
+              >
+                {authorAvatar}
+                {authorIdentity}
+              </button>
+            ) : (
+              <div className="flex items-center gap-3 min-w-0 select-none">
+                {authorAvatar}
+                {authorIdentity}
+              </div>
+            )}
+            <DemoBadge isDemo={isDemoAuthor} compact />
+          </div>
+          <div className="pl-14 mt-0.5">
             {onOpenThought ? (
               <button
                 type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onOpenThought(post);
-                }}
-                className="text-[12px] md:text-[11px] text-slate-400 dark:text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline block mt-0.5 text-left cursor-pointer"
+                onClick={() => onOpenThought(post)}
+                className="text-[12px] md:text-[11px] text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline block text-left cursor-pointer"
               >
-                {formatRelativeOrLocalDate(post.createdAt, lang, t.card)} {post.isArchived ? t.card.archivedBadge : ''}
+                {timestampLabel}
               </button>
             ) : (
-              <span className="text-[12px] md:text-[11px] text-slate-400 dark:text-slate-500 block mt-0.5">
-                {formatRelativeOrLocalDate(post.createdAt, lang, t.card)} {post.isArchived ? t.card.archivedBadge : ''}
+              <span className="text-[12px] md:text-[11px] text-slate-500 dark:text-slate-400 block">
+                {timestampLabel}
               </span>
             )}
           </div>
@@ -259,7 +287,7 @@ export const ThoughtCard: React.FC<Props> = ({
                   setMenuOpen((v) => !v);
                   setConfirmBlock(false);
                 }}
-                className="p-1.5 rounded-xl text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-xl text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                 title={t.card.postOptionsTitle}
               >
                 <MoreHorizontal className="w-4 h-4" />
@@ -514,7 +542,8 @@ export const ThoughtCard: React.FC<Props> = ({
               }`}
             >
               <Sparkles
-                className={`w-3 h-3 animate-pulse ${
+                aria-hidden="true"
+                className={`w-3 h-3 ${
                   post.outputFormat === 'contrast' ? 'text-rose-400' : 'text-emerald-400'
                 }`}
               />
@@ -583,13 +612,13 @@ export const ThoughtCard: React.FC<Props> = ({
               className="absolute left-0 bottom-full mb-2 w-60 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl p-2.5 z-30 space-y-2"
             >
               <div className="flex items-center justify-between px-1">
-                <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   {t.card.sparkersTitle} ({post.sparksCount})
                 </span>
                 <button
                   type="button"
                   onClick={() => setShowSparkersPopover(false)}
-                  className="p-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                  className="p-0.5 text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -608,7 +637,7 @@ export const ThoughtCard: React.FC<Props> = ({
                     <Avatar src={sp.avatar} name={sp.name} className="w-6 h-6 rounded-lg shrink-0" />
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">{sp.name}</p>
-                      <p className="text-[10px] text-slate-400 truncate">{sp.handle}</p>
+                      <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">{sp.handle}</p>
                     </div>
                   </button>
                 ))}
@@ -671,14 +700,14 @@ export const ThoughtCard: React.FC<Props> = ({
         <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3 bg-slate-50/80 dark:bg-slate-950/60 -mx-4 -mb-4 p-4 sm:-mx-5 sm:-mb-5 sm:p-5 md:-mx-6 md:-mb-6 md:p-6 rounded-b-3xl">
           <div className="flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-400">
             <span>{t.card.connectedNeurons} ({post.comments.length})</span>
-            <span className="text-[11px] text-slate-400 dark:text-slate-500 font-normal">
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-normal">
               {t.card.constructiveHint}
             </span>
           </div>
 
           <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
             {post.comments.length === 0 ? (
-              <p className="text-xs text-slate-400 dark:text-slate-500 italic py-2 text-center">
+              <p className="text-xs text-slate-500 dark:text-slate-400 italic py-2 text-center">
                 {t.card.emptyNeurons}
               </p>
             ) : (
@@ -702,7 +731,7 @@ export const ThoughtCard: React.FC<Props> = ({
                             {neuron.author.name}
                           </span>
                           <DemoBadge isDemo={neuron.author.isDemo} compact />
-                          <span className="text-[10px] text-slate-400 dark:text-slate-500 shrink-0">
+                          <span className="text-[10px] text-slate-500 dark:text-slate-400 shrink-0">
                             {formatRelativeOrLocalDate(neuron.createdAt, lang, t.card)}
                           </span>
                         </div>
@@ -716,7 +745,7 @@ export const ThoughtCard: React.FC<Props> = ({
                               className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg text-[11px] font-bold transition cursor-pointer ${
                                 neuron.hasSparked
                                   ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-500'
-                                  : 'text-slate-400 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                  : 'text-slate-500 dark:text-slate-400 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-slate-800'
                               }`}
                             >
                               <Heart className={`w-3 h-3 ${neuron.hasSparked ? 'fill-rose-500 text-rose-500' : ''}`} />

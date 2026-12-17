@@ -1,6 +1,7 @@
-import React, { useEffect } from 'react';
+import React, { useRef } from 'react';
 import { X, FileText, Lock, MessageSquare } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
+import { useDialog } from '../hooks/useDialog';
 
 export type LegalDoc = 'terms' | 'privacy';
 
@@ -14,26 +15,24 @@ interface Props {
 export const LegalModal: React.FC<Props> = ({ doc, onChangeDoc, onClose, onOpenFeedback }) => {
   const { lang } = useI18n();
   const isEn = lang === 'en';
+  const dialogRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!doc) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [doc, onClose]);
+  useDialog({ isOpen: Boolean(doc), onClose, dialogRef });
 
   if (!doc) return null;
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4"
+      ref={dialogRef}
+      tabIndex={-1}
+      className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-labelledby="legal-modal-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
-      <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs" onClick={onClose} />
       <div className="relative z-10 w-full max-w-2xl max-h-[88vh] flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl overflow-hidden">
         <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-2.5 min-w-0">
