@@ -17,14 +17,33 @@ from app.api.auth import serialize_profile, build_profile_with_stats, build_prof
 router = APIRouter(prefix="/api", tags=["Thoughts & AI"])
 
 STOPWORDS = {
-    "para", "como", "pero", "porque", "cuando", "donde", "quien", "sobre", "entre", "desde",
-    "hasta", "todo", "toda", "todos", "todas", "algo", "nada", "mucho", "poco", "siempre",
-    "nunca", "solo", "también", "tambien", "esta", "este", "esto", "estos", "estas", "tiene",
-    "tengo", "tener", "hacer", "hago", "creo", "siento", "quiero", "puedo", "puede", "cada",
-    "aqui", "aquí", "más", "mas", "muy", "bien", "vida", "cosas", "cosa", "mente",
-    "that", "this", "with", "from", "have", "what", "when", "where", "which", "about", "there",
-    "their", "they", "would", "could", "should", "just", "like", "more", "some", "into", "your",
-    "feel", "think", "thought", "really", "always", "never", "today", "myself",
+    "ahora", "alguien", "alguna", "algunas", "alguno", "algunos", "antes", "aquí", "aqui",
+    "aunque", "bien", "buena", "bueno", "cada", "como", "cómo", "contra", "cosa", "cosas",
+    "creo", "cuando", "cuándo", "cuanto", "cuánto", "decir", "dejar", "desde", "despues",
+    "después", "dice", "dices", "dijo", "donde", "dónde", "ellas", "ellos", "entonces",
+    "entre", "esta", "está", "estaba", "estamos", "estan", "están", "estar", "estas", "este",
+    "esto", "estos", "estoy", "haber", "habia", "había", "hace", "hacen", "hacer", "hacia",
+    "haciendo", "hago", "hasta", "hecho", "llega", "llegan", "llegando", "llegar", "llegó",
+    "llevar", "luego", "mas", "más", "mejor", "menos", "mente", "mientras", "misma", "mismas",
+    "mismo", "mismos", "muchas", "mucho", "muchos", "nuestra", "nuestras", "nuestro",
+    "nuestros", "nunca", "nosotros", "nosotras", "otras", "otros", "para", "parece", "pasando",
+    "pasar", "pero", "pocas", "poco", "pocos", "podemos", "podia", "podía", "poner", "porque",
+    "porqué", "puede", "pueden", "puedes", "puedo", "queda", "quedar", "quien", "quién",
+    "quienes", "quiénes", "quiere", "quieren", "quieres", "quiero", "sabe", "saber", "sabes",
+    "segun", "según", "seguir", "seria", "sería", "siempre", "siendo", "siento", "sigue",
+    "sobre", "solo", "tambien", "también", "tanta", "tanto", "tenemos", "tener", "tengo",
+    "tenia", "tenía", "tiene", "tienen", "tienes", "toda", "todas", "todavia", "todavía",
+    "todo", "todos", "usted", "ustedes", "veces", "vida", "volver", "nada", "algo", "muy",
+    "about", "actually", "after", "again", "always", "anything", "because", "before", "being",
+    "between", "cannot", "coming", "could", "doing", "during", "every", "everyone",
+    "everything", "feel", "first", "from", "getting", "going", "gonna", "have", "having",
+    "into", "just", "like", "little", "making", "maybe", "might", "more", "myself", "never",
+    "nothing", "other", "people", "probably", "really", "right", "should", "since", "some",
+    "someone", "something", "still", "stuff", "taking", "thank", "thanks", "that", "their",
+    "them", "there", "these", "they", "thing", "things", "think", "thinking", "this", "those",
+    "though", "thought", "through", "today", "under", "until", "using", "want", "wanted",
+    "wants", "what", "when", "where", "which", "while", "with", "without", "would", "your",
+    "youre", "yours", "yourself",
 }
 
 
@@ -309,10 +328,17 @@ async def get_trends(db: AsyncSession = Depends(get_db)):
         trends.append({
             "tag": tag,
             "query": word,
+            "count": count,
             "subtitle": f"{count} {'pensamiento reciente' if count == 1 else 'pensamientos recientes'}",
         })
     if not trends:
-        trends = [{"tag": "#PrimerasChispas", "query": "", "subtitle": "Comparte la primera idea del día"}]
+        trends = [{
+            "tag": "#PrimerasChispas",
+            "query": "",
+            "count": 0,
+            "isFallback": True,
+            "subtitle": "Comparte la primera idea del día",
+        }]
     return trends
 
 
@@ -341,7 +367,7 @@ async def synthesize_thought(
         if best:
             cross_source, cross_quote = best.source, best.concept
 
-    output = await synthesize_with_ollama(payload.thought, cross_source, cross_quote, payload.format)
+    output = await synthesize_with_ollama(payload.thought, cross_source, cross_quote, payload.format, lang=payload.lang)
     return {"synthesized_output": output, "rag_cross_source": cross_source, "rag_cross_quote": cross_quote}
 
 
@@ -484,7 +510,7 @@ async def delete_thought(thought_id: uuid.UUID, current_user: Profile = Depends(
 async def get_daily(current_user: Profile = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     rows = (await db.execute(select(DailyReflection).where(DailyReflection.user_id == current_user.id).order_by(desc(DailyReflection.created_at)))).scalars().all()
     return [
-        {"id": str(r.id), "date": r.created_at.strftime("%d %b %Y"), "mood": r.mood, "energyLevel": r.energy_level, "thoughtNote": r.thought_note, "closingReflection": r.closing_reflection}
+        {"id": str(r.id), "date": r.created_at.isoformat(), "mood": r.mood, "energyLevel": r.energy_level, "thoughtNote": r.thought_note, "closingReflection": r.closing_reflection}
         for r in rows
     ]
 
@@ -501,4 +527,4 @@ async def create_daily(payload: DailyReflectionCreate, current_user: Profile = D
     db.add(entry)
     await db.commit()
     await db.refresh(entry)
-    return {"id": str(entry.id), "date": entry.created_at.strftime("%d %b %Y"), "mood": entry.mood, "energyLevel": entry.energy_level, "thoughtNote": entry.thought_note, "closingReflection": entry.closing_reflection}
+    return {"id": str(entry.id), "date": entry.created_at.isoformat(), "mood": entry.mood, "energyLevel": entry.energy_level, "thoughtNote": entry.thought_note, "closingReflection": entry.closing_reflection}

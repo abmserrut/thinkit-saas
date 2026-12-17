@@ -323,6 +323,7 @@ export const ThinkItService = {
       cross_source?: string;
       cross_quote?: string;
       format: string;
+      lang?: 'es' | 'en';
     },
     signal?: AbortSignal,
   ): Promise<{ synthesized_output: string; rag_cross_source?: string; rag_cross_quote?: string }> {

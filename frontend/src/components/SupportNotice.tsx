@@ -49,7 +49,7 @@ export const SupportNotice: React.FC<Props> = ({ compact = false }) => {
           {isEn ? '(free, confidential, 24/7)' : '(gratuita, confidencial, 24/7)'}
         </li>
         <li>
-          <span className="font-bold">Panama — INSAM:</span>{' '}
+          <span className="font-bold">{isEn ? 'Panama — INSAM:' : 'Panamá — INSAM:'}</span>{' '}
           <a href="tel:+5075236800" className="underline font-semibold hover:text-emerald-700 dark:hover:text-emerald-300">
             +507 523-6800
           </a>

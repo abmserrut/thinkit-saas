@@ -2,6 +2,7 @@ import React from 'react';
 import { ThinkerUser, TrendItem } from '../types';
 import { Avatar } from './Avatar';
 import { useI18n } from '../i18n/I18nContext';
+import { pluralize } from '../utils/formatters';
 import { Search, UserPlus, UserCheck, TrendingUp, Share2 } from 'lucide-react';
 
 interface Props {
@@ -132,16 +133,25 @@ export const RightSidebar: React.FC<Props> = ({
         </h4>
 
         <div className="space-y-2 text-xs">
-          {trends.map((tr) => (
-            <div
-              key={tr.tag}
-              onClick={() => onSearchChange(tr.query)}
-              className="p-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-2xl cursor-pointer transition border border-transparent hover:border-slate-200/60 dark:hover:border-slate-700"
-            >
-              <p className="font-bold text-slate-800 dark:text-slate-200">{tr.tag}</p>
-              <p className="text-[11px] text-slate-400">{tr.subtitle}</p>
-            </div>
-          ))}
+          {trends.map((tr) => {
+            const isFallback = Boolean(tr.isFallback || (!tr.query && tr.tag === '#PrimerasChispas'));
+            const tagLabel = isFallback ? t.rightSidebar.emptyTrendTag : tr.tag;
+            const subtitleLabel = isFallback
+              ? t.rightSidebar.emptyTrendSubtitle
+              : typeof tr.count === 'number'
+                ? `${tr.count} ${pluralize(tr.count, t.rightSidebar.trendSingular, t.rightSidebar.trendPlural)}`
+                : tr.subtitle;
+            return (
+              <div
+                key={tr.tag}
+                onClick={() => onSearchChange(tr.query)}
+                className="p-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-2xl cursor-pointer transition border border-transparent hover:border-slate-200/60 dark:hover:border-slate-700"
+              >
+                <p className="font-bold text-slate-800 dark:text-slate-200">{tagLabel}</p>
+                <p className="text-[11px] text-slate-400">{subtitleLabel}</p>
+              </div>
+            );
+          })}
         </div>
       </div>
     </aside>

@@ -81,6 +81,8 @@ export interface TrendItem {
   tag: string;
   query: string;
   subtitle: string;
+  count?: number;
+  isFallback?: boolean;
 }
 
 export interface SharedThoughtPreview {
@@ -90,6 +92,7 @@ export interface SharedThoughtPreview {
   imageUrl?: string;
   authorName: string;
   authorHandle: string;
+  isAnonymous?: boolean;
 }
 
 export interface DirectMessageItem {

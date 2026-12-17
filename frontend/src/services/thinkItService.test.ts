@@ -122,6 +122,22 @@ describe('ThinkItService', () => {
     expect(demoUrl.searchParams.get('offset')).toBe('10');
   });
 
+  it('includes explicit lang in synthesizeThought JSON payload', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ synthesized_output: 'Calm view' }));
+    await ThinkItService.synthesizeThought({
+      thought: 'Quiero calma',
+      format: 'insight',
+      lang: 'en',
+    });
+    const [rawUrl, init] = fetchMock.mock.calls[0] as [string, RequestInit?];
+    expect(new URL(rawUrl).pathname).toBe('/api/thoughts/synthesize');
+    expect(JSON.parse(String(init?.body))).toEqual({
+      thought: 'Quiero calma',
+      format: 'insight',
+      lang: 'en',
+    });
+  });
+
   it('omits query string for getConversation when no options are provided', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse([]));
     await ThinkItService.getConversation('user-1');

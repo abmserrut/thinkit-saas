@@ -930,3 +930,73 @@ async def test_demo_content_isolation_in_thoughts_thinkers_and_trends():
     finally:
         rate_limit.reset_rate_limits()
         app.dependency_overrides.clear()
+
+
+@pytest.mark.asyncio
+async def test_trends_filters_stopwords_and_returns_structured_counts():
+    filled_rows = [
+        ("Quiero llegar con algunos amigos a ver la realidad", "calma"),
+        ("La realidad importa aunque algunos quieran llegar", "calma"),
+        ("Would about something thinking maybe people", "calma"),
+    ]
+    try:
+        app.dependency_overrides[get_db] = lambda: _FakeDB([_BatchResult(filled_rows)])
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            res = await client.get("/api/trends")
+            assert res.status_code == 200
+            data = res.json()
+            assert data[0]["tag"] == "#Realidad"
+            assert data[0]["count"] == 2
+            queries = {item["query"] for item in data}
+            assert queries.isdisjoint({"llegar", "algunos", "about", "would", "people", "maybe"})
+
+            app.dependency_overrides[get_db] = lambda: _FakeDB([_BatchResult([])])
+            empty_res = await client.get("/api/trends")
+            assert empty_res.status_code == 200
+            assert empty_res.json()[0]["isFallback"] is True
+            assert empty_res.json()[0]["count"] == 0
+    finally:
+        rate_limit.reset_rate_limits()
+        app.dependency_overrides.clear()
+
+
+@pytest.mark.asyncio
+async def test_synthesize_passes_explicit_lang_strips_title_and_iso_joined(monkeypatch):
+    from app.api.auth import serialize_profile
+    from app.services import llm_service
+
+    user = _make_profile()
+    user.created_at = datetime(2026, 11, 1, 2, 0, tzinfo=timezone.utc)
+    captured_langs: list[str | None] = []
+
+    async def fake_synthesize(*_args, **kwargs):
+        captured_langs.append(kwargs.get("lang"))
+        return "ok"
+
+    monkeypatch.setattr(thoughts_api, "synthesize_with_ollama", fake_synthesize)
+    try:
+        app.dependency_overrides[get_db] = lambda: _FakeDB([])
+        app.dependency_overrides[get_current_user] = lambda: user
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            for lang_val in ("en", "es", None):
+                body = {"thought": "Hola mundo", "cross_source": "src", "cross_quote": "quote", "format": "insight"}
+                if lang_val is not None:
+                    body["lang"] = lang_val
+                res = await client.post("/api/thoughts/synthesize", json=body)
+                assert res.status_code == 200
+            bad = await client.post(
+                "/api/thoughts/synthesize",
+                json={"thought": "Hola", "cross_source": "src", "cross_quote": "quote", "lang": "fr"},
+            )
+            assert bad.status_code == 422
+    finally:
+        rate_limit.reset_rate_limits()
+        app.dependency_overrides.clear()
+
+    assert captured_langs == ["en", "es", None]
+    assert llm_service._resolve_is_english("Quiero paz hoy", "en") is True
+    assert llm_service._resolve_is_english("I feel calm today", "es") is False
+    assert llm_service.strip_leading_lens_title("⚡ Perspective Spark:\nStay steady.") == "Stay steady."
+    assert llm_service.strip_leading_lens_title("**⚖️ Contraste Crítico:** Otro ángulo.") == "Otro ángulo."
+    assert llm_service.strip_leading_lens_title("⚡ Chispa de Perspectiva:") == "⚡ Chispa de Perspectiva:"
+    assert serialize_profile(user)["joinedAt"] == "2026-11-01T02:00:00+00:00"

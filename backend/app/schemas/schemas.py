@@ -110,6 +110,7 @@ class SynthesizeRequest(BaseModel):
     cross_source: Optional[str] = Field(default=None, max_length=200)
     cross_quote: Optional[str] = Field(default=None, max_length=1500)
     format: str = Field(default="insight", max_length=32)
+    lang: Optional[Literal["es", "en"]] = None
 
 
 class ThoughtCreate(BaseModel):

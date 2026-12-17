@@ -3,6 +3,7 @@ import { EmojiPickerButton } from './EmojiPickerButton';
 import { DailyReflection, ThinkerUser, ThoughtPost } from '../types';
 import { ThinkItService } from '../services/thinkItService';
 import { useI18n } from '../i18n/I18nContext';
+import { formatLocalDate, getLocale } from '../utils/formatters';
 import {
   BookOpen,
   Moon,
@@ -150,7 +151,7 @@ export const DailyThinkSection: React.FC<Props> = ({
   };
 
   const handleDownloadFile = (format: 'txt' | 'md') => {
-    const locale = lang === 'en' ? 'en-US' : 'es-ES';
+    const locale = getLocale(lang);
     const isMd = format === 'md';
     const lines: string[] = isMd
       ? [
@@ -171,13 +172,14 @@ export const DailyThinkSection: React.FC<Props> = ({
       lines.push(isMd ? `## ${t.daily.historyTitle}` : `--- ${t.daily.historyTitle.toUpperCase()} ---`, '');
       reflections.forEach((r) => {
         const moodLabel = getMoodMeta(r.mood).label;
+        const formattedDate = formatLocalDate(r.date, lang);
         if (isMd) {
-          lines.push(`### ${r.date} · ${moodLabel} · ${t.daily.energyWord}: ${r.energyLevel}/10`);
+          lines.push(`### ${formattedDate} · ${moodLabel} · ${t.daily.energyWord}: ${r.energyLevel}/10`);
           lines.push(`> ${r.thoughtNote}`);
           if (r.closingReflection) lines.push(`- **${t.daily.closingWord}:** ${r.closingReflection}`);
           lines.push('');
         } else {
-          lines.push(`[${r.date}] ${t.daily.energyWord}: ${r.energyLevel}/10 | ${moodLabel}`);
+          lines.push(`[${formattedDate}] ${t.daily.energyWord}: ${r.energyLevel}/10 | ${moodLabel}`);
           lines.push(`${r.thoughtNote}`);
           if (r.closingReflection) lines.push(`${t.daily.closingWord}: ${r.closingReflection}`);
           lines.push('');
@@ -252,7 +254,7 @@ export const DailyThinkSection: React.FC<Props> = ({
     setSendError('');
     setSendingToId(targetUser.id);
     try {
-      const message = `📓 Daily Think (${shareNoteTarget.date}):\n"${shareNoteTarget.thoughtNote}"${
+      const message = `📓 Daily Think (${formatLocalDate(shareNoteTarget.date, lang)}):\n"${shareNoteTarget.thoughtNote}"${
         shareNoteTarget.closingReflection ? `\n\n✨ ${t.daily.closingWord}: ${shareNoteTarget.closingReflection}` : ''
       }`;
       await ThinkItService.sendMessage({ receiver_id: targetUser.id, content: message });
@@ -275,7 +277,7 @@ export const DailyThinkSection: React.FC<Props> = ({
       !q ||
       r.thoughtNote.toLowerCase().includes(q) ||
       (r.closingReflection || '').toLowerCase().includes(q) ||
-      r.date.toLowerCase().includes(q);
+      (formatLocalDate(r.date, lang).toLowerCase().includes(q) || r.date.toLowerCase().includes(q));
     return matchesMood && matchesSearch;
   });
 
@@ -322,7 +324,7 @@ export const DailyThinkSection: React.FC<Props> = ({
                 <h3 className="text-[15.5px] md:text-sm font-bold text-slate-800 dark:text-white">{t.daily.cardTitle}</h3>
               </div>
               <span className="text-[13px] md:text-xs text-slate-500 dark:text-slate-400 font-semibold text-right">
-                {new Date().toLocaleDateString(lang === 'en' ? 'en-US' : 'es-ES', {
+                {new Date().toLocaleDateString(getLocale(lang), {
                   weekday: 'long',
                   day: 'numeric',
                   month: 'short',
@@ -541,7 +543,7 @@ export const DailyThinkSection: React.FC<Props> = ({
                   >
                     <div className="flex flex-wrap items-center justify-between text-[13px] md:text-xs gap-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-bold text-slate-800 dark:text-slate-100">{ref.date}</span>
+                        <span className="font-bold text-slate-800 dark:text-slate-100">{formatLocalDate(ref.date, lang)}</span>
                         <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${moodMeta.color}`}>
                           {moodMeta.label}
                         </span>
