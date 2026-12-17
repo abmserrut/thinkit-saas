@@ -681,19 +681,19 @@ export const ThoughtComposer: React.FC<Props> = ({
         )}
 
         {synthesizedResult && (
-          <div className="bg-slate-900 dark:bg-slate-950 text-slate-100 p-3.5 rounded-2xl space-y-2 border border-slate-800">
+          <div className="bg-gradient-to-br from-indigo-50/90 via-slate-50 to-emerald-50/70 dark:from-slate-950 dark:via-slate-950 dark:to-slate-950 text-slate-800 dark:text-slate-100 p-3.5 rounded-2xl space-y-2 border border-indigo-200/70 dark:border-slate-800">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-bold text-emerald-400 flex items-center gap-1.5 uppercase tracking-wider text-[11px]">
+              <span className="font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5 uppercase tracking-wider text-[11px]">
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>{t.composer.aiResultTitle}</span>
               </span>
-              <span className="text-[10px] text-slate-400">{t.composer.aiEditableHint}</span>
+              <span className="text-[10px] text-slate-500 dark:text-slate-400">{t.composer.aiEditableHint}</span>
             </div>
             <textarea
               rows={4}
               value={synthesizedResult}
               onChange={(e) => setSynthesizedResult(e.target.value)}
-              className="w-full bg-slate-800/80 border border-slate-700 rounded-xl p-3 text-base md:text-xs text-slate-100 leading-relaxed focus:outline-none focus:ring-1 focus:ring-emerald-400 resize-none"
+              className="w-full bg-white/90 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl p-3 text-base md:text-xs text-slate-800 dark:text-slate-100 leading-relaxed focus:outline-none focus:ring-1 focus:ring-indigo-400 dark:focus:ring-emerald-400 resize-none"
             />
           </div>
         )}
