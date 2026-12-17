@@ -1,22 +1,45 @@
-import uuid
+import posixpath
+import re
 from typing import Literal, Optional
+from urllib.parse import urlparse
+import uuid
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
+ALLOWED_BRAND_AVATAR_PATHS = frozenset({
+    "/avatars/mr-neurona.svg",
+    "/avatars/lady-spark.svg",
+    "/avatars/mr-nodo.svg",
+    "/avatars/mr-brain.svg",
+    "/avatars/lady-think.svg",
+    "/avatars/angry-thought.svg",
+})
+_SAFE_UPLOAD_PATH_RE = re.compile(r"^/uploads/[A-Za-z0-9._/-]+$")
+_SAFE_RASTER_DATA_RE = re.compile(r"^data:image/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$")
+_CONTROL_OR_WS_RE = re.compile(r"[\s\x00-\x1f\x7f]")
 
-def _validate_safe_media_url(v: Optional[str], allow_svg_data: bool = False) -> Optional[str]:
+
+def _validate_safe_media_url(v: Optional[str], allow_brand_avatar: bool = False) -> Optional[str]:
     if v is None:
         return None
     clean = v.strip()
     if not clean:
         return ""
-    lower = clean.lower()
-    if lower.startswith(("javascript:", "vbscript:", "data:text/html")):
-        raise ValueError("URL de imagen no permitida.")
-    if clean.startswith("/uploads/") or lower.startswith(("https://", "http://")):
+    if _CONTROL_OR_WS_RE.search(clean) or "\\" in clean:
+        raise ValueError("URL de imagen no válida.")
+    if allow_brand_avatar and clean in ALLOWED_BRAND_AVATAR_PATHS:
         return clean
-    if allow_svg_data and lower.startswith("data:image/svg+xml;utf8,") and "<script" not in lower and "onload=" not in lower and "onerror=" not in lower:
-        return clean
-    if lower.startswith(("data:image/png;base64,", "data:image/jpeg;base64,", "data:image/webp;base64,")):
+    if clean.startswith("/uploads/"):
+        if "//" not in clean and _SAFE_UPLOAD_PATH_RE.fullmatch(clean):
+            normalized = posixpath.normpath(clean)
+            if normalized.startswith("/uploads/") and ".." not in clean.split("/"):
+                return clean
+        raise ValueError("Ruta de imagen local no válida.")
+    if clean.lower().startswith("data:image/"):
+        if _SAFE_RASTER_DATA_RE.fullmatch(clean):
+            return clean
+        raise ValueError("Formato de imagen embebida no permitido.")
+    parsed = urlparse(clean)
+    if parsed.scheme in ("https", "http") and parsed.hostname and not parsed.username and not parsed.password:
         return clean
     raise ValueError("Formato o esquema de URL de imagen no válido.")
 
@@ -74,12 +97,12 @@ class ProfileUpdate(BaseModel):
     @field_validator("avatar_url")
     @classmethod
     def check_avatar(cls, v: Optional[str]) -> Optional[str]:
-        return _validate_safe_media_url(v, allow_svg_data=True)
+        return _validate_safe_media_url(v, allow_brand_avatar=True)
 
     @field_validator("cover_url")
     @classmethod
     def check_cover(cls, v: Optional[str]) -> Optional[str]:
-        return _validate_safe_media_url(v, allow_svg_data=False)
+        return _validate_safe_media_url(v, allow_brand_avatar=False)
 
 
 class SynthesizeRequest(BaseModel):
@@ -105,7 +128,7 @@ class ThoughtCreate(BaseModel):
     @field_validator("image_url")
     @classmethod
     def check_image(cls, v: Optional[str]) -> Optional[str]:
-        return _validate_safe_media_url(v, allow_svg_data=False)
+        return _validate_safe_media_url(v, allow_brand_avatar=False)
 
 
 class ThoughtUpdate(BaseModel):
@@ -119,7 +142,7 @@ class ThoughtUpdate(BaseModel):
     @field_validator("image_url")
     @classmethod
     def check_image(cls, v: Optional[str]) -> Optional[str]:
-        return _validate_safe_media_url(v, allow_svg_data=False)
+        return _validate_safe_media_url(v, allow_brand_avatar=False)
 
 
 class NeuronCreate(BaseModel):

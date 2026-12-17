@@ -1,5 +1,4 @@
 from contextlib import asynccontextmanager
-import os
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -38,14 +37,13 @@ async def lifespan(app: FastAPI):
     yield
 
 
-_disable_docs = os.getenv("DISABLE_DOCS", "").lower() == "true"
 app = FastAPI(
     title="Think it API",
     version="1.2.0",
     lifespan=lifespan,
-    docs_url=None if _disable_docs else "/docs",
-    redoc_url=None if _disable_docs else "/redoc",
-    openapi_url=None if _disable_docs else "/openapi.json",
+    docs_url=None if settings.DISABLE_DOCS else "/docs",
+    redoc_url=None if settings.DISABLE_DOCS else "/redoc",
+    openapi_url=None if settings.DISABLE_DOCS else "/openapi.json",
 )
 
 

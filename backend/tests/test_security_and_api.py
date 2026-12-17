@@ -91,14 +91,35 @@ def test_password_limits_and_unicode_safety():
 def test_schema_blocks_xss_urls_and_oversized_inputs():
     for bad_url in [
         "javascript:alert(1)",
+        "vbscript:msgbox(1)",
         "data:text/html,<script>alert(1)</script>",
         "data:image/svg+xml;utf8,<svg onload=alert(1)></svg>",
+        "data:image/svg+xml;utf8,<svg viewBox='0 0 10 10'></svg>",
+        "data:image/svg+xml;utf8,%3Csvg%20onload=alert(1)%3E",
+        "data:image/svg+xml;utf8,<svg><animate onbegin=alert(1)/></svg>",
+        "data:image/svg+xml;base64,PHN2Zz4=",
+        "/avatars/evil.svg",
+        "/uploads/../etc/passwd",
+        "/uploads//evil.png",
+        "https://user:pass@example.com/a.png",
+        "data:image/png;base64,not valid!",
+        "https://example.com/a.png\nX-Test: 1",
     ]:
         with pytest.raises(ValidationError):
             ProfileUpdate(avatar_url=bad_url)
 
-    ok_brand_svg = ProfileUpdate(avatar_url="data:image/svg+xml;utf8,<svg viewBox='0 0 10 10'></svg>")
-    assert ok_brand_svg.avatar_url.startswith("data:image/svg+xml;utf8,")
+    with pytest.raises(ValidationError):
+        ProfileUpdate(cover_url="/avatars/mr-neurona.svg")
+
+    with pytest.raises(ValidationError):
+        ThoughtCreate(original_thought="ok", image_url="/avatars/mr-neurona.svg")
+
+    assert ProfileUpdate(avatar_url="/avatars/mr-neurona.svg").avatar_url == "/avatars/mr-neurona.svg"
+    assert ProfileUpdate(avatar_url="").avatar_url == ""
+    assert ProfileUpdate(avatar_url="/uploads/sample_1.webp").avatar_url == "/uploads/sample_1.webp"
+    assert ProfileUpdate(avatar_url="https://example.supabase.co/storage/v1/object/public/x.webp").avatar_url.startswith("https://")
+    assert ProfileUpdate(avatar_url="data:image/png;base64,iVBORw0KGgo=").avatar_url == "data:image/png;base64,iVBORw0KGgo="
+    assert ThoughtCreate(original_thought="ok", image_url="/uploads/pic.webp").image_url == "/uploads/pic.webp"
 
     with pytest.raises(ValidationError):
         ThoughtCreate(original_thought="a" * 2501)
@@ -843,3 +864,38 @@ async def test_vector_service_lite_async_and_db_ssl(monkeypatch):
     assert _build_connect_args("require") == {"statement_cache_size": 0, "ssl": "require"}
     assert _build_connect_args("disable") == {"statement_cache_size": 0}
     assert _build_connect_args("false") == {"statement_cache_size": 0}
+
+
+def test_hardening_settings_dockerfile_avatars_and_vercel_headers():
+    import json
+    from app.core.config import Settings
+    from app.schemas.schemas import ALLOWED_BRAND_AVATAR_PATHS
+
+    assert isinstance(settings.DISABLE_DOCS, bool)
+    parsed = Settings(
+        _env_file=None,
+        DATABASE_URL="postgresql+asyncpg://u:p@localhost:5432/db",
+        JWT_SECRET="x" * 32,
+        DISABLE_DOCS="true",
+    )
+    assert parsed.DISABLE_DOCS is True
+
+    repo_root = Path(__file__).resolve().parents[2]
+    for rel_path in ALLOWED_BRAND_AVATAR_PATHS:
+        svg_file = repo_root / "frontend/public" / rel_path.lstrip("/")
+        assert svg_file.is_file(), f"Missing static avatar: {rel_path}"
+        body = svg_file.read_text(encoding="utf-8").lower()
+        assert "<script" not in body and "onload" not in body and "foreignobject" not in body
+
+    dockerfile = (repo_root / "backend/Dockerfile").read_text(encoding="utf-8")
+    assert "USER appuser" in dockerfile
+    assert "uv sync --frozen --no-dev --no-install-project" in dockerfile
+
+    vercel = json.loads((repo_root / "frontend/vercel.json").read_text(encoding="utf-8"))
+    global_headers = {h["key"]: h["value"] for h in vercel["headers"][0]["headers"]}
+    assert "default-src 'self'" in global_headers["Content-Security-Policy"]
+    assert "script-src 'self'" in global_headers["Content-Security-Policy"]
+    assert global_headers["X-Content-Type-Options"] == "nosniff"
+    assert global_headers["X-Frame-Options"] == "DENY"
+    assert global_headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
+    assert "microphone=(self)" in global_headers["Permissions-Policy"]
