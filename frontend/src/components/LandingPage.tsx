@@ -121,7 +121,7 @@ export function LandingPage({
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, ease: 'easeOut' }}
             >
-              <span className="inline-flex max-w-full items-center gap-1.5 rounded-full thinkit-gradient-border bg-white/85 dark:bg-slate-900/85 backdrop-blur-sm shadow-xs px-3 py-1 text-xs font-semibold leading-snug text-indigo-700 dark:text-indigo-300">
+              <span className="inline-flex max-w-full items-center gap-1.5 rounded-full thinkit-gradient-border bg-white/95 dark:bg-slate-900/95 shadow-xs px-3 py-1 text-xs font-semibold leading-snug text-indigo-700 dark:text-indigo-300">
                 <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>{copy.hero.badge}</span>
               </span>
@@ -165,14 +165,14 @@ export function LandingPage({
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, ease: 'easeOut', delay: 0.08 }}
             >
-              <div className="thinkit-gradient-border-strong rounded-3xl overflow-hidden shadow-2xl shadow-indigo-950/10 dark:shadow-black/50 bg-white dark:bg-slate-900">
+              <div className="thinkit-gradient-border-strong rounded-3xl overflow-hidden p-1.5 sm:p-2 dark:p-0 bg-gradient-to-br from-indigo-100/80 via-white to-emerald-100/70 dark:from-slate-900 dark:via-slate-900 dark:to-slate-900 shadow-xl shadow-indigo-950/10 dark:shadow-2xl dark:shadow-black/50">
                 <img
                   src="/landing-hero.png"
                   alt={copy.hero.heroAlt}
                   width={1280}
                   height={720}
                   fetchPriority="high"
-                  className="w-full h-auto"
+                  className="w-full h-auto rounded-2xl dark:rounded-none"
                 />
               </div>
             </motion.div>
@@ -195,10 +195,10 @@ export function LandingPage({
             </p>
           </div>
           <motion.div
-            className="aspect-video thinkit-gradient-border-strong thinkit-gradient-border-hover rounded-3xl overflow-hidden bg-slate-950 shadow-2xl shadow-indigo-950/10 dark:shadow-black/50 group"
+            className="aspect-video thinkit-gradient-border-strong thinkit-gradient-border-hover rounded-3xl overflow-hidden bg-slate-950 ring-4 ring-indigo-100/70 dark:ring-0 shadow-xl shadow-indigo-950/10 dark:shadow-2xl dark:shadow-black/50 group"
             initial={{ opacity: 0, y: 14 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.1 }}
+            viewport={{ once: true, amount: 'some' }}
             transition={{ duration: 0.45, ease: 'easeOut' }}
           >
             {isDemoPlaying && demoVideoUrl && !demoFailed ? (
@@ -232,7 +232,7 @@ export function LandingPage({
                   aria-label={copy.demo.playLabel}
                   className={`absolute inset-0 min-h-[56px] min-w-[56px] w-full h-full flex items-center justify-center bg-slate-950/20 hover:bg-slate-950/30 transition cursor-pointer ${focusRing}`}
                 >
-                  <span className="inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-full thinkit-gradient-border-strong bg-white/95 dark:bg-slate-900/85 backdrop-blur-md text-indigo-600 dark:text-emerald-300 shadow-2xl shadow-black/40 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-105">
+                  <span className="inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-full thinkit-gradient-border-strong bg-white/95 dark:bg-slate-900/90 text-indigo-600 dark:text-emerald-300 shadow-2xl shadow-black/40 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-105">
                     <Play className="w-6 h-6 fill-current ml-0.5" aria-hidden="true" />
                   </span>
                 </button>
@@ -287,10 +287,10 @@ export function LandingPage({
                   className="h-full"
                   initial={{ opacity: 0, y: 14 }}
                   whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.1 }}
+                  viewport={{ once: true, amount: 'some' }}
                   transition={{ duration: 0.45, ease: 'easeOut', delay: index * 0.05 }}
                 >
-                  <article className="h-full rounded-3xl thinkit-gradient-border thinkit-gradient-border-hover bg-white/95 dark:bg-slate-900/85 backdrop-blur-sm p-6 sm:p-7 shadow-md shadow-slate-900/5 dark:shadow-black/35 motion-safe:transition-all motion-safe:duration-200 motion-safe:hover:-translate-y-1">
+                  <article className="h-full rounded-3xl overflow-hidden thinkit-gradient-border thinkit-gradient-border-hover bg-gradient-to-br from-white via-white to-indigo-50/35 dark:from-slate-900/95 dark:via-slate-900/95 dark:to-slate-900/95 p-6 sm:p-7 shadow-md shadow-slate-900/5 dark:shadow-black/35 motion-safe:transition-[transform,box-shadow] motion-safe:duration-200 motion-safe:hover:-translate-y-1">
                     <div
                       className={`w-11 h-11 rounded-2xl thinkit-gradient-border bg-indigo-50/90 dark:bg-slate-950/80 flex items-center justify-center mb-4 ${
                         isEven ? 'text-indigo-600 dark:text-indigo-300' : 'text-emerald-600 dark:text-emerald-300'
@@ -313,10 +313,10 @@ export function LandingPage({
 
         <section aria-labelledby="landing-preview-title" className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
           <motion.div
-            className="rounded-3xl thinkit-gradient-border-strong bg-white/95 dark:bg-slate-900/85 backdrop-blur-sm p-6 sm:p-9 lg:p-10 shadow-xl shadow-slate-900/5 dark:shadow-black/40 grid grid-cols-1 lg:grid-cols-2 gap-8 items-center"
+            className="rounded-3xl overflow-hidden thinkit-gradient-border-strong bg-gradient-to-br from-white via-indigo-50/35 to-emerald-50/30 dark:from-slate-900/95 dark:via-slate-900/95 dark:to-slate-900/95 p-6 sm:p-9 lg:p-10 shadow-xl shadow-slate-900/5 dark:shadow-black/40 grid grid-cols-1 lg:grid-cols-2 gap-8 items-center"
             initial={{ opacity: 0, y: 14 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.1 }}
+            viewport={{ once: true, amount: 'some' }}
             transition={{ duration: 0.45, ease: 'easeOut' }}
           >
             <div className="min-w-0 space-y-4">
@@ -342,14 +342,14 @@ export function LandingPage({
               </button>
             </div>
             <div className="min-w-0">
-              <div className="thinkit-gradient-border rounded-2xl overflow-hidden shadow-lg dark:shadow-black/40">
+              <div className="thinkit-gradient-border rounded-2xl overflow-hidden p-1.5 dark:p-0 bg-gradient-to-br from-indigo-100/70 via-white to-emerald-100/60 dark:from-slate-900 dark:via-slate-900 dark:to-slate-900 shadow-lg shadow-indigo-950/10 dark:shadow-black/40">
                 <img
                   src="/landing-preview.png"
                   alt={copy.preview.imageAlt}
                   width={1280}
                   height={720}
                   loading="lazy"
-                  className="w-full h-auto"
+                  className="w-full h-auto rounded-xl dark:rounded-none"
                 />
               </div>
             </div>

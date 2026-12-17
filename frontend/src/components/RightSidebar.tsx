@@ -58,17 +58,17 @@ export const RightSidebar: React.FC<Props> = ({
         />
       </div>
 
-      <div className="bg-gradient-to-br from-indigo-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-5 shadow-lg relative overflow-hidden group thinkit-gradient-border-strong thinkit-gradient-border-hover">
-        <div className="absolute -top-10 -right-10 w-32 h-32 bg-emerald-400/20 rounded-full blur-xl group-hover:scale-125 transition-transform duration-500 pointer-events-none" />
+      <div className="bg-gradient-to-br from-indigo-50 via-white to-emerald-50/90 dark:from-indigo-900 dark:via-indigo-950 dark:to-slate-900 text-slate-900 dark:text-white rounded-3xl p-5 shadow-sm dark:shadow-lg relative overflow-hidden group thinkit-gradient-border-strong thinkit-gradient-border-hover">
+        <div className="absolute -top-10 -right-10 w-32 h-32 bg-emerald-300/30 dark:bg-emerald-400/20 rounded-full blur-xl group-hover:scale-125 transition-transform duration-500 pointer-events-none" />
         <div className="relative z-10 space-y-2">
-          <span className="text-[10px] font-black tracking-wider uppercase text-emerald-300 bg-emerald-950/80 px-2 py-0.5 rounded-md inline-block border border-emerald-800/50">
+          <span className="text-[10px] font-black tracking-wider uppercase text-emerald-800 bg-emerald-100/90 border border-emerald-200/90 dark:text-emerald-300 dark:bg-emerald-950/80 dark:border-emerald-800/50 px-2 py-0.5 rounded-md inline-block">
             {t.rightSidebar.communityBadge}
           </span>
           <h4 className="font-heading font-black text-sm tracking-tight">{t.rightSidebar.inviteTitle}</h4>
-          <p className="text-xs text-slate-300 leading-relaxed">{t.rightSidebar.inviteDesc}</p>
+          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{t.rightSidebar.inviteDesc}</p>
           <button
             onClick={onOpenInviteModal}
-            className="w-full mt-2 bg-gradient-to-r from-emerald-400 to-emerald-500 hover:from-emerald-300 hover:to-emerald-400 text-slate-950 font-black py-2.5 px-3 rounded-xl text-xs transition shadow-md shadow-emerald-500/20 flex items-center justify-center gap-1.5 cursor-pointer motion-safe:hover:-translate-y-px"
+            className="w-full mt-2 bg-gradient-to-r from-indigo-600 via-indigo-600 to-emerald-500 hover:brightness-110 text-white shadow-md shadow-indigo-600/20 dark:from-emerald-400 dark:via-emerald-400 dark:to-emerald-500 dark:hover:from-emerald-300 dark:hover:to-emerald-400 dark:hover:brightness-100 dark:text-slate-950 dark:shadow-emerald-500/20 font-black py-2.5 px-3 rounded-xl text-xs transition flex items-center justify-center gap-1.5 cursor-pointer motion-safe:hover:-translate-y-px"
           >
             <Share2 className="w-3.5 h-3.5" />
             <span>{t.rightSidebar.copyInviteBtn}</span>

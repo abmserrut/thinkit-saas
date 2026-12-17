@@ -120,15 +120,15 @@ export const ZeroRolloSection: React.FC<Props> = ({
 
   return (
     <div className="px-2.5 py-3.5 sm:p-6 md:p-8 max-w-2xl mx-auto space-y-5 md:space-y-6">
-      <div className="bg-gradient-to-br from-emerald-950 via-slate-900 to-teal-950 text-white rounded-3xl p-6 md:p-8 shadow-xl relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none" />
+      <div className="bg-gradient-to-br from-emerald-50 via-white to-teal-50/80 dark:from-emerald-950 dark:via-slate-900 dark:to-teal-950 text-slate-900 dark:text-white border border-emerald-200/70 dark:border-transparent rounded-3xl p-6 md:p-8 shadow-sm dark:shadow-xl relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-300/25 dark:bg-emerald-500/15 rounded-full blur-3xl pointer-events-none" />
         <div className="relative z-10 space-y-2.5">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-emerald-500/20 text-emerald-300 border border-emerald-400/20">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-emerald-100/90 text-emerald-800 border border-emerald-200/90 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-400/20">
             <ShieldCheck className="w-3.5 h-3.5" />
             <span>{t.zeroRollo.badge}</span>
           </div>
           <h2 className="text-xl sm:text-2xl font-black font-heading tracking-tight">{t.zeroRollo.title}</h2>
-          <p className="text-[14px] md:text-sm text-slate-300 leading-relaxed max-w-lg">{t.zeroRollo.subtitle}</p>
+          <p className="text-[14px] md:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-lg">{t.zeroRollo.subtitle}</p>
         </div>
       </div>
 
