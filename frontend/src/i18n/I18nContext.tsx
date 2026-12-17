@@ -50,6 +50,9 @@ const TRANSLATIONS = {
       exploreForYou: 'Explorar Para Ti',
       searchEmptyPrefix: 'No hay coincidencias para',
       searchEmptySuffix: 'Prueba con otra palabra clave.',
+      loadMore: 'Cargar más',
+      loadingMore: 'Cargando…',
+      loadMoreError: 'No se pudieron cargar más publicaciones.',
     },
     emoji: {
       title: 'Insertar emoji',
@@ -249,6 +252,9 @@ const TRANSLATIONS = {
       placeholderPrefix: 'Escribe un mensaje a',
       selectHint: 'Selecciona una conversación para chatear.',
       back: 'Volver',
+      loadOlder: 'Cargar mensajes anteriores',
+      loadingOlder: 'Cargando mensajes…',
+      loadOlderError: 'No se pudieron cargar mensajes anteriores.',
     },
     drawer: {
       menuLabel: 'Menú',
@@ -505,6 +511,9 @@ const TRANSLATIONS = {
       exploreForYou: 'Explore For You',
       searchEmptyPrefix: 'No matches for',
       searchEmptySuffix: 'Try another keyword.',
+      loadMore: 'Load more',
+      loadingMore: 'Loading…',
+      loadMoreError: 'Could not load more posts.',
     },
     emoji: {
       title: 'Insert emoji',
@@ -704,6 +713,9 @@ const TRANSLATIONS = {
       placeholderPrefix: 'Message',
       selectHint: 'Select a conversation to chat.',
       back: 'Back',
+      loadOlder: 'Load older messages',
+      loadingOlder: 'Loading messages…',
+      loadOlderError: 'Could not load older messages.',
     },
     drawer: {
       menuLabel: 'Menu',

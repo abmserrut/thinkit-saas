@@ -24,6 +24,22 @@ import { useI18n } from './i18n/I18nContext';
 import { getRoleTagLabel } from './data/roleTags';
 import { Sparkles, UserCheck, UserPlus, RefreshCw, LogIn, MessageSquare, HelpCircle, Menu, X, Sun, Moon, Globe, LogOut, Download, Users, User, Search, LifeBuoy, CheckCircle2, AlertCircle } from 'lucide-react';
 
+type FeedKind = 'regular' | 'following' | 'zero';
+
+const FEED_PAGE_SIZE = 20;
+
+function mergeUniquePosts(prev: ThoughtPost[], incoming: ThoughtPost[]): ThoughtPost[] {
+  const seen = new Set(prev.map((post) => post.id));
+  const merged = [...prev];
+  for (const item of incoming) {
+    if (!seen.has(item.id)) {
+      seen.add(item.id);
+      merged.push(item);
+    }
+  }
+  return merged;
+}
+
 export default function App() {
   const [currentUser, setCurrentUser] = useState<ThinkerUser | null>(null);
   const [thinkers, setThinkers] = useState<ThinkerUser[]>([]);
@@ -33,6 +49,24 @@ export default function App() {
   const [myThoughts, setMyThoughts] = useState<ThoughtPost[]>([]);
   const [followingPosts, setFollowingPosts] = useState<ThoughtPost[]>([]);
   const [zeroRolloPosts, setZeroRolloPosts] = useState<ThoughtPost[]>([]);
+  const [hasMoreFeed, setHasMoreFeed] = useState<Record<FeedKind, boolean>>({
+    regular: false,
+    following: false,
+    zero: false,
+  });
+  const [loadingMoreFeed, setLoadingMoreFeed] = useState<Record<FeedKind, boolean>>({
+    regular: false,
+    following: false,
+    zero: false,
+  });
+  const [loadMoreError, setLoadMoreError] = useState<Record<FeedKind, string | null>>({
+    regular: null,
+    following: null,
+    zero: null,
+  });
+  const feedOffsetsRef = useRef<Record<FeedKind, number>>({ regular: 0, following: 0, zero: 0 });
+  const feedEpochRef = useRef<Record<FeedKind, number>>({ regular: 0, following: 0, zero: 0 });
+  const loadingMoreRef = useRef<Record<FeedKind, boolean>>({ regular: false, following: false, zero: false });
   const [unreadCount, setUnreadCount] = useState(0);
   const [isLoadingThoughts, setIsLoadingThoughts] = useState(true);
   const [feedLoadError, setFeedLoadError] = useState<string | null>(null);
@@ -154,8 +188,74 @@ export default function App() {
 
   const loadEpochRef = useRef(0);
 
+  const resetFollowingPagination = () => {
+    feedEpochRef.current.following += 1;
+    feedOffsetsRef.current.following = 0;
+    loadingMoreRef.current.following = false;
+    setLoadingMoreFeed((prev) => ({ ...prev, following: false }));
+    setHasMoreFeed((prev) => ({ ...prev, following: false }));
+    setLoadMoreError((prev) => ({ ...prev, following: null }));
+  };
+
+  const refreshFollowingFeed = () => {
+    const epoch = loadEpochRef.current;
+    const fEpoch = ++feedEpochRef.current.following;
+    loadingMoreRef.current.following = false;
+    setLoadingMoreFeed((prev) => ({ ...prev, following: false }));
+    setLoadMoreError((prev) => ({ ...prev, following: null }));
+    ThinkItService.getThoughts(false, { followingOnly: true, limit: FEED_PAGE_SIZE, offset: 0 })
+      .then((rows) => {
+        if (epoch !== loadEpochRef.current || fEpoch !== feedEpochRef.current.following) return;
+        setFollowingPosts(rows);
+        feedOffsetsRef.current.following = rows.length;
+        setHasMoreFeed((prev) => ({ ...prev, following: rows.length === FEED_PAGE_SIZE }));
+      })
+      .catch(() => {});
+  };
+
+  const handleLoadMore = async (kind: FeedKind) => {
+    if (loadingMoreRef.current[kind] || !hasMoreFeed[kind]) return;
+    if (kind === 'following' && !currentUser) return;
+    const epoch = loadEpochRef.current;
+    const fEpoch = feedEpochRef.current[kind];
+    const offset = feedOffsetsRef.current[kind];
+    loadingMoreRef.current[kind] = true;
+    setLoadingMoreFeed((prev) => ({ ...prev, [kind]: true }));
+    setLoadMoreError((prev) => ({ ...prev, [kind]: null }));
+    try {
+      const page = await ThinkItService.getThoughts(kind === 'zero', {
+        followingOnly: kind === 'following',
+        limit: FEED_PAGE_SIZE,
+        offset,
+      });
+      if (epoch !== loadEpochRef.current || fEpoch !== feedEpochRef.current[kind]) return;
+      if (kind === 'regular') setPosts((prev) => mergeUniquePosts(prev, page));
+      else if (kind === 'following') setFollowingPosts((prev) => mergeUniquePosts(prev, page));
+      else setZeroRolloPosts((prev) => mergeUniquePosts(prev, page));
+      feedOffsetsRef.current[kind] = offset + page.length;
+      setHasMoreFeed((prev) => ({ ...prev, [kind]: page.length === FEED_PAGE_SIZE }));
+    } catch (err) {
+      if (epoch !== loadEpochRef.current || fEpoch !== feedEpochRef.current[kind]) return;
+      setLoadMoreError((prev) => ({
+        ...prev,
+        [kind]: err instanceof Error && err.message ? err.message : t.feed.loadMoreError,
+      }));
+    } finally {
+      if (epoch === loadEpochRef.current && fEpoch === feedEpochRef.current[kind]) {
+        loadingMoreRef.current[kind] = false;
+        setLoadingMoreFeed((prev) => ({ ...prev, [kind]: false }));
+      }
+    }
+  };
+
   const loadAllData = async () => {
     const epoch = ++loadEpochRef.current;
+    feedEpochRef.current.regular += 1;
+    feedEpochRef.current.zero += 1;
+    feedEpochRef.current.following += 1;
+    loadingMoreRef.current = { regular: false, following: false, zero: false };
+    setLoadingMoreFeed({ regular: false, following: false, zero: false });
+    setLoadMoreError({ regular: null, following: null, zero: null });
     setIsLoadingThoughts(true);
     setFeedLoadError(null);
     try {
@@ -164,16 +264,24 @@ export default function App() {
         ThinkItService.getDataset(),
         ThinkItService.getTrends(),
         ThinkItService.getThinkers(),
-        ThinkItService.getThoughts(false),
-        ThinkItService.getThoughts(true),
+        ThinkItService.getThoughts(false, { limit: FEED_PAGE_SIZE, offset: 0 }),
+        ThinkItService.getThoughts(true, { limit: FEED_PAGE_SIZE, offset: 0 }),
       ]);
       if (epoch !== loadEpochRef.current) return;
 
       if (dsRes.status === 'fulfilled') setDatasetItems(dsRes.value);
       if (trRes.status === 'fulfilled') setTrends(trRes.value);
       if (thRes.status === 'fulfilled') setThinkers(thRes.value);
-      if (regularFeedRes.status === 'fulfilled') setPosts(regularFeedRes.value);
-      if (zeroFeedRes.status === 'fulfilled') setZeroRolloPosts(zeroFeedRes.value);
+      if (regularFeedRes.status === 'fulfilled') {
+        setPosts(regularFeedRes.value);
+        feedOffsetsRef.current.regular = regularFeedRes.value.length;
+        setHasMoreFeed((prev) => ({ ...prev, regular: regularFeedRes.value.length === FEED_PAGE_SIZE }));
+      }
+      if (zeroFeedRes.status === 'fulfilled') {
+        setZeroRolloPosts(zeroFeedRes.value);
+        feedOffsetsRef.current.zero = zeroFeedRes.value.length;
+        setHasMoreFeed((prev) => ({ ...prev, zero: zeroFeedRes.value.length === FEED_PAGE_SIZE }));
+      }
 
       const primaryFailure =
         regularFeedRes.status === 'rejected'
@@ -197,15 +305,20 @@ export default function App() {
         if (me) {
           const [mineRes, followingRes] = await Promise.allSettled([
             ThinkItService.getMyThoughts(),
-            ThinkItService.getThoughts(false, { followingOnly: true }),
+            ThinkItService.getThoughts(false, { followingOnly: true, limit: FEED_PAGE_SIZE, offset: 0 }),
           ]);
           if (epoch !== loadEpochRef.current) return;
           if (mineRes.status === 'fulfilled') setMyThoughts(mineRes.value);
-          if (followingRes.status === 'fulfilled') setFollowingPosts(followingRes.value);
+          if (followingRes.status === 'fulfilled') {
+            setFollowingPosts(followingRes.value);
+            feedOffsetsRef.current.following = followingRes.value.length;
+            setHasMoreFeed((prev) => ({ ...prev, following: followingRes.value.length === FEED_PAGE_SIZE }));
+          }
           await refreshUnread();
         } else {
           setMyThoughts([]);
           setFollowingPosts([]);
+          resetFollowingPagination();
           setUnreadCount(0);
         }
       }
@@ -233,6 +346,9 @@ export default function App() {
       setCurrentUser(null);
       setMyThoughts([]);
       setFollowingPosts([]);
+      loadingMoreRef.current = { regular: false, following: false, zero: false };
+      setLoadingMoreFeed({ regular: false, following: false, zero: false });
+      resetFollowingPagination();
       setUnreadCount(0);
       setViewingProfile(null);
       setActiveTab((prev) => (prev === 'profile' ? 'feed' : prev));
@@ -434,7 +550,7 @@ export default function App() {
           : post,
       ),
     );
-    ThinkItService.getThoughts(false, { followingOnly: true }).then(setFollowingPosts).catch(() => {});
+    refreshFollowingFeed();
     } finally {
       pendingFollowsRef.current.delete(userId);
     }
@@ -596,7 +712,8 @@ export default function App() {
     }
   };
 
-  const feedSource = activeTab === 'feed' && feedSubTab === 'siguiendo' ? followingPosts : posts;
+  const activeFeedKind: FeedKind = activeTab === 'feed' && feedSubTab === 'siguiendo' ? 'following' : 'regular';
+  const feedSource = activeFeedKind === 'following' ? followingPosts : posts;
   const displayedPosts = feedSource.filter((post) => {
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
@@ -823,6 +940,10 @@ export default function App() {
               onReportThought={handleReportThought}
               onMuteUser={handleMuteUser}
               onBlockUser={handleBlockUser}
+              hasMore={hasMoreFeed.zero}
+              isLoadingMore={loadingMoreFeed.zero}
+              loadMoreError={loadMoreError.zero}
+              onLoadMore={() => void handleLoadMore('zero')}
             />
           ) : activeTab === 'inbox' ? (
             <InboxSection key={currentUser?.id ?? 'anon'}
@@ -976,7 +1097,7 @@ export default function App() {
                       setFeedSubTab('siguiendo');
                       setSearchQuery('');
                       if (currentUser) {
-                        ThinkItService.getThoughts(false, { followingOnly: true }).then(setFollowingPosts).catch(() => {});
+                        refreshFollowingFeed();
                       }
                     }}
                     className={`pb-1 transition font-heading cursor-pointer ${
@@ -1161,6 +1282,29 @@ export default function App() {
                     />
                   ))
                 )}
+                {!isLoadingThoughts &&
+                  !(feedLoadError && displayedPosts.length === 0) &&
+                  hasMoreFeed[activeFeedKind] &&
+                  (displayedPosts.length > 0 || Boolean(searchQuery.trim()) || activeTab === 'cruce-ia') && (
+                    <div className="flex flex-col items-center gap-2 pt-2">
+                      {loadMoreError[activeFeedKind] && (
+                        <p role="alert" className="text-xs text-rose-600 dark:text-rose-400 text-center">
+                          {loadMoreError[activeFeedKind]}
+                        </p>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => void handleLoadMore(activeFeedKind)}
+                        disabled={loadingMoreFeed[activeFeedKind]}
+                        className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-200 text-xs font-bold shadow-sm transition inline-flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                      >
+                        {loadingMoreFeed[activeFeedKind] && (
+                          <RefreshCw className="w-3.5 h-3.5 motion-safe:animate-spin" aria-hidden="true" />
+                        )}
+                        <span>{loadingMoreFeed[activeFeedKind] ? t.feed.loadingMore : t.feed.loadMore}</span>
+                      </button>
+                    </div>
+                  )}
               </div>
             </div>
           )}

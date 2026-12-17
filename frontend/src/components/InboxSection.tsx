@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { DirectMessageItem, InboxThread, ThinkerUser } from '../types';
 import { ThinkItService } from '../services/thinkItService';
 import { Avatar } from './Avatar';
@@ -14,6 +14,8 @@ interface Props {
   onInitialUserConsumed?: () => void;
 }
 
+const DM_PAGE_SIZE = 50;
+
 export const InboxSection: React.FC<Props> = ({ currentUser, onOpenAuthModal, onThreadsUpdated, initialUser, onInitialUserConsumed }) => {
   const { t } = useI18n();
   const [threads, setThreads] = useState<InboxThread[]>([]);
@@ -23,10 +25,17 @@ export const InboxSection: React.FC<Props> = ({ currentUser, onOpenAuthModal, on
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [hasOlder, setHasOlder] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [olderError, setOlderError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
   const activeUserIdRef = useRef<string>(currentUser?.id ?? '');
   const activeConvKeyRef = useRef<string>('');
   const selectedUserIdRef = useRef<string>('');
+  const loadingOlderRef = useRef(false);
+  const prevScrollHeightRef = useRef<number | null>(null);
+  const shouldScrollToBottomRef = useRef(false);
   activeUserIdRef.current = currentUser?.id ?? '';
   selectedUserIdRef.current = selectedUser?.id ?? '';
 
@@ -39,20 +48,85 @@ export const InboxSection: React.FC<Props> = ({ currentUser, onOpenAuthModal, on
     if (!selectedUserIdRef.current && !initialUser && rows.length > 0) setSelectedUser(rows[0].user);
   };
 
+  const resetOlderState = () => {
+    loadingOlderRef.current = false;
+    prevScrollHeightRef.current = null;
+    shouldScrollToBottomRef.current = false;
+    setHasOlder(false);
+    setLoadingOlder(false);
+    setOlderError(null);
+  };
+
   const loadConversation = async (userId: string) => {
     const reqUserId = currentUser?.id;
     if (!reqUserId) return;
     const convKey = `${reqUserId}:${userId}`;
     activeConvKeyRef.current = convKey;
-    const msgs = await ThinkItService.getConversation(userId).catch(() => []);
+    loadingOlderRef.current = false;
+    prevScrollHeightRef.current = null;
+    setLoadingOlder(false);
+    setOlderError(null);
+    const msgs = await ThinkItService.getConversation(userId, { limit: DM_PAGE_SIZE }).catch(() => []);
     if (activeUserIdRef.current !== reqUserId || activeConvKeyRef.current !== convKey) return;
+    shouldScrollToBottomRef.current = true;
     setMessages(msgs);
+    setHasOlder(msgs.length === DM_PAGE_SIZE);
     onThreadsUpdated();
   };
+
+  const loadOlderMessages = async () => {
+    if (!currentUser || !selectedUser || loadingOlderRef.current || !hasOlder || messages.length === 0) return;
+    const oldest = messages[0];
+    if (!oldest?.createdAt) return;
+    const reqUserId = currentUser.id;
+    const convKey = `${reqUserId}:${selectedUser.id}`;
+    loadingOlderRef.current = true;
+    setLoadingOlder(true);
+    setOlderError(null);
+    try {
+      const older = await ThinkItService.getConversation(selectedUser.id, {
+        limit: DM_PAGE_SIZE,
+        before: oldest.createdAt,
+      });
+      if (activeUserIdRef.current !== reqUserId || activeConvKeyRef.current !== convKey) return;
+      const container = messagesContainerRef.current;
+      if (container && older.length > 0) {
+        prevScrollHeightRef.current = container.scrollHeight;
+      }
+      setMessages((prev) => {
+        const existingIds = new Set(prev.map((m) => m.id));
+        const uniqueOlder = older.filter((m) => !existingIds.has(m.id));
+        return uniqueOlder.length > 0 ? [...uniqueOlder, ...prev] : prev;
+      });
+      setHasOlder(older.length === DM_PAGE_SIZE);
+    } catch (err) {
+      if (activeUserIdRef.current !== reqUserId || activeConvKeyRef.current !== convKey) return;
+      setOlderError(err instanceof Error && err.message ? err.message : t.inbox.loadOlderError);
+    } finally {
+      if (activeUserIdRef.current === reqUserId && activeConvKeyRef.current === convKey) {
+        loadingOlderRef.current = false;
+        setLoadingOlder(false);
+      }
+    }
+  };
+
+  useLayoutEffect(() => {
+    const container = messagesContainerRef.current;
+    if (!container) return;
+    if (prevScrollHeightRef.current !== null) {
+      const delta = container.scrollHeight - prevScrollHeightRef.current;
+      container.scrollTop += Math.max(0, delta);
+      prevScrollHeightRef.current = null;
+    } else if (shouldScrollToBottomRef.current) {
+      container.scrollTop = container.scrollHeight;
+      shouldScrollToBottomRef.current = false;
+    }
+  }, [messages]);
 
   useEffect(() => {
     activeConvKeyRef.current = '';
     setMessages([]);
+    resetOlderState();
     const target = initialUser && !initialUser.isDemo ? initialUser : null;
     setSelectedUser(target);
     setMobileShowChat(Boolean(target));
@@ -75,8 +149,11 @@ export const InboxSection: React.FC<Props> = ({ currentUser, onOpenAuthModal, on
     if (!currentUser || !selectedUser) {
       activeConvKeyRef.current = '';
       setMessages([]);
+      resetOlderState();
       return;
     }
+    setMessages([]);
+    resetOlderState();
     loadConversation(selectedUser.id);
   }, [currentUser?.id, selectedUser?.id]);
 
@@ -108,7 +185,8 @@ export const InboxSection: React.FC<Props> = ({ currentUser, onOpenAuthModal, on
         receiver_id: selectedUser.id,
         content: text.trim(),
       });
-      setMessages((prev) => [...prev, msg]);
+      shouldScrollToBottomRef.current = true;
+      setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
       setText('');
       await loadThreads();
     } finally {
@@ -219,14 +297,33 @@ export const InboxSection: React.FC<Props> = ({ currentUser, onOpenAuthModal, on
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-3 [scrollbar-width:thin]">
+            <div ref={messagesContainerRef} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-3 [scrollbar-width:thin]">
               {messages.length === 0 ? (
                 <div className="text-center py-12 text-xs text-slate-400 space-y-2">
                   <Sparkles className="w-6 h-6 mx-auto text-indigo-400" />
                   <p>{t.inbox.emptyChat} {selectedUser.name}.</p>
                 </div>
               ) : (
-                messages.map((m) => {
+                <>
+                  {hasOlder && (
+                    <div className="flex flex-col items-center gap-1.5 pb-2">
+                      {olderError && (
+                        <p role="alert" className="text-[11px] text-rose-600 dark:text-rose-400 text-center">
+                          {olderError}
+                        </p>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => void loadOlderMessages()}
+                        disabled={loadingOlder}
+                        className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold transition inline-flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                      >
+                        {loadingOlder && <RefreshCw className="w-3.5 h-3.5 motion-safe:animate-spin" aria-hidden="true" />}
+                        <span>{loadingOlder ? t.inbox.loadingOlder : t.inbox.loadOlder}</span>
+                      </button>
+                    </div>
+                  )}
+                  {messages.map((m) => {
                   const mine = m.senderId === currentUser.id;
                   return (
                     <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
@@ -256,7 +353,8 @@ export const InboxSection: React.FC<Props> = ({ currentUser, onOpenAuthModal, on
                       </div>
                     </div>
                   );
-                })
+                  })}
+                </>
               )}
             </div>
 
