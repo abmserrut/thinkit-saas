@@ -95,9 +95,14 @@ export const Sidebar: React.FC<Props> = ({
   return (
     <aside className="hidden md:flex md:col-span-3 border-r border-slate-200/80 dark:border-slate-800 p-5 lg:p-6 flex-col justify-between gap-4 sticky top-0 h-screen overflow-y-auto bg-white dark:bg-slate-900 select-none transition-colors duration-200">
       <div className="space-y-6">
-        <div onClick={() => onSelectTab('feed')}>
+        <button
+          type="button"
+          onClick={() => onSelectTab('feed')}
+          aria-label="Think it"
+          className="text-left cursor-pointer rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
+        >
           <Logo size="md" showSlogan={true} />
-        </div>
+        </button>
 
         <nav className="space-y-1 text-sm font-semibold">
           {navBtn('feed', t.nav.feed, Compass)}
@@ -203,9 +208,10 @@ export const Sidebar: React.FC<Props> = ({
 
         {currentUser ? (
           <div className="flex items-center justify-between p-2 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-800">
-            <div
+            <button
+              type="button"
               onClick={() => onSelectTab('profile')}
-              className="flex items-center gap-2.5 cursor-pointer overflow-hidden flex-1 min-w-0 group"
+              className="flex items-center gap-2.5 cursor-pointer overflow-hidden flex-1 min-w-0 group text-left"
             >
               <Avatar
                 src={currentUser.avatar}
@@ -218,9 +224,10 @@ export const Sidebar: React.FC<Props> = ({
                 </p>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{currentUser.handle}</p>
               </div>
-            </div>
+            </button>
 
             <button
+              type="button"
               onClick={onLogout}
               title={t.sidebar.logout}
               className="p-2 text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 transition rounded-xl hover:bg-white dark:hover:bg-slate-700/80 cursor-pointer shrink-0"

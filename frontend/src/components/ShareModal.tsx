@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { X, Copy, Check, Share2, Send } from 'lucide-react';
 import { ThoughtPost, ThinkerUser } from '../types';
 import { ThinkItService } from '../services/thinkItService';
 import { Avatar } from './Avatar';
 import { useI18n } from '../i18n/I18nContext';
+import { useDialog } from '../hooks/useDialog';
 
 interface Props {
   post: ThoughtPost | null;
@@ -22,12 +23,15 @@ export const ShareModal: React.FC<Props> = ({
   onRequireAuth,
   onSentToInbox,
 }) => {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [copied, setCopied] = useState(false);
   const [note, setNote] = useState('');
   const [sentToIds, setSentToIds] = useState<string[]>([]);
   const [sendingId, setSendingId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  useDialog({ isOpen: Boolean(post), onClose, dialogRef });
 
   if (!post) return null;
 
@@ -64,16 +68,28 @@ export const ShareModal: React.FC<Props> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/65 backdrop-blur-sm">
+    <div
+      ref={dialogRef}
+      tabIndex={-1}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="share-modal-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/65 backdrop-blur-sm"
+    >
       <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4 relative">
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+          aria-label={lang === 'en' ? 'Close' : 'Cerrar'}
+          className="absolute top-4 right-4 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
 
-        <h3 className="font-heading font-black text-base text-slate-900 dark:text-white">{t.share.title}</h3>
+        <h3 id="share-modal-title" className="font-heading font-black text-base text-slate-900 dark:text-white">{t.share.title}</h3>
 
         <div className="grid grid-cols-2 gap-2">
           <button
@@ -110,7 +126,7 @@ export const ShareModal: React.FC<Props> = ({
 
           <div className="max-h-52 overflow-y-auto space-y-2 pr-1">
             {recipients.length === 0 ? (
-              <p className="text-xs text-slate-400 py-2">{t.share.noRecipients}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 py-2">{t.share.noRecipients}</p>
             ) : (
               recipients.map((th) => {
                 const isSent = sentToIds.includes(th.id);
@@ -124,7 +140,7 @@ export const ShareModal: React.FC<Props> = ({
                       <Avatar src={th.avatar} name={th.name} className="w-8 h-8 rounded-xl shrink-0" />
                       <div className="truncate min-w-0">
                         <p className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">{th.name}</p>
-                        <p className="text-[10px] text-slate-400 truncate">{th.handle}</p>
+                        <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">{th.handle}</p>
                       </div>
                     </div>
                     <button

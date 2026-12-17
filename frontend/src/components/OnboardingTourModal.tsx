@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { AppTab } from './Sidebar';
 import { Sparkles, BookOpen, ShieldCheck, HeartHandshake, X, ArrowRight, ArrowLeft } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
+import { useDialog } from '../hooks/useDialog';
 
 interface Props {
   isOpen: boolean;
@@ -22,6 +23,14 @@ const STEP_META: {
 export const OnboardingTourModal: React.FC<Props> = ({ isOpen, onClose, onNavigateTab }) => {
   const { t } = useI18n();
   const [stepIdx, setStepIdx] = useState(0);
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  const handleDismiss = () => {
+    setStepIdx(0);
+    onClose();
+  };
+
+  useDialog({ isOpen, onClose: handleDismiss, dialogRef });
 
   if (!isOpen) return null;
 
@@ -41,7 +50,17 @@ export const OnboardingTourModal: React.FC<Props> = ({ isOpen, onClose, onNaviga
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-xs">
+    <div
+      ref={dialogRef}
+      tabIndex={-1}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="tour-modal-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) handleDismiss();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-xs"
+    >
       <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-3xl shadow-2xl overflow-hidden">
         <div className="p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
@@ -52,7 +71,7 @@ export const OnboardingTourModal: React.FC<Props> = ({ isOpen, onClose, onNaviga
             <button
               type="button"
               onClick={handleFinish}
-              className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-xl text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
               aria-label={t.tour.closeAria}
             >
               <X className="w-4 h-4" />
@@ -60,7 +79,7 @@ export const OnboardingTourModal: React.FC<Props> = ({ isOpen, onClose, onNaviga
           </div>
 
           <div className="space-y-2">
-            <h3 className="font-heading text-lg font-black text-slate-900 dark:text-white leading-snug">
+            <h3 id="tour-modal-title" className="font-heading text-lg font-black text-slate-900 dark:text-white leading-snug">
               {currentStep.title}
             </h3>
             <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -90,7 +109,7 @@ export const OnboardingTourModal: React.FC<Props> = ({ isOpen, onClose, onNaviga
             <button
               type="button"
               onClick={handleFinish}
-              className="text-xs font-bold text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 px-2 py-1.5 cursor-pointer"
+              className="min-h-[44px] text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 px-2 py-1.5 cursor-pointer"
             >
               {t.tour.skip}
             </button>

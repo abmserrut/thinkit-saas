@@ -14,7 +14,7 @@ export const Logo: React.FC<LogoProps> = ({ size = 'md', showSlogan = true }) =>
     <div className="flex items-center gap-3 select-none group cursor-pointer">
       <div className={`relative ${iconSize} rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-emerald-400 flex items-center justify-center text-white font-black shadow-lg shadow-indigo-500/20 group-hover:scale-105 transition-transform duration-200`}>
         <span className="font-heading tracking-tighter">T</span>
-        <span className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-400 rounded-full border-2 border-white animate-pulse" />
+        <span aria-hidden="true" className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-400 rounded-full border-2 border-white" />
       </div>
       <div>
         <div className={`font-black ${titleSize} tracking-tight text-slate-900 dark:text-white leading-none flex items-center gap-1`}>

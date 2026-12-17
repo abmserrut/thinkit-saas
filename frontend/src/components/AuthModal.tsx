@@ -15,6 +15,7 @@ import {
 import { ThinkerUser } from '../types';
 import { ThinkItService } from '../services/thinkItService';
 import { useI18n } from '../i18n/I18nContext';
+import { useDialog } from '../hooks/useDialog';
 
 type AuthMode = 'login' | 'register' | 'forgot' | 'reset' | 'verify-sent';
 
@@ -54,8 +55,9 @@ export const AuthModal: React.FC<Props> = ({
   const [showResendOnLogin, setShowResendOnLogin] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
-  const onCloseRef = useRef(onClose);
-  useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  useDialog({ isOpen, onClose, dialogRef });
 
   useEffect(() => {
     if (!isOpen) return;
@@ -68,12 +70,6 @@ export const AuthModal: React.FC<Props> = ({
     setPassword('');
     setNewPassword('');
     setConfirmPassword('');
-
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCloseRef.current();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
   }, [isOpen, resetToken]);
 
   if (!isOpen) return null;
@@ -209,12 +205,16 @@ export const AuthModal: React.FC<Props> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      ref={dialogRef}
+      tabIndex={-1}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/65 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-modal-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
-      <div className="fixed inset-0 bg-slate-900/65 backdrop-blur-sm" onClick={onClose} />
       <div className="relative z-10 bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200 dark:border-slate-800 p-6 md:p-8">
         <button
           type="button"
