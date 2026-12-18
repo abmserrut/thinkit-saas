@@ -358,7 +358,7 @@ test('mobile drawer is a dialog with Escape close and focus restoration', async 
   expect(errors, `Unexpected page errors:\n${errors.join('\n')}`).toEqual([]);
 });
 
-const AXE_ROUTES: readonly PublicRoute[] = ['/', '/app'];
+const AXE_ROUTES: readonly PublicRoute[] = ['/', '/app', '/demos', '/feedback'];
 
 for (const route of AXE_ROUTES) {
   for (const theme of THEMES) {

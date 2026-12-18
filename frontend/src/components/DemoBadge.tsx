@@ -26,7 +26,7 @@ export const DemoBadge: React.FC<{ isDemo?: boolean; compact?: boolean; align?: 
   return (
     <span ref={ref} className="relative inline-flex items-center shrink-0" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
       <button type="button" title={t.demo.tooltip} aria-label={t.demo.tooltip} onClick={(e) => { e.stopPropagation(); setOpen((v) => !v); }}
-        className={`inline-flex items-center gap-1 rounded-full border border-slate-200/90 dark:border-slate-700/80 bg-slate-100/90 dark:bg-slate-800/80 text-slate-500 dark:text-slate-300 font-semibold cursor-pointer hover:bg-slate-200/80 dark:hover:bg-slate-700/80 transition ${compact ? 'px-1.5 py-[1px] text-[9.5px] leading-tight' : 'px-2 py-0.5 text-[10px] leading-tight'}`}>
+        className={`inline-flex items-center gap-1 rounded-full border border-slate-200/90 dark:border-slate-700/80 bg-slate-100/90 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 font-semibold cursor-pointer hover:bg-slate-200/80 dark:hover:bg-slate-700/80 transition ${compact ? 'px-1.5 py-[1px] text-[9.5px] leading-tight' : 'px-2 py-0.5 text-[10px] leading-tight'}`}>
         <Sparkles className="w-2.5 h-2.5 shrink-0 text-indigo-500 dark:text-indigo-400" /><span>{t.demo.badge}</span>
       </button>
       {open && <DemoPopover align={align} title={t.demo.badge} text={t.demo.tooltip} />}
