@@ -811,7 +811,7 @@ export default function App() {
   const privatePosts = myThoughts.filter((p) => p.isPrivate && !p.isArchived);
 
   return (
-    <div className="min-h-screen w-full overflow-x-clip bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 selection:bg-indigo-500 selection:text-white transition-colors duration-200">
+    <div className="relative min-h-screen w-full overflow-x-clip bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 selection:bg-indigo-500 selection:text-white transition-colors duration-200">
       {isLanding && !hasRouteOverlay ? (
         !authResolved || currentUser ? (
           <div
@@ -843,7 +843,13 @@ export default function App() {
         )
       ) : (
         <>
-      <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-12 min-h-screen">
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden hidden dark:block">
+        <div className="absolute -top-24 -left-24 w-[26rem] h-[26rem] rounded-full bg-indigo-500/18 blur-3xl" />
+        <div className="absolute -top-24 -right-24 w-[24rem] h-[24rem] rounded-full bg-emerald-500/14 blur-3xl" />
+        <div className="absolute top-1/3 -left-32 w-[22rem] h-[22rem] rounded-full bg-emerald-500/14 blur-3xl" />
+        <div className="absolute -bottom-32 -right-28 w-[26rem] h-[26rem] rounded-full bg-indigo-500/18 blur-3xl" />
+      </div>
+      <div className="relative z-10 max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-12 min-h-screen">
         <Sidebar
           currentUser={currentUser}
           activeTab={activeTab}
@@ -871,8 +877,8 @@ export default function App() {
           onOpenLegal={(doc) => setLegalDoc(doc)}
         />
 
-        <main className={`col-span-1 md:col-span-9 ${activeTab === 'inbox' && !hasRouteOverlay ? 'md:h-screen md:overflow-hidden' : 'lg:col-span-6 border-r border-slate-300/70 dark:border-slate-800 min-h-screen pb-24 md:pb-12'} min-w-0 bg-slate-100 dark:bg-slate-900 transition-colors duration-200`}>
-          <div className="md:hidden sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 px-4 py-2.5 flex items-center justify-between gap-3">
+        <main className={`col-span-1 md:col-span-9 ${activeTab === 'inbox' && !hasRouteOverlay ? 'md:h-screen md:overflow-hidden' : 'lg:col-span-6 border-r border-slate-300/70 dark:border-slate-800 min-h-screen pb-24 md:pb-12'} min-w-0 bg-slate-100 dark:bg-slate-950/80 transition-colors duration-200`}>
+          <div className="md:hidden sticky top-0 z-30 bg-white/95 dark:bg-slate-950/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 px-4 py-2.5 flex items-center justify-between gap-3">
             <button
               type="button"
               aria-label="Think it"
@@ -1288,7 +1294,7 @@ export default function App() {
             </div>
           ) : (
             <div>
-              <div className="sticky top-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 px-4 md:px-6 py-3 md:py-3.5 z-20 flex items-center justify-between">
+              <div className="sticky top-0 bg-white/95 dark:bg-slate-950/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 px-4 md:px-6 py-3 md:py-3.5 z-20 flex items-center justify-between">
                 <div className="flex items-center gap-6 text-[15.5px] md:text-sm font-bold">
                   <button
                     onClick={() => { setFeedSubTab('para-ti'); setSearchQuery(''); }}

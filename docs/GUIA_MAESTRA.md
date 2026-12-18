@@ -62,11 +62,12 @@ Convertir Think it en un SaaS listo para testers reales sin perder lo que ya fun
 - **PR #14b:** pulido visual unificado — header móvil estilo Supabase (avatar circular independiente + botón de menú cuadrado), sistema reutilizable de bordes degradados de 1 px (indigo/emerald y variante contraste) en bloques/botones estratégicos de la app y la landing, iluminación ambiental suave en esquinas, mayor respiro y micro-animaciones sutiles con motion/react (respetando reducedMotion). (completado, mergeado en dc776f3, GH #21)
 - **PR #14c:** fix de compositing móvil/tablet (`backdrop-blur` en tarjetas con borde degradado), equilibrio de modo claro y legibilidad `CRITICAL CONTRAST`. (completado, mergeado en c69e74e, GH #22)
 - **PR #14d:** profundidad de modo claro (`slate-100`, sombras y bordes), contraste AA (`emerald-700`/`rose-700`/`indigo-600`, CTAs `to-emerald-700`, `text-slate-600`), blindaje `.dark .thinkit-gradient-border-contrast::before`, estado vacío `Trending Sparks`, placeholder EN y espaciado vertical más compacto en la landing. (completado, mergeado en d45d717, GH #23)
-- **PR #15:** Playwright E2E + `axe-core` en `1280x800` y `360x800` (`locale: 'es-PA'`), `LazyMotion` + `domAnimation` + `m.div` en `LandingPage.tsx`, `useDialog` en el drawer móvil y `sw.js` `v5`. (en curso)
+- **PR #15:** Playwright E2E + `axe-core` en `1280x800` y `360x800` (`locale: 'es-PA'`), `LazyMotion` + `domAnimation` + `m.div` en `LandingPage.tsx`, `useDialog` en el drawer móvil y `sw.js` `v5`. (completado, mergeado en 364b369, GH #24; CI en verde con Chromium E2E + axe-core; verificado en vivo en Vercel: LandingPage 107.3 kB, sw.js v5 con cacheHtmlAssets; 13 passed, 1 skipped en desktop-1280, más 2 fixes AA en Sidebar/RightSidebar)
 
 ### Fase 5 — Lanzamiento
 
-- Limpieza de `@string` en base de datos y de huérfanos en Storage, `CHANGELOG`, revisión legal externa y release `v2.0.0`.
+- **PR #16:** paridad oscura en `/app` (`dark:bg-slate-950` + glows ambientales en esquinas como la landing), jerarquía tipográfica en `ThoughtCard.tsx`, endurecimiento `resolved.pathname.startsWith('/assets/')` en `sw.js` y cobertura `axe-core` E2E sobre tarjetas `ThoughtCard` renderizadas (`insight` + `contrast`). (en curso)
+- **PR #17:** limpieza de `@string` en base de datos y huérfanos en Storage, `CHANGELOG.md`, pulidos opcionales (backend/`ImageCropModal`), revisión legal externa y release `v2.0.0`.
 
 ## 4. Baseline real (`6c4b9d5`)
 

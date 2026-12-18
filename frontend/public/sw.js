@@ -25,6 +25,7 @@ async function cacheHtmlAssets(cache, htmlResponse) {
       continue;
     }
     if (resolved.origin !== self.location.origin) continue;
+    if (!resolved.pathname.startsWith('/assets/')) continue;
     assets.add(resolved.pathname);
     if (assets.size >= 20) break;
   }

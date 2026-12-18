@@ -209,7 +209,7 @@ export const ThoughtCard: React.FC<Props> = ({
     <div className="min-w-0">
       <div className="flex items-center gap-1.5 flex-wrap">
         <span
-          className={`font-heading font-black text-[15.5px] md:text-sm text-slate-900 dark:text-white truncate ${
+          className={`font-heading font-extrabold text-[15px] md:text-[14.5px] text-slate-900 dark:text-white truncate ${
             post.isAnonymous ? '' : 'group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition'
           }`}
         >
@@ -229,7 +229,7 @@ export const ThoughtCard: React.FC<Props> = ({
   const timestampLabel = `${formatRelativeOrLocalDate(post.createdAt, lang, t.card)} ${post.isArchived ? t.card.archivedBadge : ''}`;
 
   return (
-    <article className="min-w-0 bg-white dark:bg-slate-900 border border-slate-300/75 dark:border-slate-800 hover:border-slate-400/80 dark:hover:border-slate-700 rounded-3xl p-4 sm:p-5 md:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.06),0_4px_12px_rgba(15,23,42,0.04)] dark:shadow-sm hover:shadow-md transition-all duration-200 space-y-3.5 md:space-y-4">
+    <article className="min-w-0 bg-white dark:bg-slate-900/95 border border-slate-300/75 dark:border-slate-800/90 hover:border-slate-400/80 dark:hover:border-slate-700 rounded-3xl p-4 sm:p-5 md:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.06),0_4px_12px_rgba(15,23,42,0.04)] dark:shadow-lg dark:shadow-black/30 hover:shadow-md transition-all duration-200 space-y-3.5 md:space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 min-w-0">
@@ -513,7 +513,7 @@ export const ThoughtCard: React.FC<Props> = ({
         </div>
       ) : (
         <div className="space-y-3">
-          <p className="text-slate-800 dark:text-slate-200 text-[15.5px] md:text-base font-normal leading-[1.55] md:leading-relaxed break-words">
+          <p className="text-slate-900 dark:text-slate-50 text-[16px] md:text-[16.5px] font-medium leading-[1.6] tracking-[-0.008em] break-words">
             {post.originalThought}
           </p>
 
@@ -574,7 +574,7 @@ export const ThoughtCard: React.FC<Props> = ({
               <span>{t.card.crossedWith} {post.crossedWith.sourceName}</span>
             </span>
           </div>
-          <p className="text-[13.5px] md:text-xs text-slate-600 dark:text-slate-300 italic leading-relaxed pl-2 border-l-2 border-indigo-300 dark:border-indigo-500 break-words">
+          <p className="text-[13.5px] md:text-[13px] text-slate-700 dark:text-slate-300 italic leading-relaxed pl-2 border-l-2 border-indigo-300 dark:border-indigo-500 break-words">
             "{post.crossedWith.thoughtText}"
           </p>
         </div>
@@ -614,7 +614,7 @@ export const ThoughtCard: React.FC<Props> = ({
               {copiedAi ? <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
             </button>
           </div>
-          <p className="text-[14px] md:text-sm text-slate-800 dark:text-slate-200 whitespace-pre-line leading-relaxed font-normal break-words">
+          <p className="text-[14.5px] text-slate-800 dark:text-slate-200 whitespace-pre-line leading-[1.65] font-normal break-words">
             {displayAiOutput}
           </p>
         </div>

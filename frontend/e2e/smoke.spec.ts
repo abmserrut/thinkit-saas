@@ -18,6 +18,86 @@ const MEDIA_CAPABILITIES = {
   public_only: true,
 };
 
+const STUB_AUTHOR_BASE = {
+  avatar: '',
+  coverUrl: '',
+  bio: 'Perfil de prueba offline para cobertura E2E.',
+  roleTag: 'Thinker',
+  followingCount: 0,
+  followersCount: 0,
+  sparksReceived: 0,
+  isFollowing: false,
+  isDemo: false,
+  joinedAt: '2026-01-15T12:00:00.000Z',
+};
+
+const STUB_PUBLIC_THOUGHTS = [
+  {
+    id: 'stub-thought-insight',
+    author: {
+      ...STUB_AUTHOR_BASE,
+      id: 'stub-author-insight',
+      name: 'Ada Stub',
+      handle: '@ada_stub',
+    },
+    isMine: false,
+    originalThought: 'La claridad nace de escribir una idea antes de defenderla.',
+    moodTag: '🧘 Calma',
+    crossedWith: null,
+    aiSynthesizedOutput: 'Ordena la idea en una frase y comparte el contexto que falta.',
+    outputFormat: 'insight',
+    imageUrl: null,
+    videoUrl: null,
+    videoPosterUrl: null,
+    videoDurationSec: null,
+    isZeroRollo: false,
+    isAnonymous: false,
+    isPrivate: false,
+    isArchived: false,
+    sparksCount: 4,
+    sparkers: [],
+    bouncesCount: 1,
+    hasSparked: false,
+    hasBounced: false,
+    createdAt: '2026-11-20T15:30:00.000Z',
+    comments: [],
+  },
+  {
+    id: 'stub-thought-contrast',
+    author: {
+      ...STUB_AUTHOR_BASE,
+      id: 'stub-author-contrast',
+      name: 'Marco Stub',
+      handle: '@marco_stub',
+    },
+    isMine: false,
+    originalThought: 'Un marco crítico convierte una certeza cómoda en una pregunta útil.',
+    moodTag: '🤔 Duda',
+    crossedWith: {
+      type: 'dataset',
+      sourceName: 'Sesgo de confirmación',
+      thoughtText: 'Buscamos datos que confirman lo que ya creemos.',
+    },
+    aiSynthesizedOutput: 'El contraste también revela el marco que aún no nombras.',
+    outputFormat: 'contrast',
+    imageUrl: null,
+    videoUrl: null,
+    videoPosterUrl: null,
+    videoDurationSec: null,
+    isZeroRollo: false,
+    isAnonymous: false,
+    isPrivate: false,
+    isArchived: false,
+    sparksCount: 7,
+    sparkers: [],
+    bouncesCount: 2,
+    hasSparked: false,
+    hasBounced: false,
+    createdAt: '2026-11-21T09:10:00.000Z',
+    comments: [],
+  },
+] as const;
+
 function trackPageErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on('pageerror', (error) => {
@@ -43,7 +123,7 @@ function formatViolations(violations: AxeAnalysis['violations']): string {
     .join('\n\n');
 }
 
-async function stubApi(route: Route): Promise<void> {
+async function stubApi(route: Route, thoughts: readonly unknown[] = []): Promise<void> {
   const request = route.request();
   const url = new URL(request.url());
   const path = url.pathname;
@@ -64,6 +144,8 @@ async function stubApi(route: Route): Promise<void> {
     payload = MEDIA_CAPABILITIES;
   } else if (path === '/api/safety/relations') {
     payload = { blocked: [], muted: [] };
+  } else if (path === '/api/thoughts') {
+    payload = thoughts;
   }
 
   await route.fulfill({
@@ -73,7 +155,7 @@ async function stubApi(route: Route): Promise<void> {
   });
 }
 
-async function installOfflineStubs(page: Page): Promise<void> {
+async function installOfflineStubs(page: Page, thoughts: readonly unknown[] = []): Promise<void> {
   await page.route('**/*', async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -100,10 +182,16 @@ async function installOfflineStubs(page: Page): Promise<void> {
     await route.abort();
   });
 
-  await page.route(/\/api\//, stubApi);
+  await page.route(/\/api\//, async (route) => {
+    await stubApi(route, thoughts);
+  });
 }
 
-async function preparePage(page: Page, theme?: Theme): Promise<void> {
+async function preparePage(
+  page: Page,
+  theme?: Theme,
+  options?: { thoughts?: readonly unknown[] },
+): Promise<void> {
   await page.addInitScript((selectedTheme: Theme | null) => {
     try {
       localStorage.setItem('thinkit_mvp_tour_seen_v1', '1');
@@ -114,7 +202,7 @@ async function preparePage(page: Page, theme?: Theme): Promise<void> {
       // ignore storage errors in test bootstrap
     }
   }, theme ?? null);
-  await installOfflineStubs(page);
+  await installOfflineStubs(page, options?.thoughts);
 }
 
 async function waitForRouteReady(page: Page, route: PublicRoute): Promise<void> {
@@ -295,4 +383,36 @@ for (const route of AXE_ROUTES) {
       expect(errors, `Unexpected page errors:\n${errors.join('\n')}`).toEqual([]);
     });
   }
+}
+
+for (const theme of THEMES) {
+  test(`axe-core WCAG 2.0/2.1 AA on /app populated feed (${theme})`, async ({ page }) => {
+    const errors = trackPageErrors(page);
+    await preparePage(page, theme, { thoughts: STUB_PUBLIC_THOUGHTS });
+    await page.goto('/app');
+
+    const [insightPost, contrastPost] = STUB_PUBLIC_THOUGHTS;
+    await expect(page.getByText(insightPost.originalThought, { exact: true })).toBeVisible();
+    await expect(page.getByText(contrastPost.originalThought, { exact: true })).toBeVisible();
+    await expect(page.getByText(insightPost.aiSynthesizedOutput, { exact: true })).toBeVisible();
+    await expect(page.getByText(contrastPost.aiSynthesizedOutput, { exact: true })).toBeVisible();
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.classList.contains('dark')))
+      .toBe(theme === 'dark');
+
+    const { scrollWidth, innerWidth } = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(
+      scrollWidth,
+      `/app populated feed overflows horizontally at ${innerWidth}px`,
+    ).toBeLessThanOrEqual(innerWidth + 1);
+
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa'])
+      .analyze();
+    expect(results.violations, formatViolations(results.violations)).toEqual([]);
+    expect(errors, `Unexpected page errors:\n${errors.join('\n')}`).toEqual([]);
+  });
 }
