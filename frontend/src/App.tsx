@@ -877,7 +877,7 @@ export default function App() {
           onOpenLegal={(doc) => setLegalDoc(doc)}
         />
 
-        <main className={`col-span-1 md:col-span-9 ${activeTab === 'inbox' && !hasRouteOverlay ? 'md:h-screen md:overflow-hidden' : 'lg:col-span-6 border-r border-slate-300/70 dark:border-slate-800/90 min-h-screen pb-24 md:pb-12'} min-w-0 bg-slate-100 dark:bg-slate-950/80 transition-colors duration-200`}>
+        <main className={`col-span-1 md:col-span-9 ${activeTab === 'inbox' && !hasRouteOverlay ? 'md:h-screen md:overflow-hidden' : 'lg:col-span-6 border-r border-slate-300/70 dark:border-slate-800/90 min-h-screen pb-24 md:pb-12'} min-w-0 bg-slate-100 dark:bg-slate-950/65 transition-colors duration-200`}>
           <div className="md:hidden sticky top-0 z-30 bg-white/95 dark:bg-slate-950/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 px-4 py-2.5 flex items-center justify-between gap-3">
             <button
               type="button"
@@ -1019,7 +1019,7 @@ export default function App() {
               {profileRouteError ? (
                 <div
                   role="alert"
-                  className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center space-y-3"
+                  className="rounded-3xl border border-slate-200 dark:border-slate-700/75 bg-white thinkit-card-surface p-8 text-center space-y-3"
                 >
                   <p className="font-heading font-black text-base text-slate-900 dark:text-white">
                     {lang === 'en' ? 'Profile not available' : 'Perfil no disponible'}
@@ -1195,7 +1195,7 @@ export default function App() {
                   value={thinkersSearch}
                   onChange={(e) => setThinkersSearch(e.target.value)}
                   placeholder={t.thinkersSection.searchPlaceholder}
-                  className="w-full bg-slate-50 dark:bg-slate-950/85 border border-slate-200/90 dark:border-slate-800 dark:hover:border-slate-700 dark:placeholder:text-slate-400 rounded-2xl pl-10 pr-9 py-2.5 text-base md:text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
+                  className="w-full bg-slate-50 dark:bg-slate-950/70 border border-slate-200/90 dark:border-slate-700/75 dark:hover:border-slate-600/80 dark:placeholder:text-slate-400 rounded-2xl pl-10 pr-9 py-2.5 text-base md:text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
                 />
                 {thinkersSearch && (
                   <button
@@ -1226,7 +1226,7 @@ export default function App() {
                 });
                 if (visibleDirThinkers.length === 0) {
                   return (
-                    <div className="text-center py-12 bg-slate-50/70 dark:bg-slate-800/40 rounded-3xl border border-slate-200/70 dark:border-slate-800 p-6 space-y-2">
+                    <div className="text-center py-12 bg-slate-50/70 thinkit-card-surface rounded-3xl border border-slate-200/70 dark:border-slate-700/70 p-6 space-y-2">
                       <Users className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
                       <p className="text-xs text-slate-500 dark:text-slate-400">{t.thinkersSection.noSearchResults}</p>
                     </div>
@@ -1237,7 +1237,7 @@ export default function App() {
                     {visibleDirThinkers.map((th) => (
                     <div
                       key={th.id}
-                      className="p-5 rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700 shadow-xs hover:shadow-md transition space-y-3"
+                      className="p-5 rounded-3xl border border-slate-200/90 dark:border-slate-700/75 bg-white thinkit-card-surface hover:border-slate-300 dark:hover:border-indigo-400/45 shadow-xs hover:shadow-md transition space-y-3"
                     >
                       <div className="flex items-center gap-3" title={th.isDemo ? t.demo.tooltip : undefined}>
                         <DemoAvatarWrap isDemo={th.isDemo}>
@@ -1263,7 +1263,7 @@ export default function App() {
                           </div>
                           <p className="text-[13px] md:text-xs text-slate-600 dark:text-slate-400 truncate">{th.handle}</p>
                           {th.roleTag && (
-                            <span className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-full font-semibold inline-block mt-0.5">
+                            <span className="text-[10px] bg-slate-100 dark:bg-slate-900/85 dark:border dark:border-slate-700/70 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-full font-semibold inline-block mt-0.5">
                               {getRoleTagLabel(th.roleTag, lang)}
                             </span>
                           )}
@@ -1278,7 +1278,7 @@ export default function App() {
                           onClick={() => handleToggleFollow(th.id)}
                           className={`px-3 py-1.5 rounded-xl font-bold transition flex items-center gap-1 cursor-pointer ${
                             th.isFollowing
-                              ? 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
+                              ? 'bg-slate-100 dark:bg-slate-900/85 dark:border dark:border-slate-700/70 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
                               : 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60'
                           }`}
                         >
@@ -1353,7 +1353,7 @@ export default function App() {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={t.feed.mobileSearchPlaceholder}
-                    className="w-full bg-slate-50 dark:bg-slate-950/85 border border-slate-200/90 dark:border-slate-800 dark:hover:border-slate-700 dark:placeholder:text-slate-400 rounded-2xl pl-10 pr-9 py-2.5 text-base md:text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
+                    className="w-full bg-slate-50 dark:bg-slate-950/70 border border-slate-200/90 dark:border-slate-700/75 dark:hover:border-slate-600/80 dark:placeholder:text-slate-400 rounded-2xl pl-10 pr-9 py-2.5 text-base md:text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
                   />
                   {searchQuery && (
                     <button
@@ -1412,7 +1412,7 @@ export default function App() {
                     {[0, 1, 2].map((idx) => (
                       <div
                         key={idx}
-                        className="bg-white dark:bg-slate-950/85 rounded-3xl border border-slate-200/80 dark:border-slate-800/85 p-5 space-y-3 motion-safe:animate-pulse"
+                        className="bg-white thinkit-card-surface rounded-3xl border border-slate-200/80 dark:border-slate-700/70 p-5 space-y-3 motion-safe:animate-pulse"
                       >
                         <div className="flex items-center gap-3">
                           <div className="h-10 w-10 rounded-full bg-slate-200 dark:bg-slate-800" />
@@ -1432,7 +1432,7 @@ export default function App() {
                 ) : feedLoadError && displayedPosts.length === 0 ? (
                   <div
                     role="alert"
-                    className="text-center py-14 bg-white dark:bg-slate-950/85 rounded-3xl border border-slate-200/80 dark:border-slate-800/85 dark:ring-1 dark:ring-inset dark:ring-white/[0.04] p-8 space-y-3"
+                    className="text-center py-14 bg-white thinkit-card-surface rounded-3xl border border-slate-200/80 dark:border-slate-700/75 p-8 space-y-3"
                   >
                     <RefreshCw className="w-8 h-8 text-slate-400 dark:text-slate-500 mx-auto" />
                     <h4 className="font-heading font-black text-slate-800 dark:text-slate-200 text-sm">
@@ -1450,7 +1450,7 @@ export default function App() {
                     </button>
                   </div>
                 ) : displayedPosts.length === 0 ? (
-                  <div className="text-center py-16 bg-white dark:bg-slate-950/85 rounded-3xl border border-slate-200/80 dark:border-slate-800/85 dark:ring-1 dark:ring-inset dark:ring-white/[0.04] p-8 space-y-3">
+                  <div className="text-center py-16 bg-white thinkit-card-surface rounded-3xl border border-slate-200/80 dark:border-slate-700/75 p-8 space-y-3">
                     <Sparkles className="w-10 h-10 text-slate-300 dark:text-slate-700 mx-auto" />
                     <h4 className="font-heading font-black text-slate-800 dark:text-slate-200 text-sm">
                       {feedSubTab === 'siguiendo' && !searchQuery
@@ -1512,7 +1512,7 @@ export default function App() {
                         type="button"
                         onClick={() => void handleLoadMore(activeFeedKind)}
                         disabled={loadingMoreFeed[activeFeedKind]}
-                        className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-slate-950/85 hover:bg-slate-50 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-200 text-xs font-bold shadow-sm transition inline-flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                        className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-700/75 bg-white dark:bg-slate-900/75 hover:bg-slate-50 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-200 text-xs font-bold shadow-sm transition inline-flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
                       >
                         {loadingMoreFeed[activeFeedKind] && (
                           <RefreshCw className="w-3.5 h-3.5 motion-safe:animate-spin" aria-hidden="true" />
@@ -1687,7 +1687,7 @@ export default function App() {
             role="dialog"
             aria-modal="true"
             aria-label={t.drawer.menuLabel}
-            className="relative z-10 w-80 max-w-[85vw] h-full bg-white dark:bg-slate-950/95 border-l border-slate-200 dark:border-slate-800/90 p-5 flex flex-col justify-between overflow-y-auto shadow-2xl focus:outline-none"
+            className="relative z-10 w-80 max-w-[85vw] h-full bg-white dark:bg-slate-950/92 border-l border-slate-200 dark:border-slate-800/90 p-5 flex flex-col justify-between overflow-y-auto thinkit-scrollbar-auto shadow-2xl focus:outline-none"
           >
             <div className="space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
