@@ -167,7 +167,7 @@ export const Sidebar: React.FC<Props> = ({
               className={`px-2 py-1 rounded-lg transition cursor-pointer ${
                 lang === 'es'
                   ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-xs'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
               }`}
             >
               ES
@@ -178,7 +178,7 @@ export const Sidebar: React.FC<Props> = ({
               className={`px-2 py-1 rounded-lg transition cursor-pointer ${
                 lang === 'en'
                   ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-xs'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
               }`}
             >
               EN
