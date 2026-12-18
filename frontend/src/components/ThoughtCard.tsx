@@ -219,7 +219,7 @@ export const ThoughtCard: React.FC<Props> = ({
           {displayAuthorHandle}
         </span>
         {post.author.roleTag && !post.isAnonymous && (
-          <span className="text-[11px] md:text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-full font-semibold">
+          <span className="text-[11px] md:text-[10px] bg-slate-100 dark:bg-slate-900/90 dark:border dark:border-slate-800/90 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-full font-semibold">
             {getRoleTagLabel(post.author.roleTag, lang)}
           </span>
         )}
@@ -227,9 +227,12 @@ export const ThoughtCard: React.FC<Props> = ({
     </div>
   );
   const timestampLabel = `${formatRelativeOrLocalDate(post.createdAt, lang, t.card)} ${post.isArchived ? t.card.archivedBadge : ''}`;
+  const sparkWord = pluralize(post.sparksCount, t.card.sparkSingular, t.card.sparksWord);
+  const neuronWord = pluralize(post.comments.length, t.card.neuronSingular, t.card.neuronsWord);
+  const bounceWord = pluralize(post.bouncesCount, t.card.bounceSingular, t.card.bouncePlural);
 
   return (
-    <article className="min-w-0 bg-white dark:bg-slate-900/95 border border-slate-300/75 dark:border-slate-800/90 hover:border-slate-400/80 dark:hover:border-slate-700 rounded-3xl p-4 sm:p-5 md:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.06),0_4px_12px_rgba(15,23,42,0.04)] dark:shadow-lg dark:shadow-black/30 hover:shadow-md transition-all duration-200 space-y-3.5 md:space-y-4">
+    <article className="min-w-0 bg-white dark:bg-slate-950/85 dark:bg-gradient-to-br dark:from-slate-900/75 dark:via-slate-950/90 dark:to-slate-950/95 border border-slate-300/75 dark:border-slate-800/85 dark:ring-1 dark:ring-inset dark:ring-white/[0.05] hover:border-slate-400/80 dark:hover:border-indigo-500/35 rounded-3xl p-4 sm:p-5 md:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.06),0_4px_12px_rgba(15,23,42,0.04)] dark:shadow-xl dark:shadow-black/45 hover:shadow-md transition-all duration-200 space-y-3.5 md:space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 min-w-0">
@@ -270,7 +273,7 @@ export const ThoughtCard: React.FC<Props> = ({
 
         <div className="flex items-center gap-1.5 shrink-0 relative">
           {post.moodTag && (
-            <span className="px-2.5 py-1 rounded-full text-[12px] md:text-xs font-bold bg-slate-100/90 dark:bg-slate-800/90 text-slate-700 dark:text-slate-300">
+            <span className="px-2.5 py-1 rounded-full text-[12px] md:text-xs font-bold bg-slate-100/90 dark:bg-slate-900/90 dark:border dark:border-slate-800/90 text-slate-700 dark:text-slate-300">
               {getMoodLabel(post.moodTag, t)}
             </span>
           )}
@@ -300,7 +303,7 @@ export const ThoughtCard: React.FC<Props> = ({
               </button>
 
               {menuOpen && (
-                <div className="absolute right-0 mt-1 w-52 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl py-1.5 z-30 text-xs">
+                <div className="absolute right-0 mt-1 w-52 bg-white dark:bg-slate-950/95 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl py-1.5 z-30 text-xs">
                   {post.isMine && onEditThought && (
                     <button
                       type="button"
@@ -620,14 +623,15 @@ export const ThoughtCard: React.FC<Props> = ({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-x-1 gap-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800 text-slate-500 dark:text-slate-400 text-[12.5px] sm:text-[13px] md:text-xs">
+      <div className="flex items-center justify-between gap-1 sm:gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-slate-500 dark:text-slate-400 text-[12.5px] sm:text-[13px] md:text-xs">
         <div
-          className="relative flex items-center gap-1.5"
+          className="relative flex items-center gap-1 sm:gap-1.5 min-w-0"
           onMouseLeave={() => setShowSparkersPopover(false)}
         >
           <button
             onClick={handleSparkClick}
-            className={`flex items-center gap-1 sm:gap-1.5 py-1.5 px-2 sm:px-2.5 rounded-xl transition font-bold cursor-pointer whitespace-nowrap ${
+            aria-label={`${post.sparksCount} ${sparkWord}`}
+            className={`flex items-center gap-1 sm:gap-1.5 py-1.5 px-1.5 sm:px-2.5 rounded-xl transition font-bold cursor-pointer whitespace-nowrap ${
               post.hasSparked
                 ? 'text-rose-500 bg-rose-50 dark:bg-rose-950/50'
                 : 'hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -635,7 +639,7 @@ export const ThoughtCard: React.FC<Props> = ({
             title={t.card.sparkTitle}
           >
             <Heart className={`w-[18px] h-[18px] md:w-4 md:h-4 transition-transform active:scale-125 ${post.hasSparked ? 'fill-rose-500 text-rose-500' : ''}`} />
-            <span>{post.sparksCount} {pluralize(post.sparksCount, t.card.sparkSingular, t.card.sparksWord)}</span>
+            <span>{post.sparksCount}<span className="hidden sm:inline"> {sparkWord}</span></span>
           </button>
 
           {post.sparkers && post.sparkers.length > 0 && (
@@ -655,7 +659,7 @@ export const ThoughtCard: React.FC<Props> = ({
                   key={sp.id}
                   src={sp.avatar}
                   name={sp.name}
-                  className="w-5 h-5 rounded-full ring-2 ring-white dark:ring-slate-900 shrink-0"
+                  className="w-5 h-5 rounded-full ring-2 ring-white dark:ring-slate-950 shrink-0"
                 />
               ))}
             </button>
@@ -664,7 +668,7 @@ export const ThoughtCard: React.FC<Props> = ({
           {showSparkersPopover && post.sparkers && post.sparkers.length > 0 && (
             <div
               onClick={(e) => e.stopPropagation()}
-              className="absolute left-0 bottom-full mb-2 w-60 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl p-2.5 z-30 space-y-2"
+              className="absolute left-0 bottom-full mb-2 w-60 bg-white dark:bg-slate-950/95 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-2.5 z-30 space-y-2"
             >
               <div className="flex items-center justify-between px-1">
                 <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -703,19 +707,21 @@ export const ThoughtCard: React.FC<Props> = ({
 
         <button
           onClick={() => setShowComments(!showComments)}
-          className={`flex items-center gap-1 sm:gap-1.5 py-1.5 px-2 sm:px-2.5 rounded-xl transition font-bold cursor-pointer whitespace-nowrap ${
+          aria-label={`${post.comments.length} ${neuronWord}`}
+          className={`flex items-center gap-1 sm:gap-1.5 py-1.5 px-1.5 sm:px-2.5 rounded-xl transition font-bold cursor-pointer whitespace-nowrap ${
             showComments || post.comments.length > 0
               ? 'text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40'
               : 'hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800'
           }`}
         >
           <MessageCircle className="w-[18px] h-[18px] md:w-4 md:h-4" />
-          <span>{post.comments.length} {pluralize(post.comments.length, t.card.neuronSingular, t.card.neuronsWord)}</span>
+          <span>{post.comments.length}<span className="hidden sm:inline"> {neuronWord}</span></span>
         </button>
 
         <button
           onClick={() => onBounce(post.id)}
-          className={`flex items-center gap-1 sm:gap-1.5 py-1.5 px-2 sm:px-2.5 rounded-xl transition font-bold cursor-pointer whitespace-nowrap ${
+          aria-label={`${post.bouncesCount} ${bounceWord}`}
+          className={`flex items-center gap-1 sm:gap-1.5 py-1.5 px-1.5 sm:px-2.5 rounded-xl transition font-bold cursor-pointer whitespace-nowrap ${
             post.hasBounced
               ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50'
               : 'hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -724,13 +730,14 @@ export const ThoughtCard: React.FC<Props> = ({
         >
           <Repeat2 className="w-[18px] h-[18px] md:w-4 md:h-4" />
           <span>
-            {post.bouncesCount} {pluralize(post.bouncesCount, t.card.bounceSingular, t.card.bouncePlural)}
+            {post.bouncesCount}<span className="hidden sm:inline"> {bounceWord}</span>
           </span>
         </button>
 
         <button
           onClick={() => (onShareThought ? onShareThought(post) : navigator.clipboard.writeText(post.originalThought))}
-          className="p-1.5 rounded-xl hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+          aria-label={t.card.shareTitle}
+          className="p-1.5 rounded-xl hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer shrink-0"
           title={t.card.shareTitle}
         >
           <Share2 className="w-[18px] h-[18px] md:w-4 md:h-4" />
@@ -776,7 +783,7 @@ export const ThoughtCard: React.FC<Props> = ({
                       onClick={() => onOpenProfile(neuron.author)}
                       className="w-7 h-7 rounded-xl cursor-pointer hover:opacity-80 transition shrink-0 mt-0.5"
                     />
-                    <div className="bg-slate-50/90 dark:bg-slate-900 p-3 rounded-2xl border border-slate-300/75 dark:border-slate-800 flex-1 min-w-0 shadow-xs space-y-1.5">
+                    <div className="bg-slate-50/90 dark:bg-slate-900/70 p-3 rounded-2xl border border-slate-300/75 dark:border-slate-800/80 flex-1 min-w-0 shadow-xs space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0">
                           <span
@@ -880,7 +887,7 @@ export const ThoughtCard: React.FC<Props> = ({
               placeholder={t.card.neuronPlaceholder}
               value={commentText}
               onChange={(e) => setCommentText(e.target.value)}
-              className="flex-1 min-w-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2 text-base md:text-xs text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+              className="flex-1 min-w-0 bg-white dark:bg-slate-950/85 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2 text-base md:text-xs text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
             />
             <button
               type="submit"

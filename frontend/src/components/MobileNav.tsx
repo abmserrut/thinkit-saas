@@ -13,7 +13,7 @@ export const MobileNav: React.FC<Props> = ({ activeTab, onSelectTab, onComposeCl
   const { t } = useI18n();
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200/90 dark:border-slate-800 px-1.5 pt-1.5 pb-[env(safe-area-inset-bottom)] select-none">
+    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-t border-slate-200/90 dark:border-slate-800/90 px-1.5 pt-1.5 pb-[env(safe-area-inset-bottom)] select-none">
       <div className="grid grid-cols-5 items-center pb-[0.45rem]">
         <button
           type="button"
