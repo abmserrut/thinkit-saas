@@ -46,7 +46,7 @@ export const RightSidebar: React.FC<Props> = ({
     .slice(0, 6);
 
   return (
-    <aside className="hidden lg:block lg:col-span-3 p-5 xl:p-6 space-y-6 sticky top-0 h-screen overflow-y-auto bg-transparent dark:bg-slate-950/75 transition-colors duration-200">
+    <aside className="hidden lg:block lg:col-span-3 p-5 xl:p-6 space-y-6 sticky top-0 h-screen overflow-y-auto thinkit-scrollbar-auto bg-transparent dark:bg-slate-950/70 transition-colors duration-200">
       <div className="relative">
         <Search className="w-4 h-4 text-slate-500 dark:text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
         <input
@@ -54,7 +54,7 @@ export const RightSidebar: React.FC<Props> = ({
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder={t.rightSidebar.searchPlaceholder}
-          className="w-full bg-white dark:bg-slate-950/85 border border-slate-300/80 dark:border-slate-800 dark:hover:border-slate-700 rounded-2xl pl-10 pr-4 py-2.5 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-xs transition"
+          className="w-full bg-white dark:bg-slate-950/70 border border-slate-300/80 dark:border-slate-700/75 dark:hover:border-slate-600/80 rounded-2xl pl-10 pr-4 py-2.5 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-xs transition"
         />
       </div>
 
@@ -76,7 +76,7 @@ export const RightSidebar: React.FC<Props> = ({
         </div>
       </div>
 
-      <div className="bg-white dark:bg-slate-950/85 dark:bg-gradient-to-br dark:from-slate-900/75 dark:via-slate-950/90 dark:to-slate-950/95 thinkit-gradient-border thinkit-gradient-border-hover overflow-hidden rounded-3xl p-5 space-y-4 shadow-[0_1px_2px_rgba(15,23,42,0.06),0_4px_12px_rgba(15,23,42,0.04)] dark:shadow-xl dark:shadow-black/45">
+      <div className="bg-white thinkit-card-surface thinkit-gradient-border thinkit-gradient-border-hover overflow-hidden rounded-3xl p-5 space-y-4 shadow-[0_1px_2px_rgba(15,23,42,0.06),0_4px_12px_rgba(15,23,42,0.04)]">
         <h4 className="font-heading font-black text-xs uppercase tracking-wider text-slate-600 dark:text-slate-400">
           {t.rightSidebar.suggestedTitle}
         </h4>
@@ -126,7 +126,7 @@ export const RightSidebar: React.FC<Props> = ({
         )}
       </div>
 
-      <div className="bg-white dark:bg-slate-950/85 dark:bg-gradient-to-br dark:from-slate-900/75 dark:via-slate-950/90 dark:to-slate-950/95 thinkit-gradient-border thinkit-gradient-border-hover overflow-hidden rounded-3xl p-5 space-y-3 shadow-[0_1px_2px_rgba(15,23,42,0.06),0_4px_12px_rgba(15,23,42,0.04)] dark:shadow-xl dark:shadow-black/45">
+      <div className="bg-white thinkit-card-surface thinkit-gradient-border thinkit-gradient-border-hover overflow-hidden rounded-3xl p-5 space-y-3 shadow-[0_1px_2px_rgba(15,23,42,0.06),0_4px_12px_rgba(15,23,42,0.04)]">
         <h4 className="font-heading font-black text-xs uppercase tracking-wider text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
           <TrendingUp className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
           <span>{t.rightSidebar.trendsTitle}</span>

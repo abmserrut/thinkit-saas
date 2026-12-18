@@ -466,3 +466,38 @@ test('axe-core WCAG 2.0/2.1 AA on /app mobile drawer (dark)', async ({ page }, t
 
   expect(errors, `Unexpected page errors:\n${errors.join('\n')}`).toEqual([]);
 });
+
+test('sidebar scrollbar stays transparent when idle and activates on hover (dark)', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name === 'mobile-360', 'Sidebars are hidden below md/lg breakpoints');
+  const errors = trackPageErrors(page);
+  await preparePage(page, 'dark');
+  await page.goto('/app');
+  await waitForRouteReady(page, '/app');
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.classList.contains('dark')))
+    .toBe(true);
+
+  await page.mouse.move(4, 4);
+
+  const rightAside = page.locator('aside.thinkit-scrollbar-auto').last();
+  await expect(rightAside).toBeVisible();
+
+  const readScrollbarColor = () =>
+    rightAside.evaluate((element) => getComputedStyle(element).scrollbarColor);
+
+  const idleColor = await readScrollbarColor();
+  expect(
+    idleColor === 'rgba(0, 0, 0, 0) rgba(0, 0, 0, 0)' || idleColor === 'transparent transparent',
+    `Expected transparent idle scrollbar-color, received: ${idleColor}`,
+  ).toBe(true);
+
+  await rightAside.hover({ position: { x: 12, y: 12 } });
+  await expect.poll(readScrollbarColor).not.toBe(idleColor);
+
+  await page.mouse.move(4, 4);
+  await expect.poll(readScrollbarColor).toBe(idleColor);
+
+  expect(errors, `Unexpected page errors:\n${errors.join('\n')}`).toEqual([]);
+});

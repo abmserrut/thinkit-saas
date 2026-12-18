@@ -93,7 +93,7 @@ export const Sidebar: React.FC<Props> = ({
   };
 
   return (
-    <aside className="hidden md:flex md:col-span-3 border-r border-slate-300/70 dark:border-slate-800/90 p-5 lg:p-6 flex-col justify-between gap-4 sticky top-0 h-screen overflow-y-auto bg-white dark:bg-slate-950/90 select-none transition-colors duration-200">
+    <aside className="hidden md:flex md:col-span-3 border-r border-slate-300/70 dark:border-slate-800/90 p-5 lg:p-6 flex-col justify-between gap-4 sticky top-0 h-screen overflow-y-auto thinkit-scrollbar-auto bg-white dark:bg-slate-950/90 select-none transition-colors duration-200">
       <div className="space-y-6">
         <button
           type="button"
