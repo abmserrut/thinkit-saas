@@ -532,29 +532,35 @@ export const ThoughtComposer: React.FC<Props> = ({
                 <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
                   {t.composer.crossWith}
                 </label>
-                <select
-                  value={crossType}
-                  onChange={(e) => setCrossType(e.target.value as CrossType)}
-                  className="w-full bg-white dark:bg-slate-950/65 border border-slate-200 dark:border-slate-700/75 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-800 dark:text-slate-200 focus:outline-none"
-                >
-                  <option value="none">{t.composer.crossAuto}</option>
-                  <option value="dataset">{t.composer.crossDataset}</option>
-                  <option value="thinker">{t.composer.crossThinker}</option>
-                </select>
+                <div className="relative">
+                  <select
+                    value={crossType}
+                    onChange={(e) => setCrossType(e.target.value as CrossType)}
+                    className="w-full appearance-none pr-9 cursor-pointer bg-white dark:bg-slate-950/65 border border-slate-200 dark:border-slate-700/75 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"
+                  >
+                    <option value="none">{t.composer.crossAuto}</option>
+                    <option value="dataset">{t.composer.crossDataset}</option>
+                    <option value="thinker">{t.composer.crossThinker}</option>
+                  </select>
+                  <ChevronDown className="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                </div>
               </div>
               <div>
                 <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
                   {t.composer.aiLens}
                 </label>
-                <select
-                  value={aiFormat}
-                  onChange={(e) => setAiFormat(e.target.value as AIOutputFormat)}
-                  className="w-full bg-white dark:bg-slate-950/65 border border-slate-200 dark:border-slate-700/75 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-800 dark:text-slate-200 focus:outline-none"
-                >
-                  {(['insight', 'contrast', 'action', 'quote', 'question'] as const).map((fmt) => (
-                    <option key={fmt} value={fmt}>{t.composer.formats[fmt]}</option>
-                  ))}
-                </select>
+                <div className="relative">
+                  <select
+                    value={aiFormat}
+                    onChange={(e) => setAiFormat(e.target.value as AIOutputFormat)}
+                    className="w-full appearance-none pr-9 cursor-pointer bg-white dark:bg-slate-950/65 border border-slate-200 dark:border-slate-700/75 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"
+                  >
+                    {(['insight', 'contrast', 'action', 'quote', 'question'] as const).map((fmt) => (
+                      <option key={fmt} value={fmt}>{t.composer.formats[fmt]}</option>
+                    ))}
+                  </select>
+                  <ChevronDown className="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                </div>
               </div>
             </div>
 
@@ -601,15 +607,18 @@ export const ThoughtComposer: React.FC<Props> = ({
                 <p className="text-xs text-slate-500">{t.composer.noThinkers}</p>
               ) : (
                 <div className="space-y-2">
-                  <select
-                    value={activeThinkerId}
-                    onChange={(e) => { setSelectedThinkerId(e.target.value); setCustomCrossQuote(''); }}
-                    className="w-full bg-white dark:bg-slate-950/65 border border-slate-200 dark:border-slate-700/75 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none"
-                  >
-                    {otherThinkers.map((th) => (
-                      <option key={th.id} value={th.id}>{th.name} ({th.handle})</option>
-                    ))}
-                  </select>
+                  <div className="relative">
+                    <select
+                      value={activeThinkerId}
+                      onChange={(e) => { setSelectedThinkerId(e.target.value); setCustomCrossQuote(''); }}
+                      className="w-full appearance-none pr-9 cursor-pointer bg-white dark:bg-slate-950/65 border border-slate-200 dark:border-slate-700/75 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"
+                    >
+                      {otherThinkers.map((th) => (
+                        <option key={th.id} value={th.id}>{th.name} ({th.handle})</option>
+                      ))}
+                    </select>
+                    <ChevronDown className="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                  </div>
 
                   {activeThinker && (
                     <div className="bg-white/90 dark:bg-slate-800/80 rounded-xl p-3 border border-slate-200 dark:border-slate-700 space-y-2">
@@ -735,21 +744,24 @@ export const ThoughtComposer: React.FC<Props> = ({
                   <label className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
                     {t.composer.focusPostSelect}
                   </label>
-                  <select
-                    value={selectedThinkerPostIdx % thinkerPosts.length}
-                    onChange={(e) => {
-                      const idx = Number(e.target.value);
-                      setSelectedThinkerPostIdx(idx);
-                      setFocusDraft(thinkerPosts[idx]?.originalThought || '');
-                    }}
-                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
-                  >
-                    {thinkerPosts.map((tp, idx) => (
-                      <option key={tp.id} value={idx}>
-                        {tp.originalThought.slice(0, 72)}{tp.originalThought.length > 72 ? '...' : ''}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="relative">
+                    <select
+                      value={selectedThinkerPostIdx % thinkerPosts.length}
+                      onChange={(e) => {
+                        const idx = Number(e.target.value);
+                        setSelectedThinkerPostIdx(idx);
+                        setFocusDraft(thinkerPosts[idx]?.originalThought || '');
+                      }}
+                      className="w-full appearance-none pr-9 cursor-pointer bg-slate-50 dark:bg-slate-950/65 border border-slate-200 dark:border-slate-700/75 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"
+                    >
+                      {thinkerPosts.map((tp, idx) => (
+                        <option key={tp.id} value={idx}>
+                          {tp.originalThought.slice(0, 72)}{tp.originalThought.length > 72 ? '...' : ''}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                  </div>
                 </div>
               )}
 

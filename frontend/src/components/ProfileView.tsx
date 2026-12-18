@@ -27,6 +27,7 @@ import {
   Flag,
   VolumeX,
   Ban,
+  ChevronDown,
 } from 'lucide-react';
 import { ThoughtCard } from './ThoughtCard';
 import { useI18n } from '../i18n/I18nContext';
@@ -503,9 +504,12 @@ export const ProfileView: React.FC<Props> = ({
                 <label className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
                   {t.profile.roleTagLabel}
                 </label>
-                <select value={editedRoleTag} onChange={(e) => setEditedRoleTag(e.target.value)} className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-950/65 border border-slate-200 dark:border-slate-700/75 rounded-xl text-base md:text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 cursor-pointer">
-                  {ROLE_TAG_PRESETS.map((r) => (<option key={r.value} value={r.value}>{lang === 'en' ? r.en : r.es}</option>))}
-                </select>
+                <div className="relative">
+                  <select value={editedRoleTag} onChange={(e) => setEditedRoleTag(e.target.value)} className="w-full appearance-none pr-9 px-3.5 py-2 bg-slate-50 dark:bg-slate-950/65 border border-slate-200 dark:border-slate-700/75 rounded-xl text-base md:text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 cursor-pointer">
+                    {ROLE_TAG_PRESETS.map((r) => (<option key={r.value} value={r.value}>{lang === 'en' ? r.en : r.es}</option>))}
+                  </select>
+                  <ChevronDown className="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                </div>
               </div>
 
               <div>

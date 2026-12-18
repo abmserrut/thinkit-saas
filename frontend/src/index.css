@@ -165,6 +165,16 @@ html.dark .thinkit-card-surface {
     0 14px 30px -10px rgba(0, 0, 0, 0.5);
 }
 
+html.dark .thinkit-drawer-surface {
+  background:
+    radial-gradient(circle at 100% 0%, rgba(99, 102, 241, 0.13) 0%, transparent 46%),
+    radial-gradient(circle at 0% 100%, rgba(16, 185, 129, 0.08) 0%, transparent 48%),
+    rgba(2, 6, 23, 0.90);
+  box-shadow:
+    inset 1px 0 0 0 rgba(255, 255, 255, 0.06),
+    0 25px 50px -12px rgba(0, 0, 0, 0.6);
+}
+
 .thinkit-scrollbar-auto {
   scrollbar-width: thin;
   scrollbar-color: transparent transparent;

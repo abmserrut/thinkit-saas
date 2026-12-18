@@ -1687,7 +1687,7 @@ export default function App() {
             role="dialog"
             aria-modal="true"
             aria-label={t.drawer.menuLabel}
-            className="relative z-10 w-80 max-w-[85vw] h-full bg-white dark:bg-slate-950/92 border-l border-slate-200 dark:border-slate-800/90 p-5 flex flex-col justify-between overflow-y-auto thinkit-scrollbar-auto shadow-2xl focus:outline-none"
+            className="relative z-10 w-80 max-w-[85vw] h-full bg-white dark:bg-slate-950/92 thinkit-drawer-surface border-l border-slate-200 dark:border-slate-800/90 p-5 flex flex-col justify-between overflow-y-auto thinkit-scrollbar-auto shadow-2xl focus:outline-none"
           >
             <div className="space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
