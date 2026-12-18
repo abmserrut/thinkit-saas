@@ -78,7 +78,7 @@ export const SafetyReportModal: React.FC<Props> = ({ target, onClose, onSubmitte
     <div
       ref={dialogRef}
       tabIndex={-1}
-      className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-xs"
+      className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="report-modal-title"
@@ -86,8 +86,8 @@ export const SafetyReportModal: React.FC<Props> = ({ target, onClose, onSubmitte
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative z-10 w-full max-w-md max-h-[90vh] flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl overflow-hidden">
-        <div className="flex items-center justify-between gap-2 px-5 py-4 border-b border-slate-100 dark:border-slate-800">
+      <div className="relative z-10 w-full max-w-md max-h-[90vh] flex flex-col bg-white thinkit-card-surface border border-slate-200 dark:border-slate-700/75 rounded-3xl shadow-2xl overflow-hidden">
+        <div className="flex items-center justify-between gap-2 px-5 py-4 border-b border-slate-100 dark:border-slate-700/65">
           <div className="flex items-center gap-2 min-w-0">
             <Flag className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
             <h2 id="report-modal-title" className="text-base font-black font-heading text-slate-900 dark:text-white truncate">
@@ -104,7 +104,7 @@ export const SafetyReportModal: React.FC<Props> = ({ target, onClose, onSubmitte
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 overflow-y-auto space-y-4">
+        <form onSubmit={handleSubmit} className="p-5 overflow-y-auto thinkit-scrollbar-auto space-y-4">
           <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
             {target.label
               ? isEn
@@ -128,7 +128,7 @@ export const SafetyReportModal: React.FC<Props> = ({ target, onClose, onSubmitte
                   className={`w-full min-h-[44px] px-3.5 py-2 rounded-xl border text-left text-xs font-semibold transition cursor-pointer ${
                     selected
                       ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-800 dark:text-indigo-200'
-                      : 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      : 'border-slate-200 dark:border-slate-700/75 bg-slate-50/70 dark:bg-slate-900/75 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
                   {isEn ? opt.en : opt.es}
@@ -153,7 +153,7 @@ export const SafetyReportModal: React.FC<Props> = ({ target, onClose, onSubmitte
               value={details}
               onChange={(e) => setDetails(e.target.value)}
               placeholder={isEn ? 'Share any helpful context…' : 'Comparte contexto útil si lo deseas…'}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 resize-none"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700/75 dark:hover:border-slate-600/80 bg-slate-50 dark:bg-slate-950/65 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 resize-none"
             />
           </div>
 
@@ -168,7 +168,7 @@ export const SafetyReportModal: React.FC<Props> = ({ target, onClose, onSubmitte
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[44px] px-4 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer"
+              className="min-h-[44px] px-4 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-900/85 dark:border dark:border-slate-700/75 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer"
             >
               {isEn ? 'Cancel' : 'Cancelar'}
             </button>

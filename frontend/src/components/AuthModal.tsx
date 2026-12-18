@@ -201,7 +201,7 @@ export const AuthModal: React.FC<Props> = ({
             : isEn ? 'Check your inbox' : 'Revisa tu correo';
 
   const inputClass =
-    'w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30';
+    'w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950/65 border border-slate-200 dark:border-slate-700/75 dark:hover:border-slate-600/80 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30';
   const labelClass =
     'text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider block mb-1';
 
@@ -209,7 +209,7 @@ export const AuthModal: React.FC<Props> = ({
     <div
       ref={dialogRef}
       tabIndex={-1}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/65 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-modal-title"
@@ -217,7 +217,7 @@ export const AuthModal: React.FC<Props> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative z-10 bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200 dark:border-slate-800 p-6 md:p-8">
+      <div className="relative z-10 bg-white thinkit-card-surface rounded-3xl max-w-md w-full max-h-[92vh] overflow-y-auto thinkit-scrollbar-auto shadow-2xl border border-slate-200 dark:border-slate-700/75 p-6 md:p-8">
         <button
           type="button"
           onClick={onClose}
@@ -246,13 +246,13 @@ export const AuthModal: React.FC<Props> = ({
         </div>
 
         {(mode === 'login' || mode === 'register') && (
-          <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl mb-5 text-xs font-bold">
+          <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 dark:bg-slate-950/70 dark:border dark:border-slate-700/75 rounded-2xl mb-5 text-xs font-bold">
             <button
               type="button"
               onClick={() => switchMode('login')}
               className={`min-h-[40px] rounded-xl transition cursor-pointer ${
                 mode === 'login'
-                  ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs'
+                  ? 'bg-white dark:bg-slate-800/90 text-indigo-600 dark:text-indigo-300 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400'
               }`}
             >
@@ -263,7 +263,7 @@ export const AuthModal: React.FC<Props> = ({
               onClick={() => switchMode('register')}
               className={`min-h-[40px] rounded-xl transition cursor-pointer ${
                 mode === 'register'
-                  ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs'
+                  ? 'bg-white dark:bg-slate-800/90 text-indigo-600 dark:text-indigo-300 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400'
               }`}
             >
@@ -286,7 +286,7 @@ export const AuthModal: React.FC<Props> = ({
                 type="button"
                 disabled={resending}
                 onClick={handleResend}
-                className="min-h-[40px] px-3 rounded-lg bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-200 font-bold hover:bg-rose-100/60 dark:hover:bg-rose-900/40 disabled:opacity-50 cursor-pointer"
+                className="min-h-[40px] px-3 rounded-lg bg-white dark:bg-slate-900/85 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-200 font-bold hover:bg-rose-100/60 dark:hover:bg-rose-900/40 disabled:opacity-50 cursor-pointer"
               >
                 {resending
                   ? isEn ? 'Sending…' : 'Enviando…'
@@ -317,7 +317,7 @@ export const AuthModal: React.FC<Props> = ({
               type="button"
               disabled={resending}
               onClick={handleResend}
-              className="w-full min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-700 transition inline-flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+              className="w-full min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700/75 bg-slate-50 dark:bg-slate-900/85 text-xs font-bold text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-700 transition inline-flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
             >
               {resending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />}
               <span>{isEn ? 'Resend confirmation email' : 'Reenviar correo de confirmación'}</span>

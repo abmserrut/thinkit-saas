@@ -25,7 +25,7 @@ export const LegalModal: React.FC<Props> = ({ doc, onChangeDoc, onClose, onOpenF
     <div
       ref={dialogRef}
       tabIndex={-1}
-      className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-xs"
+      className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="legal-modal-title"
@@ -33,8 +33,8 @@ export const LegalModal: React.FC<Props> = ({ doc, onChangeDoc, onClose, onOpenF
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative z-10 w-full max-w-2xl max-h-[88vh] flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl overflow-hidden">
-        <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-100 dark:border-slate-800">
+      <div className="relative z-10 w-full max-w-2xl max-h-[88vh] flex flex-col bg-white thinkit-card-surface border border-slate-200 dark:border-slate-700/75 rounded-3xl shadow-2xl overflow-hidden">
+        <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-100 dark:border-slate-700/65">
           <div className="flex items-center gap-2.5 min-w-0">
             {doc === 'terms' ? (
               <FileText className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
@@ -57,14 +57,14 @@ export const LegalModal: React.FC<Props> = ({ doc, onChangeDoc, onClose, onOpenF
           </button>
         </div>
 
-        <div className="px-5 pt-3 flex gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+        <div className="px-5 pt-3 flex gap-2 border-b border-slate-100 dark:border-slate-700/65 pb-3">
           <button
             type="button"
             onClick={() => onChangeDoc('terms')}
             className={`min-h-[44px] px-4 rounded-xl text-xs font-bold transition cursor-pointer ${
               doc === 'terms'
                 ? 'bg-indigo-600 text-white'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                : 'bg-slate-100 dark:bg-slate-900/85 dark:border dark:border-slate-700/75 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
             }`}
           >
             {isEn ? 'Terms of Use' : 'Términos de uso'}
@@ -75,14 +75,14 @@ export const LegalModal: React.FC<Props> = ({ doc, onChangeDoc, onClose, onOpenF
             className={`min-h-[44px] px-4 rounded-xl text-xs font-bold transition cursor-pointer ${
               doc === 'privacy'
                 ? 'bg-indigo-600 text-white'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                : 'bg-slate-100 dark:bg-slate-900/85 dark:border dark:border-slate-700/75 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
             }`}
           >
             {isEn ? 'Privacy Policy' : 'Privacidad'}
           </button>
         </div>
 
-        <div className="p-5 overflow-y-auto space-y-4 text-xs sm:text-[13px] leading-relaxed text-slate-700 dark:text-slate-300">
+        <div tabIndex={0} className="p-5 overflow-y-auto thinkit-scrollbar-auto space-y-4 text-xs sm:text-[13px] leading-relaxed text-slate-700 dark:text-slate-300">
           <div className="rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/80 dark:bg-amber-950/30 px-3.5 py-2.5 text-amber-900 dark:text-amber-200 text-xs">
             {isEn
               ? 'Operational version — pending formal external legal review. Think it makes no third-party security certification claims.'
@@ -170,7 +170,7 @@ export const LegalModal: React.FC<Props> = ({ doc, onChangeDoc, onClose, onOpenF
           )}
         </div>
 
-        <div className="px-5 py-3.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 flex-wrap">
+        <div className="px-5 py-3.5 border-t border-slate-100 dark:border-slate-700/65 flex items-center justify-between gap-2 flex-wrap">
           {onOpenFeedback ? (
             <button
               type="button"
