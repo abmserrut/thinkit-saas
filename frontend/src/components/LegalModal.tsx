@@ -82,7 +82,7 @@ export const LegalModal: React.FC<Props> = ({ doc, onChangeDoc, onClose, onOpenF
           </button>
         </div>
 
-        <div tabIndex={0} className="p-5 overflow-y-auto thinkit-scrollbar-auto space-y-4 text-xs sm:text-[13px] leading-relaxed text-slate-700 dark:text-slate-300">
+        <div tabIndex={0} className="p-5 overflow-y-auto thinkit-scrollbar-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500/40 space-y-4 text-xs sm:text-[13px] leading-relaxed text-slate-700 dark:text-slate-300">
           <div className="rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/80 dark:bg-amber-950/30 px-3.5 py-2.5 text-amber-900 dark:text-amber-200 text-xs">
             {isEn
               ? 'Operational version — pending formal external legal review. Think it makes no third-party security certification claims.'
