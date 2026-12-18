@@ -226,6 +226,14 @@ class SupabaseStorageAdapter:
             ) as res:
                 if res.status_code in (400, 404):
                     return None
+                if res.status_code == 416:
+                    total = _parse_content_range_total(res.headers.get("content-range", ""))
+                    if total is None or total == 0:
+                        return RemoteObjectInfo(
+                            size_bytes=0,
+                            header_bytes=b"",
+                            content_type=res.headers.get("content-type"),
+                        )
                 if res.status_code >= 400:
                     logger.warning("Object inspection failed with status %s.", res.status_code)
                     raise RuntimeError("Storage provider rejected the object inspection request.")

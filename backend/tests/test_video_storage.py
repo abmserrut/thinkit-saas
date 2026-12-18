@@ -702,3 +702,49 @@ async def test_video_upload_url_uses_dynamic_limit_messages(monkeypatch):
     finally:
         rate_limit.reset_rate_limits()
         app.dependency_overrides.clear()
+
+
+class _FakeInspectResponse:
+    def __init__(self, status_code, headers):
+        self.status_code = status_code
+        self.headers = headers
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, exc_type, exc, tb):
+        return False
+
+    def stream(self, method, url, headers=None):
+        return self
+
+    async def aiter_bytes(self):
+        if False:
+            yield b""
+
+
+@pytest.mark.asyncio
+async def test_inspect_object_treats_zero_byte_416_as_empty(monkeypatch):
+    monkeypatch.setattr(settings, "SUPABASE_URL", "https://example.supabase.co")
+    monkeypatch.setattr(settings, "SUPABASE_SERVICE_KEY", "test-key")
+    adapter = SupabaseStorageAdapter()
+    stub = _FakeInspectResponse(416, {"content-range": "bytes */0"})
+    monkeypatch.setattr(adapter, "_client", lambda: stub)
+
+    info = await adapter.inspect_object("thinkit-videos", "videos/test/empty.mp4")
+
+    assert isinstance(info, RemoteObjectInfo)
+    assert info.size_bytes == 0
+    assert info.header_bytes == b""
+
+
+@pytest.mark.asyncio
+async def test_inspect_object_416_with_nonzero_total_raises(monkeypatch):
+    monkeypatch.setattr(settings, "SUPABASE_URL", "https://example.supabase.co")
+    monkeypatch.setattr(settings, "SUPABASE_SERVICE_KEY", "test-key")
+    adapter = SupabaseStorageAdapter()
+    stub = _FakeInspectResponse(416, {"content-range": "bytes */128"})
+    monkeypatch.setattr(adapter, "_client", lambda: stub)
+
+    with pytest.raises(RuntimeError):
+        await adapter.inspect_object("thinkit-videos", "videos/test/nonzero.mp4")
