@@ -55,7 +55,7 @@ const STUB_PUBLIC_THOUGHTS = [
     isPrivate: false,
     isArchived: false,
     sparksCount: 4,
-    sparkers: [],
+    sparkers: [{ id: 'stub-sparker-1', name: 'Eva Stub', handle: '@eva_stub', avatar: '' }],
     bouncesCount: 1,
     hasSparked: false,
     hasBounced: false,
@@ -386,7 +386,7 @@ for (const route of AXE_ROUTES) {
 }
 
 for (const theme of THEMES) {
-  test(`axe-core WCAG 2.0/2.1 AA on /app populated feed (${theme})`, async ({ page }) => {
+  test(`axe-core WCAG 2.0/2.1 AA on /app populated feed (${theme})`, async ({ page }, testInfo) => {
     const errors = trackPageErrors(page);
     await preparePage(page, theme, { thoughts: STUB_PUBLIC_THOUGHTS });
     await page.goto('/app');
@@ -409,6 +409,30 @@ for (const theme of THEMES) {
       `/app populated feed overflows horizontally at ${innerWidth}px`,
     ).toBeLessThanOrEqual(innerWidth + 1);
 
+    if (testInfo.project.name === 'mobile-360') {
+      const cards = page.locator('article');
+      await expect(cards).toHaveCount(2);
+      for (let index = 0; index < 2; index += 1) {
+        const card = cards.nth(index);
+        const sparkButton = card.getByRole('button', { name: /^\d+\s+chispa/i });
+        const shareButton = card.getByRole('button', { name: /compartir/i });
+        await expect(sparkButton).toBeVisible();
+        await expect(shareButton).toBeVisible();
+        const sparkBox = await sparkButton.boundingBox();
+        const shareBox = await shareButton.boundingBox();
+        if (!sparkBox || !shareBox) {
+          throw new Error(`Missing action button boxes on article ${index}`);
+        }
+        const sparkCenterY = sparkBox.y + sparkBox.height / 2;
+        const shareCenterY = shareBox.y + shareBox.height / 2;
+        expect(
+          Math.abs(shareCenterY - sparkCenterY),
+          `Article ${index} action bar wrapped onto multiple rows`,
+        ).toBeLessThanOrEqual(6);
+        expect(shareBox.x + shareBox.width).toBeLessThanOrEqual(innerWidth);
+      }
+    }
+
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa'])
       .analyze();
@@ -416,3 +440,29 @@ for (const theme of THEMES) {
     expect(errors, `Unexpected page errors:\n${errors.join('\n')}`).toEqual([]);
   });
 }
+
+test('axe-core WCAG 2.0/2.1 AA on /app mobile drawer (dark)', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === 'desktop-1280', 'Mobile drawer only exists below md breakpoint');
+  const errors = trackPageErrors(page);
+  await preparePage(page, 'dark');
+  await page.goto('/app');
+  await waitForRouteReady(page, '/app');
+
+  const menuButton = page.getByRole('button', { name: 'Menú', exact: true });
+  await expect(menuButton).toBeVisible();
+  await menuButton.click();
+
+  const dialog = page.locator('[role="dialog"]');
+  await expect(dialog).toBeVisible();
+
+  const results = await new AxeBuilder({ page })
+    .include('[role="dialog"]')
+    .withTags(['wcag2a', 'wcag2aa'])
+    .analyze();
+  expect(results.violations, formatViolations(results.violations)).toEqual([]);
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+
+  expect(errors, `Unexpected page errors:\n${errors.join('\n')}`).toEqual([]);
+});

@@ -66,7 +66,9 @@ Convertir Think it en un SaaS listo para testers reales sin perder lo que ya fun
 
 ### Fase 5 — Lanzamiento
 
-- **PR #16:** paridad oscura en `/app` (`dark:bg-slate-950` + glows ambientales en esquinas como la landing), jerarquía tipográfica en `ThoughtCard.tsx`, endurecimiento `resolved.pathname.startsWith('/assets/')` en `sw.js` y cobertura `axe-core` E2E sobre tarjetas `ThoughtCard` renderizadas (`insight` + `contrast`). (en curso)
+- **PR #16:** paridad oscura en `/app` (`dark:bg-slate-950` + glows ambientales en esquinas como la landing), jerarquía tipográfica en `ThoughtCard.tsx`, endurecimiento `resolved.pathname.startsWith('/assets/')` en `sw.js` y cobertura `axe-core` E2E sobre tarjetas `ThoughtCard` renderizadas (`insight` + `contrast`). (completado, mergeado en 469d2fb, GH #25; CI en verde con E2E + axe-core; verificado en vivo en Vercel)
+- **PR #16b:** profundidad de superficies oscuras en 3 niveles para superficies núcleo de `/app` (Opción A en `RightSidebar`: rail translúcido `slate-950/75` + tarjetas `slate-950/85` con borde degradado y sombras `shadow-xl`; `ThoughtCard`, `ThoughtComposer`, `MobileNav` y drawer/buscadores móviles en `App.tsx`), barra de acciones móvil compacta en una sola fila en `ThoughtCard.tsx` (etiquetas accesibles completas + conteo compacto bajo `sm:`), y aserciones E2E/`axe-core` añadidas (fila de acciones en `mobile-360`, drawer móvil oscuro y `sparkers` en el feed de prueba). (en curso)
+- **PR #16c:** profundidad de superficies oscuras en secciones internas restantes (`DailyThink`, `ZeroRollo`, `Demo`, `Feedback`, `Profile`, `Inbox`, `ThoughtDetail`) y modales. (pendiente)
 - **PR #17:** limpieza de `@string` en base de datos y huérfanos en Storage, `CHANGELOG.md`, pulidos opcionales (backend/`ImageCropModal`), revisión legal externa y release `v2.0.0`.
 
 ## 4. Baseline real (`6c4b9d5`)
