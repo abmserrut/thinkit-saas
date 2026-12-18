@@ -216,11 +216,11 @@ export const InboxSection: React.FC<Props> = ({ currentUser, onOpenAuthModal, on
   }
 
   return (
-    <div className="h-[calc(100dvh-124px)] md:h-screen flex flex-col md:flex-row bg-white dark:bg-slate-900">
+    <div className="h-[calc(100dvh-124px)] md:h-screen flex flex-col md:flex-row bg-white dark:bg-slate-950/75">
       <div
         className={`${
           mobileShowChat ? 'hidden md:block' : 'block'
-        } w-full md:w-72 lg:w-80 md:border-r [scrollbar-width:thin] border-slate-200 dark:border-slate-800 p-4 space-y-3 overflow-y-auto flex-1 md:flex-none`}
+        } w-full md:w-72 lg:w-80 md:border-r thinkit-scrollbar-auto border-slate-200 dark:border-slate-800/90 p-4 space-y-3 overflow-y-auto flex-1 md:flex-none`}
       >
         <div className="flex items-center justify-between">
           <h3 className="text-lg md:text-sm font-black font-heading text-slate-900 dark:text-white">{t.inbox.title}</h3>
@@ -278,10 +278,10 @@ export const InboxSection: React.FC<Props> = ({ currentUser, onOpenAuthModal, on
         })()}
       </div>
 
-      <div className={`${mobileShowChat ? 'flex' : 'hidden md:flex'} flex-1 flex-col bg-slate-50/50 dark:bg-slate-950/40 min-h-0`}>
+      <div className={`${mobileShowChat ? 'flex' : 'hidden md:flex'} flex-1 flex-col bg-slate-50/50 dark:bg-slate-950/55 min-h-0`}>
         {selectedUser ? (
           <>
-            <div className="p-3 sm:p-4 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center gap-3">
+            <div className="p-3 sm:p-4 border-b border-slate-200 dark:border-slate-800/80 bg-white dark:bg-slate-950/85 backdrop-blur-md flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => setMobileShowChat(false)}
@@ -297,7 +297,7 @@ export const InboxSection: React.FC<Props> = ({ currentUser, onOpenAuthModal, on
               </div>
             </div>
 
-            <div ref={messagesContainerRef} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-3 [scrollbar-width:thin]">
+            <div ref={messagesContainerRef} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-3 thinkit-scrollbar-auto">
               {messages.length === 0 ? (
                 <div className="text-center py-12 text-xs text-slate-400 space-y-2">
                   <Sparkles className="w-6 h-6 mx-auto text-indigo-400" />
@@ -316,7 +316,7 @@ export const InboxSection: React.FC<Props> = ({ currentUser, onOpenAuthModal, on
                         type="button"
                         onClick={() => void loadOlderMessages()}
                         disabled={loadingOlder}
-                        className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold transition inline-flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                        className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700/75 bg-white dark:bg-slate-900/75 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold transition inline-flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
                       >
                         {loadingOlder && <RefreshCw className="w-3.5 h-3.5 motion-safe:animate-spin" aria-hidden="true" />}
                         <span>{loadingOlder ? t.inbox.loadingOlder : t.inbox.loadOlder}</span>
@@ -331,7 +331,7 @@ export const InboxSection: React.FC<Props> = ({ currentUser, onOpenAuthModal, on
                         className={`max-w-[84%] sm:max-w-[75%] rounded-2xl px-4 py-2.5 text-[15px] md:text-xs space-y-2 ${
                           mine
                             ? 'bg-indigo-600 text-white'
-                            : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100'
+                            : 'bg-white thinkit-card-surface border border-slate-200 dark:border-slate-700/70 text-slate-800 dark:text-slate-100'
                         }`}
                       >
                         {m.sharedThought && (
@@ -339,7 +339,7 @@ export const InboxSection: React.FC<Props> = ({ currentUser, onOpenAuthModal, on
                             className={`p-2.5 rounded-xl text-[13.5px] md:text-[11px] border ${
                               mine
                                 ? 'bg-indigo-500/40 border-indigo-400/50 text-white'
-                                : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                                : 'bg-slate-50 dark:bg-slate-950/70 border-slate-200 dark:border-slate-700/70 text-slate-700 dark:text-slate-200'
                             }`}
                           >
                             <p className="font-bold opacity-80 mb-1">{m.sharedThought.isAnonymous || m.sharedThought.authorHandle === '@mente_en_paz' ? t.card.anonymousName : m.sharedThought.authorName}:</p>
@@ -379,14 +379,14 @@ export const InboxSection: React.FC<Props> = ({ currentUser, onOpenAuthModal, on
               )}
             </div>
 
-            <form onSubmit={handleSend} className="p-3 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex items-center gap-2">
+            <form onSubmit={handleSend} className="p-3 bg-white dark:bg-slate-950/85 border-t border-slate-200 dark:border-slate-800/80 flex items-center gap-2">
               <EmojiPickerButton direction="up" align="left" onSelect={insertEmoji} />
               <input
                 ref={inputRef}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 placeholder={`${t.inbox.placeholderPrefix} ${selectedUser.name}...`}
-                className="flex-1 min-w-0 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-base md:text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                className="flex-1 min-w-0 bg-slate-100 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-700/75 rounded-xl px-4 py-2.5 text-base md:text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
               />
               <button
                 type="submit"

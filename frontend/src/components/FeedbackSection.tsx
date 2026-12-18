@@ -155,7 +155,7 @@ export const FeedbackSection: React.FC<Props> = ({
 
   return (
     <div className="px-3.5 py-4 sm:p-6 md:p-8 max-w-2xl mx-auto space-y-6">
-      <div className="border-b border-slate-100 dark:border-slate-800 pb-4 space-y-1.5">
+      <div className="border-b border-slate-100 dark:border-slate-800/80 pb-4 space-y-1.5">
         <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-indigo-700 dark:text-indigo-300">
           <LifeBuoy className="w-4 h-4" />
           <span>{isEn ? 'Safety & Support' : 'Seguridad y soporte'}</span>
@@ -170,7 +170,7 @@ export const FeedbackSection: React.FC<Props> = ({
         </p>
       </div>
 
-      <section className="rounded-3xl border border-slate-300/75 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.06),0_4px_12px_rgba(15,23,42,0.04)] dark:shadow-xs space-y-4">
+      <section className="rounded-3xl border border-slate-300/75 dark:border-slate-700/75 bg-white thinkit-card-surface p-4 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.06),0_4px_12px_rgba(15,23,42,0.04)] space-y-4">
         <h3 className="text-sm font-black font-heading text-slate-900 dark:text-white">
           {isEn ? 'Send a message' : 'Enviar un mensaje'}
         </h3>
@@ -213,7 +213,7 @@ export const FeedbackSection: React.FC<Props> = ({
                       className={`min-h-[44px] px-3 rounded-xl border text-xs font-bold transition cursor-pointer ${
                         active
                           ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300'
-                          : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                          : 'border-slate-200 dark:border-slate-700/75 bg-slate-50 dark:bg-slate-900/75 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                       }`}
                     >
                       {isEn ? cat.en : cat.es}
@@ -237,7 +237,7 @@ export const FeedbackSection: React.FC<Props> = ({
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 placeholder={isEn ? 'Short summary' : 'Resumen breve'}
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700/75 dark:hover:border-slate-600/80 bg-slate-50 dark:bg-slate-950/65 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
               />
             </div>
 
@@ -262,7 +262,7 @@ export const FeedbackSection: React.FC<Props> = ({
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder={isEn ? 'Tell us what happened or what you would like to see…' : 'Cuéntanos qué ocurrió o qué te gustaría ver…'}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 resize-y"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700/75 dark:hover:border-slate-600/80 bg-slate-50 dark:bg-slate-950/65 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 resize-y"
               />
             </div>
 
@@ -280,7 +280,7 @@ export const FeedbackSection: React.FC<Props> = ({
                 value={contactEmail}
                 onChange={(e) => setContactEmail(e.target.value)}
                 placeholder={isEn ? 'you@example.com' : 'tu@correo.com'}
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700/75 dark:hover:border-slate-600/80 bg-slate-50 dark:bg-slate-950/65 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
               />
               <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
                 {isEn
@@ -308,13 +308,13 @@ export const FeedbackSection: React.FC<Props> = ({
         )}
       </section>
 
-      <section className="rounded-3xl border border-slate-300/75 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.06),0_4px_12px_rgba(15,23,42,0.04)] dark:shadow-xs space-y-4">
+      <section className="rounded-3xl border border-slate-300/75 dark:border-slate-700/75 bg-white thinkit-card-surface p-4 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.06),0_4px_12px_rgba(15,23,42,0.04)] space-y-4">
         <h3 className="text-sm font-black font-heading text-slate-900 dark:text-white">
           {isEn ? 'Blocked & muted accounts' : 'Cuentas bloqueadas y silenciadas'}
         </h3>
 
         {!currentUser ? (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-slate-50 dark:bg-slate-950/55 dark:border dark:border-slate-700/60 p-4">
             <p className="text-xs text-slate-600 dark:text-slate-400">
               {isEn
                 ? 'Sign in to view or manage accounts you have blocked or muted.'
@@ -355,7 +355,7 @@ export const FeedbackSection: React.FC<Props> = ({
               ) : (
                 <div className="space-y-2">
                   {relations.blocked.map((u) => (
-                    <div key={u.id} className="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
+                    <div key={u.id} className="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-950/55 border border-slate-100 dark:border-slate-700/65">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <Avatar src={u.avatar} name={u.name} className="w-9 h-9 rounded-xl shrink-0" />
                         <div className="min-w-0">
@@ -367,7 +367,7 @@ export const FeedbackSection: React.FC<Props> = ({
                         type="button"
                         disabled={busyKey === `block:${u.id}`}
                         onClick={() => handleRemoveRelation('block', u.id)}
-                        className="min-h-[44px] px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 shrink-0 cursor-pointer"
+                        className="min-h-[44px] px-3 rounded-xl border border-slate-200 dark:border-slate-700/75 bg-white dark:bg-slate-900/80 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 shrink-0 cursor-pointer"
                       >
                         {isEn ? 'Unblock' : 'Desbloquear'}
                       </button>
@@ -389,7 +389,7 @@ export const FeedbackSection: React.FC<Props> = ({
               ) : (
                 <div className="space-y-2">
                   {relations.muted.map((u) => (
-                    <div key={u.id} className="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
+                    <div key={u.id} className="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-950/55 border border-slate-100 dark:border-slate-700/65">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <Avatar src={u.avatar} name={u.name} className="w-9 h-9 rounded-xl shrink-0" />
                         <div className="min-w-0">
@@ -401,7 +401,7 @@ export const FeedbackSection: React.FC<Props> = ({
                         type="button"
                         disabled={busyKey === `mute:${u.id}`}
                         onClick={() => handleRemoveRelation('mute', u.id)}
-                        className="min-h-[44px] px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 shrink-0 cursor-pointer"
+                        className="min-h-[44px] px-3 rounded-xl border border-slate-200 dark:border-slate-700/75 bg-white dark:bg-slate-900/80 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 shrink-0 cursor-pointer"
                       >
                         {isEn ? 'Unmute' : 'Quitar silencio'}
                       </button>
@@ -420,7 +420,7 @@ export const FeedbackSection: React.FC<Props> = ({
         <button
           type="button"
           onClick={() => onOpenLegal('terms')}
-          className="min-h-[44px] px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition inline-flex items-center gap-2 cursor-pointer"
+          className="min-h-[44px] px-4 rounded-xl border border-slate-200 dark:border-slate-700/75 bg-white dark:bg-slate-900/80 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition inline-flex items-center gap-2 cursor-pointer"
         >
           <FileText className="w-3.5 h-3.5 text-indigo-500" />
           <span>{isEn ? 'Terms of Use' : 'Términos de uso'}</span>
@@ -428,7 +428,7 @@ export const FeedbackSection: React.FC<Props> = ({
         <button
           type="button"
           onClick={() => onOpenLegal('privacy')}
-          className="min-h-[44px] px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition inline-flex items-center gap-2 cursor-pointer"
+          className="min-h-[44px] px-4 rounded-xl border border-slate-200 dark:border-slate-700/75 bg-white dark:bg-slate-900/80 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition inline-flex items-center gap-2 cursor-pointer"
         >
           <Lock className="w-3.5 h-3.5 text-emerald-500" />
           <span>{isEn ? 'Privacy Policy' : 'Política de privacidad'}</span>

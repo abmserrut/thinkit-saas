@@ -255,7 +255,7 @@ export const ProfileView: React.FC<Props> = ({
 
   return (
     <div className="min-h-screen">
-      <div className="sticky top-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 px-4 md:px-6 py-3.5 md:py-4 z-10 flex items-center justify-between">
+      <div className="sticky top-0 bg-white/95 dark:bg-slate-950/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/90 px-4 md:px-6 py-3.5 md:py-4 z-10 flex items-center justify-between">
         <button
           onClick={onBack}
           className="flex items-center gap-2 text-[13px] md:text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition group cursor-pointer"
@@ -267,7 +267,7 @@ export const ProfileView: React.FC<Props> = ({
       </div>
 
       <div className="px-2.5 py-3.5 sm:p-6 md:p-8 max-w-2xl mx-auto space-y-5 md:space-y-6">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-6 md:p-8 shadow-sm relative overflow-hidden">
+        <div className="bg-white thinkit-card-surface border border-slate-200 dark:border-slate-700/75 rounded-3xl p-4 sm:p-6 md:p-8 shadow-sm relative overflow-hidden">
           <div className="h-32 sm:h-36 bg-gradient-to-r from-indigo-500 via-indigo-600 to-emerald-400 -m-4 sm:-m-6 md:-m-8 mb-6 relative overflow-hidden group">
             {displayUser.coverUrl && (
               <img
@@ -326,7 +326,7 @@ export const ProfileView: React.FC<Props> = ({
               <DemoAvatarWrap isDemo={displayUser.isDemo}><div
                 onClick={() => displayUser.avatar && setLightboxMedia({ src: displayUser.avatar, alt: displayUser.name })}
                 title={displayUser.isDemo ? t.demo.tooltip : displayUser.avatar ? t.card.viewFullImg : undefined}
-                className={`w-24 h-24 rounded-2xl overflow-hidden ring-4 ring-white dark:ring-slate-900 shadow-xl bg-slate-100 dark:bg-slate-800 ${
+                className={`w-24 h-24 rounded-2xl overflow-hidden ring-4 ring-white dark:ring-slate-950 shadow-xl bg-slate-100 dark:bg-slate-900 ${
                   displayUser.avatar ? 'cursor-zoom-in' : ''
                 }`}
               >
@@ -382,7 +382,7 @@ export const ProfileView: React.FC<Props> = ({
                   onClick={() => onToggleFollow(displayUser.id)}
                   className={`px-5 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer ${
                     displayUser.isFollowing
-                      ? 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
+                      ? 'bg-slate-100 dark:bg-slate-900/85 dark:border dark:border-slate-700/75 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
                       : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-indigo-600/20'
                   }`}
                 >
@@ -400,7 +400,7 @@ export const ProfileView: React.FC<Props> = ({
                 </button>
               )}
               {!isMe && !displayUser.isDemo && onMessageUser && (
-                <button type="button" onClick={() => onMessageUser(displayUser)} className="px-4 py-2.5 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition flex items-center gap-1.5 shadow-xs cursor-pointer">
+                <button type="button" onClick={() => onMessageUser(displayUser)} className="px-4 py-2.5 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700/75 bg-white dark:bg-slate-900/85 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition flex items-center gap-1.5 shadow-xs cursor-pointer">
                   <MessageSquare className="w-4 h-4 text-indigo-500" /><span>{t.profile.messageBtn}</span>
                 </button>
               )}
@@ -422,12 +422,12 @@ export const ProfileView: React.FC<Props> = ({
                       setSafetyMenuOpen((v) => !v);
                       setConfirmBlock(false);
                     }}
-                    className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition shadow-xs cursor-pointer"
+                    className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700/75 bg-white dark:bg-slate-900/85 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition shadow-xs cursor-pointer"
                   >
                     <MoreHorizontal className="w-4 h-4" />
                   </button>
                   {safetyMenuOpen && (
-                    <div className="absolute right-0 mt-1.5 w-52 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl py-1.5 z-30 text-xs">
+                    <div className="absolute right-0 mt-1.5 w-52 bg-white dark:bg-slate-950/95 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl py-1.5 z-30 text-xs">
                       {onMuteUser && (
                         <button
                           type="button"
@@ -495,7 +495,7 @@ export const ProfileView: React.FC<Props> = ({
                   type="text"
                   value={editedName}
                   onChange={(e) => setEditedName(e.target.value)}
-                  className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-base md:text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-950/65 border border-slate-200 dark:border-slate-700/75 rounded-xl text-base md:text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
                 />
               </div>
 
@@ -503,7 +503,7 @@ export const ProfileView: React.FC<Props> = ({
                 <label className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
                   {t.profile.roleTagLabel}
                 </label>
-                <select value={editedRoleTag} onChange={(e) => setEditedRoleTag(e.target.value)} className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-base md:text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 cursor-pointer">
+                <select value={editedRoleTag} onChange={(e) => setEditedRoleTag(e.target.value)} className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-950/65 border border-slate-200 dark:border-slate-700/75 rounded-xl text-base md:text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 cursor-pointer">
                   {ROLE_TAG_PRESETS.map((r) => (<option key={r.value} value={r.value}>{lang === 'en' ? r.en : r.es}</option>))}
                 </select>
               </div>
@@ -516,7 +516,7 @@ export const ProfileView: React.FC<Props> = ({
                   rows={3}
                   value={editedBio}
                   onChange={(e) => setEditedBio(e.target.value)}
-                  className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-base md:text-xs leading-relaxed text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 resize-none"
+                  className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-950/65 border border-slate-200 dark:border-slate-700/75 rounded-xl text-base md:text-xs leading-relaxed text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 resize-none"
                 />
               </div>
 
@@ -687,7 +687,7 @@ export const ProfileView: React.FC<Props> = ({
                           key={member.id}
                           type="button"
                           onClick={() => { setNetworkTab(null); onOpenProfile(member); }}
-                          className="shrink-0 w-28 p-2.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 hover:border-indigo-400 transition flex flex-col items-center text-center gap-1.5 snap-start cursor-pointer"
+                          className="shrink-0 w-28 p-2.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/70 bg-slate-50/70 thinkit-card-surface hover:border-indigo-400 transition flex flex-col items-center text-center gap-1.5 snap-start cursor-pointer"
                         >
                           <Avatar src={member.avatar} name={member.name} className="w-10 h-10 rounded-xl" />
                           <p className="text-[11px] font-bold text-slate-800 dark:text-slate-100 truncate w-full">{member.name}</p>
@@ -726,7 +726,7 @@ export const ProfileView: React.FC<Props> = ({
         {loadingBounced && filter === 'bounced' ? (
           <div className="text-center py-10 text-xs text-slate-400">{t.profile.loadingBounced}</div>
         ) : filteredPosts.length === 0 ? (
-          <div className="text-center py-12 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6">
+          <div className="text-center py-12 bg-white thinkit-card-surface rounded-3xl border border-slate-200/80 dark:border-slate-700/75 p-6">
             <Lightbulb className="w-10 h-10 text-slate-300 dark:text-slate-700 mx-auto mb-2" />
             <p className="text-sm font-bold text-slate-700 dark:text-slate-300">{t.profile.emptyTitle}</p>
             <p className="text-xs text-slate-400 mt-1">

@@ -68,7 +68,7 @@ export const ThoughtDetailView: React.FC<Props> = ({
 
       {isLoading ? (
         <div role="status" aria-label={isEn ? 'Loading thought' : 'Cargando pensamiento'} className="space-y-4">
-          <div className="h-48 rounded-3xl bg-slate-100 dark:bg-slate-800/70 motion-safe:animate-pulse" />
+          <div className="h-48 rounded-3xl bg-slate-100 thinkit-card-surface dark:border dark:border-slate-700/70 motion-safe:animate-pulse" />
         </div>
       ) : post ? (
         <ThoughtCard
@@ -91,7 +91,7 @@ export const ThoughtDetailView: React.FC<Props> = ({
       ) : (
         <div
           role="alert"
-          className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center space-y-3"
+          className="rounded-3xl border border-slate-200 dark:border-slate-700/75 bg-white thinkit-card-surface p-8 text-center space-y-3"
         >
           <p className="font-heading font-black text-base text-slate-900 dark:text-white">
             {isEn ? 'Thought not available' : 'Pensamiento no disponible'}
@@ -111,7 +111,7 @@ export const ThoughtDetailView: React.FC<Props> = ({
             <button
               type="button"
               onClick={onBack}
-              className="min-h-[44px] px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition cursor-pointer"
+              className="min-h-[44px] px-4 rounded-xl bg-slate-100 dark:bg-slate-900/85 dark:border dark:border-slate-700/75 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition cursor-pointer"
             >
               {isEn ? 'Go to feed' : 'Ir al inicio'}
             </button>
