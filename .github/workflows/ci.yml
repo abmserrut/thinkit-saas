@@ -111,7 +111,7 @@ jobs:
           PY
 
   frontend:
-    name: Frontend (oxlint, tsc, vitest, build < 5 MB)
+    name: Frontend (oxlint, tsc, vitest, build < 5 MB, e2e)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -150,6 +150,35 @@ jobs:
           DIST_KB=$(du -sk dist | cut -f1)
           echo "dist size: ${DIST_KB} KB (budget: 5120 KB)"
           test "$DIST_KB" -lt 5120
+
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('frontend/package-lock.json') }}
+          restore-keys: ${{ runner.os }}-playwright-
+
+      - name: Install Chromium
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        working-directory: frontend
+        run: ./node_modules/.bin/playwright install chromium
+
+      - name: Install Chromium OS dependencies
+        working-directory: frontend
+        run: ./node_modules/.bin/playwright install-deps chromium
+
+      - name: Run E2E and axe tests
+        working-directory: frontend
+        run: npm run test:e2e
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: playwright-report
+          path: frontend/playwright-report/
+          retention-days: 7
 
   docker:
     name: Backend Docker (non-root)

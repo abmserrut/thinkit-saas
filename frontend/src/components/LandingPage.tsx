@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { motion } from 'motion/react';
+import { LazyMotion, domAnimation, m } from 'motion/react';
 import {
   ArrowRight,
   BookOpen,
@@ -57,6 +57,7 @@ export function LandingPage({
   };
 
   return (
+    <LazyMotion features={domAnimation} strict>
     <div className="relative overflow-x-clip min-h-screen w-full bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute -top-24 -left-24 w-[26rem] h-[26rem] rounded-full bg-indigo-400/20 dark:bg-indigo-500/18 blur-3xl" />
@@ -115,7 +116,7 @@ export function LandingPage({
       <main className="relative z-10">
         <section className="bg-gradient-to-b from-indigo-50/45 via-transparent to-transparent dark:from-indigo-950/20 dark:via-transparent dark:to-transparent">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 sm:pt-16 pb-10 sm:pb-16 grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-12 items-center">
-            <motion.div
+            <m.div
               className="min-w-0 space-y-5 sm:space-y-6"
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
@@ -158,8 +159,8 @@ export function LandingPage({
                   {copy.header.signIn}
                 </button>
               </p>
-            </motion.div>
-            <motion.div
+            </m.div>
+            <m.div
               className="min-w-0"
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
@@ -175,7 +176,7 @@ export function LandingPage({
                   className="w-full h-auto rounded-2xl dark:rounded-none"
                 />
               </div>
-            </motion.div>
+            </m.div>
           </div>
         </section>
 
@@ -194,7 +195,7 @@ export function LandingPage({
               {copy.demo.description}
             </p>
           </div>
-          <motion.div
+          <m.div
             className="aspect-video thinkit-gradient-border-strong thinkit-gradient-border-hover rounded-3xl overflow-hidden bg-slate-950 ring-4 ring-indigo-100/70 dark:ring-0 shadow-xl shadow-indigo-950/10 dark:shadow-2xl dark:shadow-black/50 group"
             initial={{ opacity: 0, y: 14 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -241,7 +242,7 @@ export function LandingPage({
                 </span>
               </div>
             )}
-          </motion.div>
+          </m.div>
           {demoFailed && (
             <div
               role="alert"
@@ -282,7 +283,7 @@ export function LandingPage({
               const Icon = featureIcons[index] ?? Sparkles;
               const isEven = index % 2 === 0;
               return (
-                <motion.div
+                <m.div
                   key={feature.title}
                   className="h-full"
                   initial={{ opacity: 0, y: 14 }}
@@ -305,14 +306,14 @@ export function LandingPage({
                       {feature.description}
                     </p>
                   </article>
-                </motion.div>
+                </m.div>
               );
             })}
           </div>
         </section>
 
         <section aria-labelledby="landing-preview-title" className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
-          <motion.div
+          <m.div
             className="rounded-3xl overflow-hidden thinkit-gradient-border-strong bg-gradient-to-br from-white via-white to-indigo-50/35 dark:from-slate-900/95 dark:via-slate-900/95 dark:to-slate-900/95 p-6 sm:p-9 lg:p-10 shadow-xl shadow-slate-900/10 dark:shadow-black/40 grid grid-cols-1 lg:grid-cols-2 gap-8 items-center"
             initial={{ opacity: 0, y: 14 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -353,7 +354,7 @@ export function LandingPage({
                 />
               </div>
             </div>
-          </motion.div>
+          </m.div>
         </section>
       </main>
 
@@ -405,5 +406,6 @@ export function LandingPage({
         </div>
       </footer>
     </div>
+    </LazyMotion>
   );
 }

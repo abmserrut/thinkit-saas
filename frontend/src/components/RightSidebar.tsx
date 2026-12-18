@@ -77,12 +77,12 @@ export const RightSidebar: React.FC<Props> = ({
       </div>
 
       <div className="bg-white dark:bg-slate-900 border border-slate-300/75 dark:border-slate-800 rounded-3xl p-5 space-y-4 shadow-[0_1px_2px_rgba(15,23,42,0.06),0_4px_12px_rgba(15,23,42,0.04)] dark:shadow-xs">
-        <h4 className="font-heading font-black text-xs uppercase tracking-wider text-slate-600 dark:text-slate-500">
+        <h4 className="font-heading font-black text-xs uppercase tracking-wider text-slate-600 dark:text-slate-400">
           {t.rightSidebar.suggestedTitle}
         </h4>
 
         {visibleThinkers.length === 0 ? (
-          <p className="text-xs text-slate-600 dark:text-slate-500">{t.rightSidebar.noOtherThinkers}</p>
+          <p className="text-xs text-slate-600 dark:text-slate-400">{t.rightSidebar.noOtherThinkers}</p>
         ) : (
           <div className="space-y-3.5">
             {visibleThinkers.map((thinker) => (
@@ -127,7 +127,7 @@ export const RightSidebar: React.FC<Props> = ({
       </div>
 
       <div className="bg-white dark:bg-slate-900 border border-slate-300/75 dark:border-slate-800 rounded-3xl p-5 space-y-3 shadow-[0_1px_2px_rgba(15,23,42,0.06),0_4px_12px_rgba(15,23,42,0.04)] dark:shadow-xs">
-        <h4 className="font-heading font-black text-xs uppercase tracking-wider text-slate-600 dark:text-slate-500 flex items-center gap-1.5">
+        <h4 className="font-heading font-black text-xs uppercase tracking-wider text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
           <TrendingUp className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
           <span>{t.rightSidebar.trendsTitle}</span>
         </h4>

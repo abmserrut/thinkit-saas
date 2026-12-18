@@ -1,0 +1,298 @@
+import { test, expect, type Page, type Route } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+const PUBLIC_ROUTES = ['/', '/app', '/demos', '/feedback', '/privacy', '/terms'] as const;
+type PublicRoute = (typeof PUBLIC_ROUTES)[number];
+
+const THEMES = ['light', 'dark'] as const;
+type Theme = (typeof THEMES)[number];
+
+type AxeAnalysis = Awaited<ReturnType<AxeBuilder['analyze']>>;
+
+const MEDIA_CAPABILITIES = {
+  video_enabled: false,
+  provider: 'none',
+  max_video_bytes: 15 * 1024 * 1024,
+  max_video_duration_sec: 60,
+  allowed_mime_types: ['video/mp4', 'video/webm'],
+  public_only: true,
+};
+
+function trackPageErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => {
+    errors.push(`pageerror: ${error.message}`);
+  });
+  page.on('console', (message) => {
+    if (message.type() === 'error') {
+      errors.push(`console.error: ${message.text()}`);
+    }
+  });
+  return errors;
+}
+
+function formatViolations(violations: AxeAnalysis['violations']): string {
+  if (violations.length === 0) return 'No axe violations';
+  return violations
+    .map((violation) => {
+      const nodes = violation.nodes
+        .map((node) => `    target=${JSON.stringify(node.target)} html=${node.html}`)
+        .join('\n');
+      return `[${violation.id}] impact=${violation.impact ?? 'unknown'} help=${violation.help}\n${nodes}`;
+    })
+    .join('\n\n');
+}
+
+async function stubApi(route: Route): Promise<void> {
+  const request = route.request();
+  const url = new URL(request.url());
+  const path = url.pathname;
+
+  if (path === '/api/auth/me') {
+    await route.fulfill({
+      status: 401,
+      contentType: 'application/json',
+      body: JSON.stringify({ detail: 'Not authenticated' }),
+    });
+    return;
+  }
+
+  let payload: unknown = [];
+  if (path === '/api/auth/capabilities') {
+    payload = { email_enabled: false };
+  } else if (path === '/api/media/capabilities') {
+    payload = MEDIA_CAPABILITIES;
+  } else if (path === '/api/safety/relations') {
+    payload = { blocked: [], muted: [] };
+  }
+
+  await route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify(payload),
+  });
+}
+
+async function installOfflineStubs(page: Page): Promise<void> {
+  await page.route('**/*', async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+      await route.continue();
+      return;
+    }
+    if (url.pathname.startsWith('/api/')) {
+      await route.fallback();
+      return;
+    }
+    if (url.hostname === '127.0.0.1' || url.hostname === 'localhost') {
+      await route.continue();
+      return;
+    }
+    if (request.resourceType() === 'image') {
+      await route.fulfill({
+        status: 200,
+        contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"></svg>',
+      });
+      return;
+    }
+    await route.abort();
+  });
+
+  await page.route(/\/api\//, stubApi);
+}
+
+async function preparePage(page: Page, theme?: Theme): Promise<void> {
+  await page.addInitScript((selectedTheme: Theme | null) => {
+    try {
+      localStorage.setItem('thinkit_mvp_tour_seen_v1', '1');
+      if (selectedTheme) {
+        localStorage.setItem('thinkit_theme', selectedTheme);
+      }
+    } catch {
+      // ignore storage errors in test bootstrap
+    }
+  }, theme ?? null);
+  await installOfflineStubs(page);
+}
+
+async function waitForRouteReady(page: Page, route: PublicRoute): Promise<void> {
+  switch (route) {
+    case '/': {
+      const heading = page.locator('h1');
+      await expect(heading).toBeVisible();
+      await expect
+        .poll(() =>
+          heading.evaluate((element) => {
+            const parent = element.parentElement;
+            return parent ? getComputedStyle(parent).opacity : '1';
+          }),
+        )
+        .toBe('1');
+      break;
+    }
+    case '/app':
+      await expect(page.getByText('No encontramos pensamientos aquí')).toBeVisible();
+      break;
+    case '/demos':
+      await expect(page.getByRole('heading', { name: 'Espacio de ejemplos' })).toBeVisible();
+      await expect(
+        page.getByText('No hay perfiles de ejemplo disponibles ahora mismo.'),
+      ).toBeVisible();
+      break;
+    case '/feedback':
+      await expect(page.getByRole('heading', { name: 'Feedback y Ayuda' })).toBeVisible();
+      break;
+    case '/privacy':
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Política de privacidad' })).toBeVisible();
+      break;
+    case '/terms':
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Términos de uso' })).toBeVisible();
+      break;
+  }
+}
+
+async function waitForLandingMotion(page: Page): Promise<void> {
+  const featuresSection = page.locator('section[aria-labelledby="landing-features-title"]');
+  await featuresSection.scrollIntoViewIfNeeded();
+  await expect(featuresSection.locator('.grid > div')).toHaveCount(4);
+  await expect
+    .poll(() =>
+      featuresSection.locator('.grid > div').evaluateAll((nodes) =>
+        nodes.every((node) => getComputedStyle(node).opacity === '1'),
+      ),
+    )
+    .toBe(true);
+
+  const previewSection = page.locator('section[aria-labelledby="landing-preview-title"]');
+  await previewSection.scrollIntoViewIfNeeded();
+  await expect(previewSection.locator(':scope > div')).toHaveCount(1);
+  await expect
+    .poll(() =>
+      previewSection.locator(':scope > div').evaluateAll((nodes) =>
+        nodes.every((node) => getComputedStyle(node).opacity === '1'),
+      ),
+    )
+    .toBe(true);
+}
+
+test('public routes render without horizontal overflow or runtime errors', async ({ page }) => {
+  const errors = trackPageErrors(page);
+  await preparePage(page);
+
+  for (const route of PUBLIC_ROUTES) {
+    await page.goto(route);
+    await waitForRouteReady(page, route);
+    const { scrollWidth, innerWidth } = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(scrollWidth, `${route} overflows horizontally at ${innerWidth}px`).toBeLessThanOrEqual(
+      innerWidth + 1,
+    );
+  }
+
+  expect(errors, `Unexpected page errors:\n${errors.join('\n')}`).toEqual([]);
+});
+
+test('landing language, theme, and sections are interactive', async ({ page }) => {
+  const errors = trackPageErrors(page);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await preparePage(page);
+  await page.goto('/');
+  await waitForRouteReady(page, '/');
+
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('lang', 'es');
+
+  const langToggleEs = page.getByRole('button', {
+    name: 'Cambiar idioma entre español e inglés',
+  });
+  await expect(langToggleEs).toBeVisible();
+  await langToggleEs.click();
+  await expect(html).toHaveAttribute('lang', 'en');
+
+  const langToggleEn = page.getByRole('button', {
+    name: 'Switch language between Spanish and English',
+  });
+  await expect(langToggleEn).toBeVisible();
+  await langToggleEn.click();
+  await expect(html).toHaveAttribute('lang', 'es');
+
+  expect(await page.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(false);
+  await page.getByRole('button', { name: 'Cambiar a modo oscuro' }).click();
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.classList.contains('dark')))
+    .toBe(true);
+  await page.getByRole('button', { name: 'Cambiar a modo claro' }).click();
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.classList.contains('dark')))
+    .toBe(false);
+
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Pensamientos claros, sin ruido ni poses.',
+  );
+  await expect(
+    page.getByRole('heading', { name: 'Diseñado para pensar con calma' }),
+  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Explora sin crear cuenta' })).toBeVisible();
+
+  await waitForLandingMotion(page);
+  await expect(page.locator('section[aria-labelledby="landing-features-title"]')).toBeVisible();
+  await expect(page.locator('section[aria-labelledby="landing-preview-title"]')).toBeVisible();
+
+  expect(errors, `Unexpected page errors:\n${errors.join('\n')}`).toEqual([]);
+});
+
+test('mobile drawer is a dialog with Escape close and focus restoration', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name === 'desktop-1280', 'Mobile drawer only exists below md breakpoint');
+  const errors = trackPageErrors(page);
+  await preparePage(page);
+  await page.goto('/app');
+  await waitForRouteReady(page, '/app');
+
+  const menuButton = page.getByRole('button', { name: 'Menú', exact: true });
+  await expect(menuButton).toBeVisible();
+  await menuButton.click();
+
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(menuButton).toBeFocused();
+
+  expect(errors, `Unexpected page errors:\n${errors.join('\n')}`).toEqual([]);
+});
+
+const AXE_ROUTES: readonly PublicRoute[] = ['/', '/app'];
+
+for (const route of AXE_ROUTES) {
+  for (const theme of THEMES) {
+    test(`axe-core WCAG 2.0/2.1 AA on ${route} (${theme})`, async ({ page }) => {
+      const errors = trackPageErrors(page);
+      await preparePage(page, theme);
+      await page.goto(route);
+      await waitForRouteReady(page, route);
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.classList.contains('dark')))
+        .toBe(theme === 'dark');
+
+      if (route === '/') {
+        await waitForLandingMotion(page);
+        await page.evaluate(() => window.scrollTo(0, 0));
+      }
+
+      const results = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa'])
+        .analyze();
+      expect(results.violations, formatViolations(results.violations)).toEqual([]);
+      expect(errors, `Unexpected page errors:\n${errors.join('\n')}`).toEqual([]);
+    });
+  }
+}

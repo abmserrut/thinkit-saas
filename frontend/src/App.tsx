@@ -12,6 +12,7 @@ import { LazyBoundary } from './components/LazyBoundary';
 import type { ReportTarget } from './components/SafetyReportModal';
 import { useTheme } from './hooks/useTheme';
 import { useInstallPrompt } from './hooks/useInstallPrompt';
+import { useDialog } from './hooks/useDialog';
 import { useRouteNavigation } from './hooks/useRouteNavigation';
 import { DEFAULT_MEDIA_CAPABILITIES } from './utils/video';
 
@@ -161,6 +162,8 @@ export default function App() {
   const handledAuthLinkRef = useRef(false);
   const [isTourOpen, setIsTourOpen] = useState<boolean>(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
+  const mobileMenuRef = useRef<HTMLDivElement>(null);
+  useDialog({ isOpen: isMobileMenuOpen, onClose: () => setIsMobileMenuOpen(false), dialogRef: mobileMenuRef });
   const { installPrompt, canInstall, appleInstallMode, promptInstall } = useInstallPrompt();
   const [showAppleInstallHint, setShowAppleInstallHint] = useState<boolean>(false);
 
@@ -923,7 +926,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => { setAuthModalMode('login'); setIsAuthModalOpen(true); }}
-                    className="min-h-[44px] min-w-[44px] justify-center px-3.5 py-2 md:py-1.5 rounded-xl text-[13px] md:text-xs font-bold bg-gradient-to-r from-indigo-600 to-emerald-500 hover:brightness-110 shadow-sm shadow-indigo-600/20 text-white flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-[44px] min-w-[44px] justify-center px-3.5 py-2 md:py-1.5 rounded-xl text-[13px] md:text-xs font-bold bg-gradient-to-r from-indigo-600 to-emerald-700 dark:to-emerald-500 hover:brightness-110 shadow-sm shadow-indigo-600/20 text-white flex items-center gap-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
                   >
                     <LogIn className="w-3.5 h-3.5" />
                     <span>{t.header.login}</span>
@@ -1673,10 +1676,12 @@ export default function App() {
           }}
         >
           <div
+            ref={mobileMenuRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-label={t.drawer.menuLabel}
-            className="relative z-10 w-80 max-w-[85vw] h-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between overflow-y-auto shadow-2xl"
+            className="relative z-10 w-80 max-w-[85vw] h-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between overflow-y-auto shadow-2xl focus:outline-none"
           >
             <div className="space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
