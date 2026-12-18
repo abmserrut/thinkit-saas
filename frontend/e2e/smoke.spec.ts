@@ -267,6 +267,15 @@ async function waitForLandingMotion(page: Page): Promise<void> {
     .toBe(true);
 }
 
+async function waitForFiniteAnimations(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const finite = document
+      .getAnimations()
+      .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity);
+    await Promise.all(finite.map((animation) => animation.finished.catch(() => undefined)));
+  });
+}
+
 test('public routes render without horizontal overflow or runtime errors', async ({ page }) => {
   const errors = trackPageErrors(page);
   await preparePage(page);
@@ -358,7 +367,7 @@ test('mobile drawer is a dialog with Escape close and focus restoration', async 
   expect(errors, `Unexpected page errors:\n${errors.join('\n')}`).toEqual([]);
 });
 
-const AXE_ROUTES: readonly PublicRoute[] = ['/', '/app', '/demos', '/feedback'];
+const AXE_ROUTES: readonly PublicRoute[] = ['/', '/app', '/demos', '/feedback', '/privacy', '/terms'];
 
 for (const route of AXE_ROUTES) {
   for (const theme of THEMES) {
@@ -375,6 +384,8 @@ for (const route of AXE_ROUTES) {
         await waitForLandingMotion(page);
         await page.evaluate(() => window.scrollTo(0, 0));
       }
+
+      await waitForFiniteAnimations(page);
 
       const results = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa'])
@@ -498,6 +509,29 @@ test('sidebar scrollbar stays transparent when idle and activates on hover (dark
 
   await page.mouse.move(4, 4);
   await expect.poll(readScrollbarColor).toBe(idleColor);
+
+  expect(errors, `Unexpected page errors:\n${errors.join('\n')}`).toEqual([]);
+});
+
+test('axe-core WCAG 2.0/2.1 AA on AuthModal (dark)', async ({ page }) => {
+  const errors = trackPageErrors(page);
+  await preparePage(page, 'dark');
+  await page.goto('/feedback');
+  await waitForRouteReady(page, '/feedback');
+
+  await page.locator('main').getByRole('button', { name: 'Iniciar sesión' }).click();
+
+  const dialog = page.locator('[role="dialog"][aria-labelledby="auth-modal-title"]');
+  await expect(dialog).toBeVisible();
+
+  const results = await new AxeBuilder({ page })
+    .include('[role="dialog"][aria-labelledby="auth-modal-title"]')
+    .withTags(['wcag2a', 'wcag2aa'])
+    .analyze();
+  expect(results.violations, formatViolations(results.violations)).toEqual([]);
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
 
   expect(errors, `Unexpected page errors:\n${errors.join('\n')}`).toEqual([]);
 });

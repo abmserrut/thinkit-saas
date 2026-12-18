@@ -77,9 +77,9 @@ export const ShareModal: React.FC<Props> = ({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/65 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm"
     >
-      <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4 relative">
+      <div className="bg-white thinkit-card-surface rounded-3xl max-w-md w-full border border-slate-200 dark:border-slate-700/75 shadow-2xl p-6 space-y-4 relative">
         <button
           type="button"
           onClick={onClose}
@@ -94,7 +94,7 @@ export const ShareModal: React.FC<Props> = ({
         <div className="grid grid-cols-2 gap-2">
           <button
             onClick={handleCopy}
-            className="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer"
+            className="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-900/85 dark:border dark:border-slate-700/75 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer"
           >
             {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
             <span>{copied ? t.share.copied : t.share.copyText}</span>
@@ -103,14 +103,14 @@ export const ShareModal: React.FC<Props> = ({
             href={`https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="py-2.5 px-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-800 dark:text-emerald-300 text-xs font-bold flex items-center justify-center gap-1.5 border border-emerald-200/60 dark:border-emerald-800/60"
+            className="py-2.5 px-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 text-xs font-bold flex items-center justify-center gap-1.5 border border-emerald-200/60 dark:border-emerald-800/60"
           >
             <Share2 className="w-3.5 h-3.5" />
             <span>{t.share.whatsapp}</span>
           </a>
         </div>
 
-        <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+        <div className="pt-2 border-t border-slate-100 dark:border-slate-700/65 space-y-2.5">
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             {t.share.dmSectionTitle}
           </p>
@@ -119,12 +119,12 @@ export const ShareModal: React.FC<Props> = ({
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder={t.share.notePlaceholder}
-            className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-100 focus:outline-none"
+            className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950/65 border border-slate-200 dark:border-slate-700/75 dark:hover:border-slate-600/80 rounded-xl text-xs text-slate-800 dark:text-slate-100 focus:outline-none"
           />
 
           {errorMsg && <p className="text-xs text-rose-600 dark:text-rose-400 font-semibold">{errorMsg}</p>}
 
-          <div className="max-h-52 overflow-y-auto space-y-2 pr-1">
+          <div className="max-h-52 overflow-y-auto thinkit-scrollbar-auto space-y-2 pr-1">
             {recipients.length === 0 ? (
               <p className="text-xs text-slate-500 dark:text-slate-400 py-2">{t.share.noRecipients}</p>
             ) : (
@@ -134,7 +134,7 @@ export const ShareModal: React.FC<Props> = ({
                 return (
                   <div
                     key={th.id}
-                    className="flex items-center justify-between gap-2 p-2 rounded-2xl bg-slate-50 dark:bg-slate-800/60"
+                    className="flex items-center justify-between gap-2 p-2 rounded-2xl bg-slate-50 dark:bg-slate-950/55 dark:border dark:border-slate-700/60"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <Avatar src={th.avatar} name={th.name} className="w-8 h-8 rounded-xl shrink-0" />

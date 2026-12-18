@@ -59,9 +59,9 @@ export const OnboardingTourModal: React.FC<Props> = ({ isOpen, onClose, onNaviga
       onClick={(e) => {
         if (e.target === e.currentTarget) handleDismiss();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm"
     >
-      <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-3xl shadow-2xl overflow-hidden">
+      <div className="w-full max-w-md bg-white thinkit-card-surface border border-slate-200 dark:border-slate-700/75 rounded-3xl shadow-2xl overflow-hidden">
         <div className="p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 text-[11px] font-black uppercase tracking-wider">
@@ -85,7 +85,7 @@ export const OnboardingTourModal: React.FC<Props> = ({ isOpen, onClose, onNaviga
             <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
               {currentStep.description}
             </p>
-            <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 font-medium flex items-start gap-2">
+            <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/55 border border-slate-200/80 dark:border-slate-700/65 text-xs text-slate-700 dark:text-slate-200 font-medium flex items-start gap-2">
               <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
               <span>{currentStep.highlight}</span>
             </div>
@@ -105,7 +105,7 @@ export const OnboardingTourModal: React.FC<Props> = ({ isOpen, onClose, onNaviga
             ))}
           </div>
 
-          <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-700/65">
             <button
               type="button"
               onClick={handleFinish}
@@ -119,7 +119,7 @@ export const OnboardingTourModal: React.FC<Props> = ({ isOpen, onClose, onNaviga
                 <button
                   type="button"
                   onClick={() => goTo(stepIdx - 1)}
-                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer"
+                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-900/85 dark:border dark:border-slate-700/75 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>{t.tour.back}</span>

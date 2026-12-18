@@ -37,9 +37,9 @@ export const InviteModal: React.FC<Props> = ({ isOpen, onClose, currentUser }) =
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm"
     >
-      <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 dark:border-slate-800 p-6 md:p-8 relative overflow-hidden">
+      <div className="bg-white thinkit-card-surface rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 dark:border-slate-700/75 p-6 md:p-8 relative overflow-hidden">
         <div className="absolute -top-16 -right-16 w-40 h-40 bg-gradient-to-br from-indigo-500/20 to-emerald-400/20 rounded-full blur-2xl pointer-events-none" />
 
         <button
@@ -63,7 +63,7 @@ export const InviteModal: React.FC<Props> = ({ isOpen, onClose, currentUser }) =
           <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed max-w-sm mx-auto">{t.invite.subtitle}</p>
         </div>
 
-        <div className="bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-2xl p-4 mb-5 space-y-2">
+        <div className="bg-slate-50 dark:bg-slate-950/55 border border-slate-200/80 dark:border-slate-700/65 rounded-2xl p-4 mb-5 space-y-2">
           <label className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
             {t.invite.label}
           </label>
@@ -72,7 +72,7 @@ export const InviteModal: React.FC<Props> = ({ isOpen, onClose, currentUser }) =
               type="text"
               readOnly
               value={inviteUrl}
-              className="flex-1 min-w-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-slate-700 dark:text-slate-300 select-all"
+              className="flex-1 min-w-0 bg-white dark:bg-slate-950/70 border border-slate-200 dark:border-slate-700/75 rounded-xl px-3 py-2 text-xs font-mono text-slate-700 dark:text-slate-300 select-all"
             />
             <button
               onClick={handleCopy}
@@ -96,7 +96,7 @@ export const InviteModal: React.FC<Props> = ({ isOpen, onClose, currentUser }) =
           </a>
           <button
             onClick={handleCopy}
-            className="flex items-center justify-center gap-2 py-2.5 px-3 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold transition cursor-pointer"
+            className="flex items-center justify-center gap-2 py-2.5 px-3 bg-slate-100 dark:bg-slate-900/85 dark:border dark:border-slate-700/75 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold transition cursor-pointer"
           >
             <Copy className="w-3.5 h-3.5" />
             <span>{t.invite.copyFullBtn}</span>
