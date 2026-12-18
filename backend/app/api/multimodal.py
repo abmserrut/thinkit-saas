@@ -186,10 +186,11 @@ async def create_video_upload_url(
         raise HTTPException(status_code=503, detail="La subida de videos no está disponible todavía.")
 
     max_video_bytes, max_duration_sec = _video_limits()
+    max_video_mb = max_video_bytes // (1024 * 1024)
     if payload.size_bytes > max_video_bytes:
-        raise HTTPException(status_code=413, detail="El video excede el límite de 15 MB.")
+        raise HTTPException(status_code=413, detail=f"El video excede el límite de {max_video_mb} MB.")
     if payload.duration_sec is not None and payload.duration_sec > max_duration_sec:
-        raise HTTPException(status_code=400, detail="El video excede el límite de 60 segundos.")
+        raise HTTPException(status_code=400, detail=f"El video excede el límite de {max_duration_sec} segundos.")
 
     now = datetime.now(timezone.utc)
     await _cleanup_expired_video_assets(db, now)

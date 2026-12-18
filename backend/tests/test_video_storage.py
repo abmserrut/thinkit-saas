@@ -674,3 +674,31 @@ async def test_video_poster_resize_and_delete_asset(monkeypatch):
     finally:
         rate_limit.reset_rate_limits()
         app.dependency_overrides.clear()
+
+
+@pytest.mark.asyncio
+async def test_video_upload_url_uses_dynamic_limit_messages(monkeypatch):
+    user = _make_profile()
+    _enable_video_storage(monkeypatch)
+    monkeypatch.setattr(multimodal_api.settings, "MAX_VIDEO_SIZE_MB", 8)
+    monkeypatch.setattr(multimodal_api.settings, "MAX_VIDEO_DURATION_SEC", 30)
+    try:
+        app.dependency_overrides[get_current_user] = lambda: user
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            res = await client.post(
+                "/api/media/video/upload-url",
+                json={"mime_type": "video/mp4", "size_bytes": 9 * 1024 * 1024},
+            )
+            assert res.status_code == 413
+            assert "8 MB" in res.json()["detail"]
+
+            rate_limit.reset_rate_limits()
+            res = await client.post(
+                "/api/media/video/upload-url",
+                json={"mime_type": "video/mp4", "size_bytes": 1024 * 1024, "duration_sec": 31},
+            )
+            assert res.status_code == 400
+            assert "30 segundos" in res.json()["detail"]
+    finally:
+        rate_limit.reset_rate_limits()
+        app.dependency_overrides.clear()
