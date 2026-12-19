@@ -1,6 +1,8 @@
 # Guía Maestra — Think it
 
-Documento operativo del plan aprobado de estabilización, endurecimiento y lanzamiento de Think it. Las rutas, identificadores y nombres de variables se mantienen en inglés.
+[Español](GUIA_MAESTRA.md) | [English](MASTER_GUIDE.md)
+
+Documento oficial del plan aprobado de estabilización, endurecimiento y lanzamiento de Think it. Las rutas, identificadores y nombres de variables se mantienen en inglés.
 
 ## 1. Propósito y principio de No Regresión
 
@@ -16,10 +18,10 @@ Convertir Think it en un SaaS listo para testers reales sin perder lo que ya fun
 - `include_email=False` por defecto y `ON DELETE CASCADE` en filas propias.
 - Suite de tests de seguridad del backend en verde.
 
-## 2. Entorno real y flujo de trabajo
+## 2. Entorno de desarrollo y flujo de trabajo
 
-- **Hardware/SO:** Pop!_OS 24.04 LTS, Intel i7-9750H (6c/12t), 23.11 GiB RAM, Intel UHD 630. La GTX 1650 está defectuosa: no se usa CUDA ni drivers NVIDIA. Sin Docker ni Bun locales: Node 22 + `npm`, Python 3.12 + `uv`, `git`.
-- **Flujo:** OpenCode ejecuta cada PR → revisión del `git diff` completo → validaciones reales (`pytest`, `tsc`, `build`, `git diff --check`) → GitHub Flow con ramas cortas y Conventional Commits → PR revisado y mergeado.
+- **Herramientas:** Node 22 + `npm`, Python 3.12 + `uv` y `git` (Docker y Bun no son obligatorios en local; la imagen Docker se verifica en CI).
+- **Flujo:** implementación en rama corta → revisión del `git diff` completo → validaciones reales (`pytest`, `tsc`, `build`, `git diff --check`) → Conventional Commits → PR revisado y mergeado con GitHub Flow.
 - **Permisos mínimos:** nunca leer ni imprimir `.env`; no tocar archivos fuera del allowlist de la tarea; sin `git add .`, `git commit` ni `git push` sin autorización explícita.
 - **Read Log obligatorio:** cada PR reporta archivos leídos, comandos ejecutados y archivos modificados; lo no verificado se marca como `No verificado`.
 
