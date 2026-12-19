@@ -168,7 +168,7 @@ export function LandingPage({
             >
               <div className="thinkit-gradient-border-strong rounded-3xl overflow-hidden p-1.5 sm:p-2 dark:p-0 bg-gradient-to-br from-indigo-100/80 via-white to-emerald-100/70 dark:from-slate-900 dark:via-slate-900 dark:to-slate-900 shadow-xl shadow-indigo-950/10 dark:shadow-2xl dark:shadow-black/50">
                 <img
-                  src="/landing-hero.png"
+                  src="/landing-hero.webp"
                   alt={copy.hero.heroAlt}
                   width={1280}
                   height={720}
@@ -205,7 +205,7 @@ export function LandingPage({
             {isDemoPlaying && demoVideoUrl && !demoFailed ? (
               <video
                 src={demoVideoUrl}
-                poster="/landing-video-poster.png"
+                poster="/landing-video-poster.webp"
                 controls
                 autoPlay
                 playsInline
@@ -220,7 +220,7 @@ export function LandingPage({
             ) : (
               <div className="relative w-full aspect-video">
                 <img
-                  src="/landing-video-poster.png"
+                  src="/landing-video-poster.webp"
                   alt={copy.demo.posterAlt}
                   width={1920}
                   height={1080}

@@ -73,7 +73,7 @@ export const landingCopy: Record<LandingLang, LandingCopy> = {
       primaryCta: 'Crear cuenta',
       secondaryCta: 'Explorar feed',
       signInPrompt: '¿Ya tienes una cuenta?',
-      heroAlt: 'Vista de la página principal de Think it con su espacio tranquilo para pensar',
+      heroAlt: 'Persona escribiendo con calma junto a un portátil en un escritorio soleado, representando Think it',
     },
     demo: {
       eyebrow: 'Demo',
@@ -149,7 +149,7 @@ export const landingCopy: Record<LandingLang, LandingCopy> = {
       primaryCta: 'Create account',
       secondaryCta: 'Explore feed',
       signInPrompt: 'Already have an account?',
-      heroAlt: 'Think it landing page overview with a calm space to think',
+      heroAlt: 'Person calmly writing beside a laptop at a sunlit desk, representing Think it',
     },
     demo: {
       eyebrow: 'Demo',
