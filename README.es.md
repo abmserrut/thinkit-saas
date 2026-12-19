@@ -281,7 +281,7 @@ thinkit-saas/
 ├── .github/assets/   # 🎨 Logo, botones CTA, pills de stack/menú, divisores y avatars
 ├── ai_pipeline/      # 🧬 Notebook QLoRA (Unsloth) y Modelfile de Ollama
 ├── backend/          # ⚙️ API FastAPI (api, core, data, models, schemas, services)
-├── database/         # 🗄️ 01_schema.sql .. 09_auth_tokens_and_verification.sql (esquema, seed, RLS y tokens)
+├── database/         # 🗄️ 01_schema.sql .. 10_video_media_assets.sql (esquema, seed, RLS, tokens y media)
 ├── docs/             # 📘 GUIA_MAESTRA.md y MASTER_GUIDE.md (plan, PRs y baseline)
 ├── frontend/         # 🎨 SPA React 19 + TypeScript + Tailwind v4 + PWA
 └── LICENSE           # 📄 Licencia MIT
