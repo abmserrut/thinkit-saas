@@ -29,7 +29,9 @@
 ### Narrated Product Walkthrough (EN)
 
 
-https://github.com/user-attachments/assets/c58a614f-e51c-45c3-a8f2-85d72c5dddd1
+https://github.com/user-attachments/assets/3e98f477-de69-4319-82f6-78d779c728fa
+
+
 
 <p align="center"><img src=".github/assets/divider-thinkit.svg" width="100%" height="4" alt="Divider" /></p>
 
