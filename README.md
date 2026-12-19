@@ -84,6 +84,15 @@ Frontend (`Vite` + `React 19`):
     cd frontend && npm install && npm run dev
     npm run check  # oxlint + tsc --noEmit + vitest + vite build
 
+## Documentation
+
+- [Master Guide (English)](docs/MASTER_GUIDE.md) — phased stabilization, hardening, CI/CD, and launch log.
+- [Guía Maestra (Español)](docs/GUIA_MAESTRA.md) — source of truth in Spanish.
+
+## Acknowledgments
+
+Think it is designed, reviewed, tested, and maintained by **Abraham Moreno**. Planning, code reviews, audits, and implementation workflows were supported by AI tooling including **Google Gemini** (AI Studio), **DeepSeek** (OpenCode), **Claude**, and **Qwen**.
+
 ---
 
 Built by **Abraham Moreno** · [LinkedIn](https://www.linkedin.com/in/abraham-moreno-dev/) · [GitHub](https://github.com/abmserrut) · [MIT License](LICENSE)

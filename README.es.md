@@ -282,6 +282,7 @@ thinkit-saas/
 ├── ai_pipeline/      # 🧬 Notebook QLoRA (Unsloth) y Modelfile de Ollama
 ├── backend/          # ⚙️ API FastAPI (api, core, data, models, schemas, services)
 ├── database/         # 🗄️ 01_schema.sql .. 09_auth_tokens_and_verification.sql (esquema, seed, RLS y tokens)
+├── docs/             # 📘 GUIA_MAESTRA.md y MASTER_GUIDE.md (plan, PRs y baseline)
 ├── frontend/         # 🎨 SPA React 19 + TypeScript + Tailwind v4 + PWA
 └── LICENSE           # 📄 Licencia MIT
 ```
@@ -330,6 +331,15 @@ cd ../frontend && npm run check   # oxlint + tsc --noEmit + vitest + vite build
 <br/>
 <p align="center"><img src=".github/assets/divider-thinkit.svg" width="100%" height="4" alt="Think it gradient divider" /></p>
 <br/>
+
+## Documentación
+
+- [Guía Maestra (Español)](docs/GUIA_MAESTRA.md) — fuente de verdad del plan por fases, endurecimiento, CI/CD y lanzamiento.
+- [Master Guide (English)](docs/MASTER_GUIDE.md) — traducción al inglés.
+
+## Agradecimientos
+
+Think it está diseñado, revisado, probado y mantenido por **Abraham Moreno**. La planificación, las auditorías, las revisiones de código y la implementación contaron con el apoyo de herramientas de IA como **Google Gemini** (AI Studio), **DeepSeek** (OpenCode), **Claude** y **Qwen**.
 
 <div align="center">
   <p>Hecho con 💡 para pensar con claridad y con ❤️ para liberar lo que sientes · <a href="LICENSE">Licencia MIT</a></p>
