@@ -29,7 +29,9 @@
 ### Narrated Product Walkthrough (EN)
 
 
-https://github.com/user-attachments/assets/3e98f477-de69-4319-82f6-78d779c728fa
+https://github.com/user-attachments/assets/b3db4d09-bbde-4eb7-9f65-a30f3d69a496
+
+
 
 
 
