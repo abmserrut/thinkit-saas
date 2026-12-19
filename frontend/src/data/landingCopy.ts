@@ -81,7 +81,7 @@ export const landingCopy: Record<LandingLang, LandingCopy> = {
       description:
         'Una muestra breve del flujo de Think it. La página no carga el video hasta que decides reproducirlo.',
       playLabel: 'Reproducir video de demostración',
-      durationBadge: '0:30',
+      durationBadge: '0:44',
       error:
         'No pudimos reproducir el video aquí. Puedes ver la demostración completa en la sección de ejemplos.',
       demosCta: 'Ver demos',
@@ -157,7 +157,7 @@ export const landingCopy: Record<LandingLang, LandingCopy> = {
       description:
         'A short look at the Think it flow. The page does not load the video until you choose to play it.',
       playLabel: 'Play demo video',
-      durationBadge: '0:30',
+      durationBadge: '0:44',
       error:
         'We could not play the video here. You can watch the full demo in the examples section.',
       demosCta: 'Open demos',
