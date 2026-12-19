@@ -10,9 +10,9 @@
   "theme_color": "#4f46e5",
   "screenshots": [
     {
-      "src": "/landing-hero.png",
+      "src": "/landing-hero.webp",
       "sizes": "1280x720",
-      "type": "image/png",
+      "type": "image/webp",
       "form_factor": "wide",
       "label": "Think it landing page with calm messaging and getting started actions"
     },
