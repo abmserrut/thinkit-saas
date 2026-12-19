@@ -45,6 +45,18 @@ export interface LandingCopy {
     imageAlt: string;
     cta: string;
   };
+  privacyStrip: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    linkLabel: string;
+    items: LandingFeatureCopy[];
+  };
+  faq: {
+    eyebrow: string;
+    title: string;
+    items: Array<{ question: string; answer: string }>;
+  };
   footer: {
     tagline: string;
     navAria: string;
@@ -123,6 +135,67 @@ export const landingCopy: Record<LandingLang, LandingCopy> = {
       imageAlt: 'Vista previa de la interfaz de Think it con pensamientos y cruces con IA',
       cta: 'Explorar ejemplos',
     },
+    privacyStrip: {
+      eyebrow: 'Privacidad y control',
+      title: 'Tus ideas, tus reglas',
+      subtitle:
+        'Decisiones concretas y verificables, sin sellos inventados ni letra pequeña.',
+      linkLabel: 'Leer la política de privacidad',
+      items: [
+        {
+          title: 'Sin anuncios ni feeds de rastreo',
+          description:
+            'No hay trampas de engagement algorítmico ni venta de tus datos a terceros.',
+        },
+        {
+          title: 'Privado donde importa',
+          description:
+            'Tu diario de Daily Think es privado; los videos solo se comparten en pensamientos públicos.',
+        },
+        {
+          title: 'Controles reales de cuenta',
+          description:
+            'Contraseñas con Argon2id, herramientas de bloquear y reportar, eliminación de cuenta y límites honestos en los prompts de IA.',
+        },
+        {
+          title: 'Código abierto y PWA bilingüe',
+          description:
+            'Repositorio público con licencia MIT, instalable en web y móvil en español e inglés.',
+        },
+      ],
+    },
+    faq: {
+      eyebrow: 'Preguntas frecuentes',
+      title: 'Lo que conviene saber antes de entrar',
+      items: [
+        {
+          question: '¿Qué hace diferente a Think it de una red social común?',
+          answer:
+            'Think it está pensado para pensar con calma, no para retenerte con scroll infinito. Escribes ideas breves, las cruzas con otras perspectivas y usas Think it AI como una lente más, sin métricas infladas ni ruido.',
+        },
+        {
+          question: '¿Think it AI reemplaza a personas reales?',
+          answer:
+            'No. Think it AI es una herramienta de síntesis y contraste; las personas y sus pensamientos siguen siendo el centro. La IA te ayuda a mirar una idea desde otro ángulo, no a sustituir conversaciones.',
+        },
+        {
+          question: '¿Mis entradas de Daily Think son privadas?',
+          answer:
+            'Sí. Daily Think es tu diario personal y permanece privado. Los videos solo pueden publicarse en pensamientos públicos, nunca dentro de tu diario.',
+        },
+        {
+          question: '¿Think it cuesta dinero o muestra anuncios?',
+          answer:
+            'No muestra anuncios ni vende tus datos, y puedes usar lo que ya está disponible de forma gratuita. Es un proyecto abierto y honesto sobre lo que ofrece hoy.',
+        },
+        {
+          question:
+            '¿Puedo usarlo en español e inglés e instalarlo como app?',
+          answer:
+            'Sí. Toda la interfaz y la experiencia de Think it AI funcionan en español e inglés, y puedes instalarlo como PWA en tu navegador o en tu móvil.',
+        },
+      ],
+    },
     footer: {
       tagline: 'Un proyecto abierto, gratuito y honesto. Sin anuncios ni venta de datos.',
       navAria: 'Enlaces del pie de página',
@@ -198,6 +271,67 @@ export const landingCopy: Record<LandingLang, LandingCopy> = {
         'Browse the examples section to see profiles, thoughts, AI crosses, and Zero Fluff without registering.',
       imageAlt: 'Preview of the Think it interface with thoughts and AI crosses',
       cta: 'Explore demos',
+    },
+    privacyStrip: {
+      eyebrow: 'Privacy and control',
+      title: 'Your thoughts, your rules',
+      subtitle:
+        'Concrete, verifiable choices — with no invented seals and no fine print.',
+      linkLabel: 'Read the privacy policy',
+      items: [
+        {
+          title: 'No ads or tracking feeds',
+          description:
+            'No algorithmic engagement traps, and your data is never sold to third parties.',
+        },
+        {
+          title: 'Private where it matters',
+          description:
+            'Your Daily Think journal stays private; videos are only shared on public thoughts.',
+        },
+        {
+          title: 'Real account controls',
+          description:
+            'Argon2id password hashing, block and report tools, account deletion, and honest AI prompt boundaries.',
+        },
+        {
+          title: 'Open code and bilingual PWA',
+          description:
+            'Public MIT-licensed repository, installable on web and mobile in Spanish and English.',
+        },
+      ],
+    },
+    faq: {
+      eyebrow: 'FAQ',
+      title: 'A few things worth knowing before you join',
+      items: [
+        {
+          question: 'What makes Think it different from regular social networks?',
+          answer:
+            'Think it is built for calm thinking, not for keeping you hooked with endless scrolling. You write short thoughts, cross them with other perspectives, and use Think it AI as one more lens — with no inflated metrics or noise.',
+        },
+        {
+          question: 'Does Think it AI replace real people?',
+          answer:
+            'No. Think it AI is a synthesis and contrast tool; people and their thoughts stay at the center. AI helps you look at an idea from another angle, not replace real conversations.',
+        },
+        {
+          question: 'Are my Daily Think entries private?',
+          answer:
+            'Yes. Daily Think is your personal journal and stays private. Videos can only be published on public thoughts, never inside your journal.',
+        },
+        {
+          question: 'Does Think it cost money or show ads?',
+          answer:
+            'It shows no ads and does not sell your data, and you can use what is already available for free. It is an open, honest project about what it offers today.',
+        },
+        {
+          question:
+            'Can I use it in Spanish and English — and install it like an app?',
+          answer:
+            'Yes. The interface and Think it AI work in both Spanish and English, and you can install it as a PWA in your browser or on your phone.',
+        },
+      ],
     },
     footer: {
       tagline: 'An open, free, and honest project. No ads and no data selling.',

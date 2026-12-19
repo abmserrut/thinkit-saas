@@ -3,7 +3,10 @@ import { LazyMotion, domAnimation, m } from 'motion/react';
 import {
   ArrowRight,
   BookOpen,
+  ChevronDown,
+  EyeOff,
   Globe,
+  Lock,
   Moon,
   Play,
   ShieldCheck,
@@ -30,6 +33,7 @@ interface LandingPageProps {
 const focusRing =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:focus-visible:outline-indigo-400';
 const featureIcons = [Video, Sparkles, BookOpen, ShieldCheck];
+const privacyIcons = [ShieldCheck, Lock, EyeOff, Globe];
 
 export function LandingPage({
   isDark,
@@ -355,6 +359,101 @@ export function LandingPage({
               </div>
             </div>
           </m.div>
+        </section>
+
+        <section
+          aria-labelledby="landing-privacy-title"
+          className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14"
+        >
+          <div className="max-w-2xl space-y-2 mb-6">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+              {copy.privacyStrip.eyebrow}
+            </p>
+            <h2
+              id="landing-privacy-title"
+              className="font-heading font-black tracking-tight text-2xl sm:text-3xl text-slate-900 dark:text-white"
+            >
+              {copy.privacyStrip.title}
+            </h2>
+            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              {copy.privacyStrip.subtitle}
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {copy.privacyStrip.items.map((item, index) => {
+              const Icon = privacyIcons[index] ?? ShieldCheck;
+              return (
+                <m.div
+                  key={item.title}
+                  className="h-full"
+                  initial={{ opacity: 0, y: 12 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 'some' }}
+                  transition={{ duration: 0.4, ease: 'easeOut', delay: index * 0.05 }}
+                >
+                  <article className="h-full rounded-2xl thinkit-gradient-border thinkit-gradient-border-hover bg-white/95 dark:bg-slate-900/95 p-4 sm:p-5 shadow-[0_1px_3px_rgba(15,23,42,0.07),0_8px_20px_rgba(15,23,42,0.05)] dark:shadow-md dark:shadow-black/35">
+                    <div className="w-9 h-9 rounded-xl thinkit-gradient-border bg-indigo-50/90 dark:bg-slate-950/80 text-indigo-600 dark:text-indigo-300 flex items-center justify-center mb-3">
+                      <Icon className="w-4 h-4" aria-hidden="true" />
+                    </div>
+                    <h3 className="font-heading font-black text-sm sm:text-base text-slate-900 dark:text-white mb-1.5">
+                      {item.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                      {item.description}
+                    </p>
+                  </article>
+                </m.div>
+              );
+            })}
+          </div>
+          <div className="mt-6">
+            <button
+              type="button"
+              onClick={() => onOpenLegal('privacy')}
+              className={`min-h-[44px] inline-flex items-center justify-center gap-2 px-4 rounded-xl thinkit-gradient-border thinkit-gradient-border-hover bg-white/95 dark:bg-slate-900/95 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800/95 shadow-xs transition cursor-pointer ${focusRing}`}
+            >
+              <span>{copy.privacyStrip.linkLabel}</span>
+              <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            </button>
+          </div>
+        </section>
+
+        <section
+          aria-labelledby="landing-faq-title"
+          className="max-w-4xl mx-auto px-4 sm:px-6 py-10 sm:py-16"
+        >
+          <div className="max-w-2xl space-y-2 mb-6">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+              {copy.faq.eyebrow}
+            </p>
+            <h2
+              id="landing-faq-title"
+              className="font-heading font-black tracking-tight text-2xl sm:text-3xl text-slate-900 dark:text-white"
+            >
+              {copy.faq.title}
+            </h2>
+          </div>
+          <div className="space-y-3">
+            {copy.faq.items.map((item) => (
+              <details
+                key={item.question}
+                className="group rounded-2xl thinkit-gradient-border bg-white/95 dark:bg-slate-900/95 shadow-[0_1px_3px_rgba(15,23,42,0.07),0_8px_20px_rgba(15,23,42,0.05)] dark:shadow-md dark:shadow-black/35"
+              >
+                <summary
+                  className={`flex items-center justify-between gap-4 min-h-[48px] px-4 sm:px-5 py-3.5 list-none [&::-webkit-details-marker]:hidden cursor-pointer rounded-2xl text-sm sm:text-base font-bold text-slate-900 dark:text-white hover:bg-slate-50/80 dark:hover:bg-slate-800/60 transition ${focusRing}`}
+                >
+                  <span className="min-w-0">{item.question}</span>
+                  <ChevronDown
+                    className="w-4 h-4 shrink-0 text-indigo-600 dark:text-indigo-400 motion-safe:transition-transform motion-safe:duration-200 group-open:rotate-180"
+                    aria-hidden="true"
+                  />
+                </summary>
+                <p className="px-4 sm:px-5 pb-4 sm:pb-5 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                  {item.answer}
+                </p>
+              </details>
+            ))}
+          </div>
         </section>
       </main>
 
