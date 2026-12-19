@@ -48,6 +48,26 @@
 <p align="center"><img src=".github/assets/divider-thinkit.svg" width="100%" height="4" alt="Think it gradient divider" /></p>
 <br/>
 
+## 🎬 Demo en Video
+
+<br/>
+
+### Recorrido narrado (EN con subtítulos)
+
+https://github.com/user-attachments/assets/3e98f477-de69-4319-82f6-78d779c728fa
+
+<br/>
+<p align="center"><img src=".github/assets/divider-thinkit.svg" width="100%" height="4" alt="Think it gradient divider" /></p>
+<br/>
+
+### Recorrido completo con música
+
+https://github.com/user-attachments/assets/322e2bf9-560f-41e7-8329-1232dd988b93
+
+<br/>
+<p align="center"><img src=".github/assets/divider-thinkit.svg" width="100%" height="4" alt="Think it gradient divider" /></p>
+<br/>
+
 ## <a id="capturas"></a>📸 Capturas de Pantalla
 
 <br/>
