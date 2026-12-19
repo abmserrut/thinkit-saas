@@ -345,7 +345,7 @@ export function LandingPage({
             <div className="min-w-0">
               <div className="thinkit-gradient-border rounded-2xl overflow-hidden p-1.5 dark:p-0 bg-gradient-to-br from-indigo-100/70 via-white to-emerald-100/60 dark:from-slate-900 dark:via-slate-900 dark:to-slate-900 shadow-lg shadow-indigo-950/10 dark:shadow-black/40">
                 <img
-                  src="/landing-preview.png"
+                  src="/landing-preview.webp"
                   alt={copy.preview.imageAlt}
                   width={1280}
                   height={720}
