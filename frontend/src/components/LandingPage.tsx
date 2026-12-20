@@ -14,14 +14,13 @@ import {
   EyeOff,
   Globe,
   Lock,
-  Moon,
   Play,
   ShieldCheck,
   Sparkles,
-  Sun,
   Video,
 } from 'lucide-react';
 import { Logo } from './Logo';
+import { ThemeGlyph } from './ThemeGlyph';
 import { useI18n } from '../i18n/I18nContext';
 import { landingCopy } from '../data/landingCopy';
 import { resolveLandingDemoVideoUrl } from '../utils/video';
@@ -161,13 +160,11 @@ export function LandingPage({
               type="button"
               onClick={onToggleTheme}
               aria-label={isDark ? copy.header.themeToggleToLight : copy.header.themeToggleToDark}
-              className={`min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer ${focusRing}`}
+              className={`group min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl cursor-pointer ${focusRing}`}
             >
-              {isDark ? (
-                <Sun className="w-4 h-4 text-amber-400" aria-hidden="true" />
-              ) : (
-                <Moon className="w-4 h-4 text-indigo-500" aria-hidden="true" />
-              )}
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200/90 dark:border-slate-800/90 bg-white/70 dark:bg-slate-900/70 shadow-xs group-hover:border-indigo-300/80 dark:group-hover:border-emerald-400/45 group-hover:bg-white dark:group-hover:bg-slate-800/90 motion-safe:transition-colors motion-safe:duration-200">
+                <ThemeGlyph isDark={isDark} />
+              </span>
             </button>
             <button
               type="button"
