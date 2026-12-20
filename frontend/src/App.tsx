@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, lazy } from 'react';
 import { ThinkerUser, ThoughtPost, IdeaDatasetItem, TrendItem, CrossType, AIOutputFormat, MediaCapabilities } from './types';
 import { Logo } from './components/Logo';
+import { ThemeGlyph } from './components/ThemeGlyph';
 import { Avatar } from './components/Avatar';
 import { DemoBadge, DemoAvatarWrap } from './components/DemoBadge';
 import { Sidebar } from './components/Sidebar';
@@ -46,7 +47,7 @@ import { ThinkItService } from './services/thinkItService';
 import { useI18n } from './i18n/I18nContext';
 import { getRoleTagLabel } from './data/roleTags';
 import { pluralize } from './utils/formatters';
-import { Sparkles, UserCheck, UserPlus, RefreshCw, LogIn, MessageSquare, HelpCircle, Menu, X, Sun, Moon, Globe, LogOut, Download, Users, User, Search, FlaskConical, LifeBuoy, CheckCircle2, AlertCircle, ArrowLeft } from 'lucide-react';
+import { Sparkles, UserCheck, UserPlus, RefreshCw, LogIn, MessageSquare, HelpCircle, Menu, X, Globe, LogOut, Download, Users, User, Search, FlaskConical, LifeBuoy, CheckCircle2, AlertCircle, ArrowLeft } from 'lucide-react';
 
 type FeedKind = 'regular' | 'following' | 'zero';
 
@@ -1823,7 +1824,7 @@ export default function App() {
                   onClick={toggleTheme}
                   className="flex items-center justify-center gap-1.5 px-3 py-3 rounded-2xl text-sm font-bold bg-slate-100 dark:bg-slate-900/90 dark:border dark:border-slate-800/90 text-slate-700 dark:text-slate-200 cursor-pointer"
                 >
-                  {isDark ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-indigo-500" />}
+                  <ThemeGlyph isDark={isDark} />
                   <span>{isDark ? t.drawer.light : t.drawer.dark}</span>
                 </button>
               </div>

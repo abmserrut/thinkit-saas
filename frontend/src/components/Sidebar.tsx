@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Logo } from './Logo';
+import { ThemeGlyph } from './ThemeGlyph';
 import { Avatar } from './Avatar';
 import { ThinkerUser } from '../types';
 import { useI18n } from '../i18n/I18nContext';
@@ -14,8 +15,6 @@ import {
   Plus,
   LogOut,
   LogIn,
-  Sun,
-  Moon,
   HelpCircle,
   Download,
   FlaskConical,
@@ -199,9 +198,10 @@ export const Sidebar: React.FC<Props> = ({
               type="button"
               onClick={onToggleTheme}
               title={isDark ? t.sidebar.lightMode : t.sidebar.darkMode}
-              className="p-1.5 text-slate-500 hover:text-amber-500 dark:text-slate-400 dark:hover:text-amber-400 transition rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              aria-label={isDark ? t.sidebar.lightMode : t.sidebar.darkMode}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200/85 dark:border-slate-800/90 bg-white/65 dark:bg-slate-900/65 hover:border-indigo-300/80 dark:hover:border-emerald-400/45 hover:bg-white dark:hover:bg-slate-800/90 motion-safe:transition-colors motion-safe:duration-200 cursor-pointer"
             >
-              {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-500" />}
+              <ThemeGlyph isDark={isDark} />
             </button>
           </div>
         </div>
